@@ -9,6 +9,9 @@ on:
       - stable
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -16,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 0
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -26,20 +29,38 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.x
+          cache: yarn
 
       - name: Setup cmake
         uses: jwlawson/actions-setup-cmake@v2
         with:
           cmake-version: "latest"
 
+      # Cache downloads, keeping the runner disk available for native artifacts.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-cargo-sources-${{ hashFiles('native/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-sources-
+
       - name: Install dependencies
         run: yarn setup
+
+      - name: Changed files format
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bash scripts/private-contacts/check-format.sh "$BASE_SHA"
+
+      - name: Private Contacts snapshot and review tests
+        run: node --test scripts/private-contacts/verify.test.js
 
       # The app build compiles only the library. Packagers run `cargo test`,
       # which also compiles the examples and tests (issue #527).
       - name: Native examples and tests compile
         working-directory: native
-        run: cargo check --all-targets
+        run: cargo check --locked --all-targets
 
       # The key is not needed to run the tests — nothing here calls SwapKit —
       # but passing it keeps the generated file identical to a real build. On
@@ -53,6 +74,11 @@ jobs:
           SWAPKIT_API_KEY: ${{ secrets.SWAPKIT_API_KEY }}
           CARGO_PROFILE_RELEASE_DEBUG: "0"
         run: yarn test:run
+
+      - name: Private Contacts native proposal on local regtest
+        env:
+          CARGO_PROFILE_RELEASE_DEBUG: "0"
+        run: cargo test --locked --release --manifest-path native/Cargo.toml funded_private_contact_proposal_matches_exact_payment_and_never_broadcasts
 
       # The LavaMoat policy is generated from the dependency graph and
       # committed. A build that regenerates it must leave it unchanged.

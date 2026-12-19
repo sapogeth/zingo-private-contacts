@@ -1,1 +1,108 @@
-{"status":"PASS","ui":true,"sandbox":true,"oldReviewRejected":true,"changedDialogShowsFullAddresses":true,"wrongReferenceRejected":true,"crossWindowExecutionRejected":true,"dryRun":true,"executorCalls":1,"walletNymSwitchedOff":false}
+[
+  {
+    "status": "PASS",
+    "ui": "Send",
+    "sandbox": true,
+    "oldReviewRejected": true,
+    "changedDialogShowsFullAddresses": true,
+    "wrongReferenceRejected": true,
+    "crossWindowExecutionRejected": true,
+    "independentInputFocused": true,
+    "fullAddressesFitDialog": true,
+    "outageBlocked": true,
+    "recovered": true,
+    "verifiedBindingPersistedAfterRestart": true,
+    "dryRun": true,
+    "executorCalls": 1,
+    "walletNymSwitchedOff": false,
+    "minimumWindow": {
+      "width": 1150,
+      "height": 600
+    },
+    "observedResolverRequests": [
+      {
+        "destination": "127.0.0.1:38861",
+        "method": "POST",
+        "url": "/testnet",
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"list_names\",\"params\":{\"limit\":500,\"offset\":0}}"
+      },
+      {
+        "destination": "127.0.0.1:38861",
+        "method": "POST",
+        "url": "/testnet",
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"list_names\",\"params\":{\"limit\":500,\"offset\":0}}"
+      },
+      {
+        "destination": "127.0.0.1:38861",
+        "method": "POST",
+        "url": "/testnet",
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"list_names\",\"params\":{\"limit\":500,\"offset\":0}}"
+      },
+      {
+        "destination": "127.0.0.1:38861",
+        "method": "POST",
+        "url": "/testnet",
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"list_names\",\"params\":{\"limit\":500,\"offset\":0}}"
+      },
+      {
+        "destination": "127.0.0.1:38861",
+        "method": "POST",
+        "url": "/testnet",
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"list_names\",\"params\":{\"limit\":500,\"offset\":0}}"
+      }
+    ]
+  },
+  {
+    "status": "PASS",
+    "ui": "Quick Send",
+    "sandbox": true,
+    "oldReviewRejected": true,
+    "changedDialogShowsFullAddresses": true,
+    "wrongReferenceRejected": true,
+    "crossWindowExecutionRejected": true,
+    "independentInputFocused": true,
+    "fullAddressesFitDialog": true,
+    "outageBlocked": true,
+    "recovered": true,
+    "verifiedBindingPersistedAfterRestart": true,
+    "dryRun": true,
+    "executorCalls": 1,
+    "walletNymSwitchedOff": false,
+    "minimumWindow": {
+      "width": 1150,
+      "height": 600
+    },
+    "observedResolverRequests": [
+      {
+        "destination": "127.0.0.1:38861",
+        "method": "POST",
+        "url": "/testnet",
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"list_names\",\"params\":{\"limit\":500,\"offset\":0}}"
+      },
+      {
+        "destination": "127.0.0.1:38861",
+        "method": "POST",
+        "url": "/testnet",
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"list_names\",\"params\":{\"limit\":500,\"offset\":0}}"
+      },
+      {
+        "destination": "127.0.0.1:38861",
+        "method": "POST",
+        "url": "/testnet",
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"list_names\",\"params\":{\"limit\":500,\"offset\":0}}"
+      },
+      {
+        "destination": "127.0.0.1:38861",
+        "method": "POST",
+        "url": "/testnet",
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"list_names\",\"params\":{\"limit\":500,\"offset\":0}}"
+      },
+      {
+        "destination": "127.0.0.1:38861",
+        "method": "POST",
+        "url": "/testnet",
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"list_names\",\"params\":{\"limit\":500,\"offset\":0}}"
+      }
+    ]
+  }
+]

@@ -304,3 +304,31 @@
 .copyInline:hover {
   background: var(--bg-muted-subtle);
 }
+
+.addressCheck {
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+
+.addressCheckValue {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+}
+
+.addressCheckInput {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  color: var(--fg-default);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+}
+
+.addressCheckInput:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}

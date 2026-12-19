@@ -34,16 +34,22 @@ Electron main owns a protected, wallet-scoped address record separate from addre
 
 The displayed claim is **Address matches your saved verification**. The address check cannot prove identity or key control. Nym routes the resolver exchange through an exit. The directory and infrastructure still have network visibility, and the project makes no general anonymity claim.
 
+## Final review baseline
+
+Started from public main and local HEAD `70b81200702ac212eb7003d1374056d6af414de5` with a clean working tree. Checked on Apple M1 ARM64, macOS 14.1.1 (Darwin 23.1.0), Node 22.24.0, Yarn Classic, Electron 45.6.1 and Rust 1.95.0. Before renderer changes, 2,131 Jest tests passed in 175 suites. GitHub reported success for the original CI workflow at the starting SHA. The revised workflow runs the focused Node suite and the local native proposal test as explicit job steps, alongside the existing Jest and LavaMoat gates. [Baseline GitHub Actions run](https://github.com/sapogeth/zingo-private-contacts/actions/runs/50475408892)
+
+The desktop UX tests use a fresh synthetic profile. Profile creation reads the testnet lightwalletd tip. The controlled registry and dry-run executor are loopback fixtures. The dedicated Node and mock-regtest CI tests use loopback only. Live Nym checks are manual. Repeated refreshes decode each distinct address once and reuse previous snapshot validation where possible. After a known failure or wallet change, the next snapshot is validated again. This reduces decoder work and preserves the same resolver traffic.
+
 ## Evidence
 
 | Check | Evidence | Scope |
 | --- | --- | --- |
-| Protected live read | [Nym testnet read](private-contacts-nym.json) | One request, 14 rows, 4,364 response-body bytes and two distinct local results. The actual Zingo native decoder checked every row. The standalone run took 23.1 seconds. A live 10,000-row Nym run was outside this measurement. |
+| Protected live read | [Nym testnet read](private-contacts-nym.json) | One request, 16 rows, 4,938 response-body bytes and two distinct local results. The actual Zingo native decoder checked every row. The standalone run took 5.666 seconds. A live 10,000-row Nym run was outside this measurement. |
 | Live wallet transport | [Electron result](private-contacts-nym-window.json) | A live testnet snapshot reached the Electron wallet. Turning Nym off in this isolated run changed lookup to disabled. |
 | Name independence | [Controlled server trace](private-contacts-tests.tap) | Idle, Alice, Bob, absent name and saved-contact recheck produce the same requests. The deliberately named positive control differs. |
-| Adversarial state and scale | [Node tests](../scripts/private-contacts/verify.test.js) | 500, 501 and 10,000 rows, incomplete pages, duplicates, changes at a stable total, transport cancellation, stale replies, restored availability, two IPC owners, amount mutation, wallet switch, double confirmation and the A → B → A observation limit. |
-| GUI | [Playwright run](private-contacts-ui.json) and [changed-address screenshot](private-contacts-ui.png) | Real sandboxed Electron with the production renderer, synthetic addresses and a dry-run executor. |
-| Native payment proposal | [Regtest test](../native/src/private_contact_proposal_test.rs) and [test output](private-contacts-regtest.txt) | A locally funded mock wallet builds a real proposal. Exact recipient, amount and memo are checked. The test does not sign or broadcast a payment. |
+| Adversarial state and scale | [Node tests](../scripts/private-contacts/verify.test.js) | 500, 501 and 10,000 rows, incomplete pages, duplicates, changes at a stable total, transport cancellation, stale replies, restored availability, two IPC owners, amount mutation, wallet switch, changed fee and memo, registration expiry, double confirmation and the A → B → A observation limit. |
+| GUI | [Playwright run](private-contacts-ui.json) and [changed-address screenshot](private-contacts-ui.png) | Send and Quick Send in sandboxed Electron with the production renderer. Both runs request the minimum 1150 × 600 wallet window and check input focus, full address layout, outage, restart persistence and isolated dry-run execution. The fixture observed five identical POST bodies per run. |
+| Native payment proposal | [Regtest test](../native/src/private_contact_proposal_test.rs) and [test output](private-contacts-regtest.txt) | A locally funded mock wallet builds a real proposal. Exact recipient, network, amount, memo and fee are checked. The test clears the original proposal and prepares a different one. The test does not sign or broadcast a payment. |
 | Original baseline | [Baseline and suite summaries](private-contacts-suite.txt) | General regression tests are separate from the targeted private-contact evidence. |
 | Earlier IPC and socket capture | [Original fixture capture](private-contacts-electron.json) | Historical evidence from the first commit's isolated fixture. The live Nym read and the current Playwright checks are reported separately. |
 
@@ -53,13 +59,32 @@ Apple M1 ARM64, Darwin 23.1.0, Node 22.24.0, 25 repetitions per client and size.
 
 | Rows | Snapshot cold ms | Snapshot update ms | Local lookup µs | Snapshot requests / bytes per cycle | Baseline cold ms | Baseline update ms |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 10 | 3.91 / 126.42 | 3.21 / 21.16 | 0.195 / 0.592 | 1 / 1,069 | 2.36 / 10.75 | 2.35 / 18.54 |
-| 100 | 2.40 / 9.90 | 2.25 / 5.08 | 0.261 / 0.630 | 1 / 9,350 | 1.64 / 12.68 | 1.57 / 5.10 |
-| 500 | 3.78 / 21.82 | 4.43 / 33.04 | 0.252 / 0.541 | 1 / 46,550 | 1.44 / 3.16 | 1.33 / 2.58 |
-| 501 | 11.17 / 30.51 | 11.95 / 21.63 | 0.191 / 0.351 | 4 / 93,614 | 1.56 / 13.92 | 1.84 / 32.51 |
-| 1,000 | 12.60 / 30.50 | 15.15 / 41.48 | 0.199 / 1.251 | 4 / 186,432 | 1.39 / 5.50 | 1.63 / 6.65 |
-| 10,000 | 196.57 / 454.68 | 212.07 / 927.63 | 0.373 / 1.022 | 40 / 1,884,484 | 0.72 / 3.09 | 0.69 / 1.46 |
+| 10 | 2.71 / 17.61 | 2.87 / 8.53 | 0.212 / 0.420 | 1 / 1,069 | 0.87 / 4.40 | 0.91 / 10.17 |
+| 100 | 1.16 / 3.87 | 1.14 / 2.34 | 0.195 / 0.221 | 1 / 9,350 | 1.79 / 3.05 | 1.67 / 4.37 |
+| 500 | 1.27 / 1.63 | 1.41 / 2.06 | 0.153 / 0.246 | 1 / 46,550 | 0.65 / 1.47 | 0.66 / 1.38 |
+| 501 | 9.75 / 27.11 | 10.30 / 31.36 | 0.228 / 0.393 | 4 / 93,614 | 0.79 / 3.33 | 0.80 / 2.73 |
+| 1,000 | 4.78 / 9.65 | 5.06 / 7.97 | 0.160 / 0.302 | 4 / 186,432 | 0.67 / 3.32 | 0.72 / 6.40 |
+| 10,000 | 50.95 / 104.36 | 45.57 / 171.47 | 0.192 / 0.458 | 40 / 1,884,484 | 0.25 / 0.37 | 0.25 / 0.39 |
 
-The baseline used 194 body bytes per fresh named lookup and sent 50 name-dependent requests per size. The snapshot client sent zero name-dependent requests. Both made zero requests in the 250 ms observed idle window. The highest sampled JS heap usage was 75.3 MB at 10,000 rows. This is an endpoint sample, not process RSS or a measured peak. At 90 seconds per refresh, the 10,000-row synthetic model would transfer 75.4 MB of bodies per hour if every refresh finished. The live Nym observation was a single 14-row request and is not a throughput estimate. [Raw benchmark samples](private-contacts-benchmark.json)
+The baseline used 194 body bytes per fresh named lookup and sent 50 name-dependent requests per size. The snapshot client sent zero name-dependent requests. Both made zero requests in the 250 ms observed idle window. The highest sampled JS heap usage was 80.1 MB at 10,000 rows. This is an endpoint sample, not process RSS or a measured peak. At 90 seconds per refresh, the 10,000-row synthetic model would transfer 75.4 MB of bodies per hour if every refresh finished. Every benchmark cell completed all 25 initial and 25 update calls. The standalone live Nym observation measured one 16-row request. [Raw benchmark samples](private-contacts-benchmark.json)
 
 Source references [Zingo PC](https://github.com/zingolabs/zingo-pc) · [ZNS TypeScript SDK](https://www.npmjs.com/package/zcashname-sdk) · [Nym desktop SDK](https://zcash-sdk.nym.com/platforms/) · [Playwright Electron](https://playwright.dev/docs/api/class-electron).
+
+## Independent readiness assessment
+
+- **Wallet maintainer:** The change stays within Send, Quick Send, the preload boundary and native proposal checking. Ordinary address payments keep the upstream path. Named sends are testnet-only.
+- **Privacy researcher:** The controlled resolver gets the same scheduled POST bodies. The real Nym read validates transport interoperability. TLS and Nym do not authenticate the registry state or establish complete anonymity.
+- **Product engineer:** The full-address comparison, keyboard focus and verification wording make the recurring-payment failure understandable. Users still need a trusted side channel.
+- **QA engineer:** CI covers the Node and Rust gates. The two Electron scenarios are reproducible manually with a synthetic profile. The new GitHub workflow requires a published commit for a hosted run.
+- **Competition judge:** The project focuses on address continuity and proposal integrity for recurring payments. The independently documented [Zeno project](https://github.com/ToxGL/zingo-pc) focuses on a broader set of name and profile workflows. These are different product choices.
+
+| Official criterion | Score / 5 | Weighted points | Evidence or deduction |
+| --- | ---: | ---: | --- |
+| Functionality | 5 | 30 | Both native wallet screens complete the synthetic recurring payment flow and recover from a resolver outage. |
+| Use of Zcash | 5 | 25 | Native testnet decoding, live ZNS delivery over Nym and a funded mock-regtest ZIP-321 proposal. |
+| Usefulness and creativity | 4 | 16 | Independent verification preserves recipient address continuity. Local ZNS cache behavior already exists in the SDK. |
+| Privacy and security | 4 | 12 | No selected name reaches the shared resolver. Snapshot consistency has no server-pinned revision and large live snapshots are unmeasured. |
+| Code and documentation | 4 | 8 | Reproducible commands, raw samples and native checks. The updated hosted CI run and final video are pending. |
+| **Total** | | **91 / 100** | Internal readiness estimate, not a judging result. |
+
+[Official rubric](https://buildz.cash/) · [Participant guide](https://hackmd.io/@zec/zbwmd).

@@ -368,3 +368,79 @@ test("a second renderer cannot cancel or execute the first renderer's review tok
   await guard.execute("wallet", approved.token, outputs, () => true, 10);
   assert.deepEqual(calls, [[{ address: A, amount: 250_000 }]]);
 });
+
+test("a changed memo or proposal fee cannot reach the native executor", async () => {
+  let fee = 10_000;
+  let executions = 0;
+  let releases = 0;
+  const guard = createPaymentGuard({
+    registry: { lookup: () => ({ ok: true, address: A, revision: 1 }) },
+    bindings: { get: () => A },
+    propose: async () => fee,
+    clear: async () => {
+      releases++;
+    },
+    confirm: async () => {
+      executions++;
+    },
+    authorize: async () => true,
+    id: () => "review",
+  });
+  const outputs = [{ name: "alice", address: A, amount: 250_000, memo: "monthly invoice" }];
+  const first = await guard.review("test:wallet", outputs, 1);
+  await assert.rejects(
+    guard.execute("test:wallet", first.token, [{ ...outputs[0], memo: "different invoice" }], () => true, 1),
+    /stale-review/,
+  );
+  const second = await guard.review("test:wallet", outputs, 1);
+  fee++;
+  await assert.rejects(
+    guard.execute("test:wallet", second.token, outputs, () => true, 1),
+    /stale-review/,
+  );
+  assert.equal(releases, 3);
+  assert.equal(executions, 0);
+});
+
+test("decoder work is reused only across valid snapshots and registration expiry remains enforced", async () => {
+  const addresses = [];
+  let values = new Map([
+    ["alice", { address: A, expiresAt: clock + 50_000 }],
+    ["alias", { address: A, expiresAt: Infinity }],
+  ]);
+  let reject = false;
+  let tick;
+  let now = clock;
+  const registry = createRegistry({
+    load: async () => {
+      if (reject) throw new Error("network");
+      return { entries: values };
+    },
+    validateAddress: async (address) => {
+      addresses.push(address);
+      return true;
+    },
+    now: () => now,
+    schedule: (refresh) => {
+      tick = refresh;
+    },
+    cancel: () => {},
+  });
+  await registry.start();
+  assert.deepEqual(addresses, [A]);
+  now += 60_000;
+  await tick();
+  assert.equal(registry.lookup("alice").reason, "expired");
+  assert.equal(registry.lookup("alias").address, A);
+  assert.deepEqual(addresses, [A]);
+  values = new Map([["alice", { address: B, expiresAt: Infinity }], ...values.entries()].reverse());
+  await tick();
+  assert.deepEqual(addresses, [A, B]);
+  reject = true;
+  await tick();
+  assert.equal(registry.lookup("alice").reason, "network");
+  reject = false;
+  await tick();
+  assert.deepEqual(addresses, [A, B, A, B]);
+  registry.stop();
+});

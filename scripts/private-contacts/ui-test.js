@@ -23,7 +23,22 @@ const mime = {
 const visible = (locator) => locator.waitFor({ state: "visible" });
 const hidden = (locator) => locator.waitFor({ state: "hidden" });
 
+async function appWindow(app, matches) {
+  for (let attempt = 0; attempt < 160; attempt++) {
+    const page = app.windows().find((candidate) => matches(candidate.url()));
+    if (page) {
+      await page.waitForFunction(() => !!window.electronAPI?.ipcRenderer);
+      return page;
+    }
+    await delay(250);
+  }
+  throw new Error("Expected sandboxed wallet window did not open");
+}
+
+const walletUrl = (url) => url.startsWith("http://localhost:3000/") && !url.includes("/private-contacts-second");
+
 async function run() {
+  const quickSend = process.argv.includes("--quick-send");
   const liveRegistry = process.argv.includes("--live-registry");
   const root = prepare();
   const state = path.join(root, "registry-state");
@@ -54,8 +69,9 @@ async function run() {
     };
     delete env.ELECTRON_RUN_AS_NODE;
     delete env.ZINGO_PRIVATE_CONTACTS_SMOKE;
-    app = await _electron.launch({ executablePath: require("electron"), args: ["."], cwd: project, env });
-    const page = await app.firstWindow();
+    const launch = () => _electron.launch({ executablePath: require("electron"), args: ["."], cwd: project, env });
+    app = await launch();
+    const page = await appWindow(app, walletUrl);
     page.setDefaultTimeout(35_000);
     app.process().stderr.on("data", (chunk) => {
       if (process.env.ZINGO_PRIVATE_CONTACTS_UI_DEBUG) process.stderr.write(chunk);
@@ -66,16 +82,21 @@ async function run() {
     });
     assert.deepEqual(
       await app.evaluate(({ BrowserWindow }) => {
-        const prefs = BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences();
+        const wallet = BrowserWindow.getAllWindows().find((window) =>
+          window.webContents.getURL().startsWith("http://localhost:3000/"),
+        );
+        wallet.setSize(1150, 600);
+        const prefs = wallet.webContents.getLastWebPreferences();
         return [prefs.sandbox, prefs.contextIsolation, prefs.nodeIntegration];
       }),
       [true, true, false],
     );
-    const rpc = (channel, ...args) =>
-      page.evaluate(
+    const invoke = (window, channel, ...args) =>
+      window.evaluate(
         ([method, parameters]) => window.electronAPI.ipcRenderer.invoke(method, ...parameters),
         [channel, args],
       );
+    const rpc = (...args) => invoke(page, ...args);
     if (liveRegistry) {
       const probe = () => rpc("zns:resolve", "privatecontactsintegrationprobe", "test");
       let response;
@@ -98,31 +119,42 @@ async function run() {
         executorCalls = Number(hit[1]);
       }
     });
-    const waitForLookup = async (address) => {
+    const waitForLookup = async (accept, call = rpc) => {
       for (let attempt = 0; attempt < 120; attempt++) {
-        const answer = await rpc("zns:resolve", "alice", "test");
-        if (answer.ok && answer.address === address) return;
+        const answer = await call("zns:resolve", "alice", "test");
+        if (accept(answer)) return;
         await delay(250);
       }
       throw new Error("The shared fixture did not publish the expected address");
     };
-    await waitForLookup(A);
+    await waitForLookup((result) => result.address === A);
     const original = await rpc("mixnet:get-status");
     assert.notEqual(original.mode, "switched_off");
     assert.equal(original.localFixture, true);
-    const send = page.getByRole("link", { name: "Send", exact: true });
-    await send.click();
-    const to = page.getByRole("textbox", { name: "Recipient address" });
+    if (quickSend) {
+      await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+      await page.getByRole("button", { name: "Customize Dashboard" }).click();
+      const customize = page.getByRole("dialog", { name: "Customize Dashboard" });
+      await customize.getByRole("button", { name: /^Quick Send/ }).click();
+      await page.keyboard.press("Escape");
+    } else {
+      await page.getByRole("link", { name: "Send", exact: true }).click();
+    }
+    const to = page.getByRole("textbox", { name: quickSend ? "Zcash address" : "Recipient address", exact: true });
     const review = page.getByRole("button", { name: "Review & send", exact: true });
     await to.fill("alice.zec");
     await page.getByRole("button", { name: "Pay alice.zec", exact: true }).click();
-    await page.getByRole("spinbutton", { name: "Amount", exact: true }).fill("0.0025");
+    const amount = quickSend
+      ? page.getByRole("textbox", { name: "ZEC amount", exact: true })
+      : page.getByRole("spinbutton", { name: "Amount", exact: true });
+    await amount.fill("0.0025");
     await review.press("Space");
     const first = page.getByRole("dialog", { name: "Not verified" });
     await visible(first);
     await first.getByRole("button", { name: "Verify address separately" }).click();
     const independent = page.getByRole("textbox", { name: "Independent address" });
     assert.equal(await independent.inputValue(), "");
+    assert.equal(await independent.evaluate((input) => input === document.activeElement), true);
     await independent.fill(A);
     await first.getByRole("button", { name: "Save verification" }).click();
     await hidden(first);
@@ -134,7 +166,7 @@ async function run() {
     assert.equal(executorCalls, 0);
     console.log("Initial reviewed payment is visible");
     fs.writeFileSync(state, "B\n");
-    await waitForLookup(B);
+    await waitForLookup((result) => result.address === B);
     console.log("The running wallet has observed B");
     await confirm.press("Space");
     console.log("Submitted stale review from the UI");
@@ -147,6 +179,18 @@ async function run() {
     await visible(moved.getByText(B, { exact: true }));
     console.log("Changed-address dialog is visible");
     assert.equal(await moved.getByRole("button", { name: "Confirm & send" }).count(), 0);
+    assert.ok(
+      await moved.locator("code").evaluateAll(
+        (addresses) =>
+          addresses.length === 2 &&
+          addresses.every((address) => {
+            const range = document.createRange();
+            range.selectNodeContents(address);
+            const dialog = address.closest("[role=dialog]").getBoundingClientRect();
+            return [...range.getClientRects()].every((line) => line.x >= dialog.x && line.right <= dialog.right);
+          }),
+      ),
+    );
     const screenshot = process.env.ZINGO_PRIVATE_CONTACTS_UI_SCREENSHOT;
     if (screenshot) await moved.screenshot({ path: screenshot, animations: "disabled" });
     await moved.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -154,6 +198,7 @@ async function run() {
     await review.press("Space");
     await moved.getByRole("button", { name: "Verify address separately" }).click();
     assert.equal(await independent.inputValue(), "");
+    assert.equal(await independent.evaluate((input) => input === document.activeElement), true);
     await independent.fill(C);
     await moved.getByRole("button", { name: "Save verification" }).click();
     await visible(moved.getByRole("alert"));
@@ -170,7 +215,6 @@ async function run() {
     const outputs = [{ name: "alice", address: B, amount: 250_000 }];
     const secondReview = await rpc("zns:review", "test", outputs);
     assert.equal(secondReview.ok, true);
-    const secondWindow = app.waitForEvent("window");
     await app.evaluate(
       async ({ BrowserWindow }, preload) => {
         const window = new BrowserWindow({
@@ -181,7 +225,7 @@ async function run() {
       },
       path.join(project, "public/preload.js"),
     );
-    const other = await secondWindow;
+    const other = await appWindow(app, (url) => url === "http://localhost:3000/private-contacts-second");
     try {
       const wrongWindow = other.evaluate(
         ([token, sendOutputs]) => window.electronAPI.ipcRenderer.invoke("zns:execute", "test", token, sendOutputs),
@@ -193,15 +237,44 @@ async function run() {
       await other.close();
       await rpc("zns:cancel", secondReview.token);
     }
+    await page.getByRole("button", { name: "Back to Send" }).click();
+    fs.writeFileSync(state, "offline\n");
+    await waitForLookup((result) => result.reason === "network");
+    await review.press("Space");
+    const unavailable = page.getByRole("dialog", { name: /The registry is unavailable/ });
+    await visible(unavailable);
+    assert.equal(await unavailable.getByRole("button", { name: "Confirm & send" }).count(), 0);
+    await unavailable.getByRole("button", { name: "Cancel", exact: true }).click();
+    await hidden(unavailable);
+    fs.writeFileSync(state, "B\n");
+    await waitForLookup((result) => result.address === B);
+    await review.press("Space");
+    await visible(confirmation.getByText("Address matches your saved verification"));
+    await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
+    await hidden(confirmation);
+    assert.equal(executorCalls, 1);
+    await app.close();
+    app = await launch();
+    const restartedWindow = await appWindow(app, walletUrl);
+    const restarted = (...args) => invoke(restartedWindow, ...args);
+    await waitForLookup((result) => result.address === B, restarted);
+    const persisted = await restarted("zns:review", "test", outputs);
+    assert.equal(persisted.ok, true, "the verified B binding must survive an Electron restart");
+    await restarted("zns:cancel", persisted.token);
     console.log(
       JSON.stringify({
         status: "PASS",
-        ui: true,
+        ui: quickSend ? "Quick Send" : "Send",
         sandbox: true,
         oldReviewRejected: true,
         changedDialogShowsFullAddresses: true,
         wrongReferenceRejected: true,
         crossWindowExecutionRejected: true,
+        independentInputFocused: true,
+        fullAddressesFitDialog: true,
+        outageBlocked: true,
+        recovered: true,
+        verifiedBindingPersistedAfterRestart: true,
         dryRun: true,
         executorCalls,
         walletNymSwitchedOff: false,

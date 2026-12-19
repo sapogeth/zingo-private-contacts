@@ -492,10 +492,10 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
                 {namedReview && mixnetView.localFixture
                   ? t("privateContacts.dry-run-route")
                   : mixnetView.statusKey === "mixnet.status.ready"
-                  ? t("sendscreen.route-nym")
-                  : mixnetView.statusKey === "mixnet.status.off"
-                    ? t("sendscreen.route-direct")
-                    : t("sendscreen.route-wait")}
+                    ? t("sendscreen.route-nym")
+                    : mixnetView.statusKey === "mixnet.status.off"
+                      ? t("sendscreen.route-direct")
+                      : t("sendscreen.route-wait")}
               </span>
             }
           />
@@ -505,6 +505,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         {namedReview && (
           <div className={styles.infoNote}>
             <Icon icon={CheckIcon} size="sm" /> {t("privateContacts.matches")}
+            <div>{t("privateContacts.address-only")}</div>
           </div>
         )}
       </>

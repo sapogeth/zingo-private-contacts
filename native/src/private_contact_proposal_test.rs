@@ -3,7 +3,8 @@
 use super::*;
 use zcash_protocol::PoolType;
 use zingolib::testutils::{
-    lightclient::get_base_address, mock_indexer::MockNet,
+    lightclient::get_base_address,
+    mock_indexer::MockNet,
     test_vectors::seeds::{CHIMNEY_BETTER_SEED, HOSPITAL_MUSEUM_SEED},
 };
 
@@ -29,6 +30,10 @@ fn funded_private_contact_proposal_matches_exact_payment_and_never_broadcasts() 
 
         let payee = net.client(CHIMNEY_BETTER_SEED, None).await;
         let recipient = get_base_address(&payee, PoolType::ORCHARD).await;
+        assert_eq!(
+            parse_address_json(&recipient)["chain_name"].as_str(),
+            Some("regtest")
+        );
         let request = |address: &str, amount, memo: &str| {
             let mut receivers = Receivers::new();
             receivers.push(zingolib::data::receivers::Receiver {
@@ -59,6 +64,20 @@ fn funded_private_contact_proposal_matches_exact_payment_and_never_broadcasts() 
         ));
         let fee = zingolib::data::proposal::total_fee(&proposal).expect("real ZIP-317 fee");
         assert_eq!(fee.into_u64(), 10_000);
+        wallet.clear_proposal().await;
+        let next_review = request(&receiver, 26_000, "fresh review");
+        let replacement = wallet
+            .propose_send(next_review.clone(), AccountId::ZERO)
+            .await
+            .expect("cancelling a proposal permits a replacement");
+        assert!(proposal_matches_payment(&replacement, &next_review));
+        assert!(!proposal_matches_payment(&replacement, &reviewed));
+        assert_eq!(
+            zingolib::data::proposal::total_fee(&replacement)
+                .unwrap()
+                .into_u64(),
+            10_000
+        );
         wallet.clear_proposal().await;
         assert_eq!(net.chain.read().await.mempool_len(), 0);
     });

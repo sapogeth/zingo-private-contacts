@@ -161,11 +161,15 @@ function createRegistry({
       const startedAt = now();
       try {
         const { entries } = await load(signal);
-        // Validate every published destination before replacing the snapshot.
-        const records = [...entries.values()];
-        for (let i = 0; i < records.length; i += 16) {
+        // Address decoding is deterministic for the wallet's network. The
+        // preceding complete snapshot already validated unchanged addresses.
+        const previous = new Set([...(state.entries?.values() ?? [])].map(({ address }) => address));
+        const addresses = [...new Set([...entries.values()].map(({ address }) => address))].filter(
+          (address) => !previous.has(address),
+        );
+        for (let i = 0; i < addresses.length; i += 16) {
           signal.throwIfAborted();
-          const valid = await Promise.all(records.slice(i, i + 16).map(({ address }) => validateAddress(address)));
+          const valid = await Promise.all(addresses.slice(i, i + 16).map(validateAddress));
           if (!valid.every(Boolean)) throw new Error("incomplete");
         }
         signal.throwIfAborted();

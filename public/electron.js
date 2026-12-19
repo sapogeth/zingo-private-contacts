@@ -936,6 +936,7 @@ const {
   NAME, MAX_ADDRESS_LENGTH, readRegistry, collectRegistry, createRegistry, createPaymentGuard,
 } = require("./privateContacts");
 const fixtureZns = !!demoRoot && process.env.ZINGO_PRIVATE_CONTACTS_FIXTURE === "1";
+const recordZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_RECORDING === "1";
 const smokeZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_SMOKE === "1";
 const uiTestZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_UI_TEST === "1";
 let demoExecutorCalls = 0;
@@ -977,7 +978,7 @@ const privateRegistry = createRegistry({
     ? readRegistry("http://127.0.0.1:38861/testnet", signal)
     : readNymRegistry(signal),
   validateAddress: validZnsAddress,
-  interval: smokeZns || uiTestZns ? 8_000 : fixtureZns ? undefined : 90_000,
+  interval: smokeZns || uiTestZns || recordZns ? 8_000 : fixtureZns ? undefined : 90_000,
   maxAge: fixtureZns ? undefined : 240_000,
   timeout: fixtureZns ? undefined : 180_000,
 });

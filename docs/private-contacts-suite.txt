@@ -17,3 +17,18 @@ Snapshots:   0 total
 Time:        61.031 s
 First run under concurrent native compilation hit three UI-suite timeouts.
 The full rerun completed without a test change.
+
+Submission baseline (local and public main at 70b81200702ac212eb7003d1374056d6af414de5)
+Jest: 175 suites passed, 2131 tests passed in 67.559 s.
+Hosted baseline CI: success, GitHub Actions run 50475408892.
+
+Submission follow-up, local on Apple M1, macOS 14.1.1
+Jest: 175 suites passed, 2131 tests passed in 69.517 s.
+Focused Node suite: 11 passed, 0 failed.
+Funded native mock-regtest: 1 passed, 0 failed, 28 filtered out.
+Production renderer: compiled successfully with the pinned native module.
+LavaMoat: regeneration left the committed policy unchanged.
+Clean source copy without node_modules: all 11 Node tests passed.
+Playwright: Send and Quick Send passed in sandboxed Electron at the minimum window size.
+Live ZNS through Nym: 1 request, 16 rows, 4938 response body bytes, 5666 ms.
+Rust: cargo check --locked --all-targets --release passed.

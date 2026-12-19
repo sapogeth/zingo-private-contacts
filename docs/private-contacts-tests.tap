@@ -2,55 +2,76 @@ TAP version 13
 # Subtest: test resolver sees identical POSTs for five inputs over cold start, refresh and failure
 ok 1 - test resolver sees identical POSTs for five inputs over cold start, refresh and failure
   ---
-  duration_ms: 562.8995
+  duration_ms: 132.565875
+  type: 'test'
   ...
-# {"scheduledTrace":[{"destination":"127.0.0.1:55612","method":"POST","url":"/testnet","contentType":"application/json","body":"{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1,\\"method\\":\\"list_names\\",\\"params\\":{\\"limit\\":500,\\"offset\\":0}}"},{"destination":"127.0.0.1:55612","method":"POST","url":"/testnet","contentType":"application/json","body":"{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1,\\"method\\":\\"list_names\\",\\"params\\":{\\"limit\\":500,\\"offset\\":0}}"},{"destination":"127.0.0.1:55612","method":"POST","url":"/testnet","contentType":"application/json","body":"{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1,\\"method\\":\\"list_names\\",\\"params\\":{\\"limit\\":500,\\"offset\\":0}}"}],"positiveControl":[{"destination":"127.0.0.1:55612","method":"POST","url":"/testnet","contentType":"application/json","body":"{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1,\\"method\\":\\"resolve\\",\\"params\\":{\\"query\\":\\"alice\\"}}"},{"destination":"127.0.0.1:55612","method":"POST","url":"/testnet","contentType":"application/json","body":"{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1,\\"method\\":\\"resolve\\",\\"params\\":{\\"query\\":\\"bob\\"}}"}],"runs":5}
+# {"scheduledTrace":[{"destination":"127.0.0.1:52546","method":"POST","url":"/testnet","contentType":"application/json","body":"{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1,\\"method\\":\\"list_names\\",\\"params\\":{\\"limit\\":500,\\"offset\\":0}}"},{"destination":"127.0.0.1:52546","method":"POST","url":"/testnet","contentType":"application/json","body":"{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1,\\"method\\":\\"list_names\\",\\"params\\":{\\"limit\\":500,\\"offset\\":0}}"},{"destination":"127.0.0.1:52546","method":"POST","url":"/testnet","contentType":"application/json","body":"{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1,\\"method\\":\\"list_names\\",\\"params\\":{\\"limit\\":500,\\"offset\\":0}}"}],"positiveControl":[{"destination":"127.0.0.1:52546","method":"POST","url":"/testnet","contentType":"application/json","body":"{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1,\\"method\\":\\"resolve\\",\\"params\\":{\\"query\\":\\"alice\\"}}"},{"destination":"127.0.0.1:52546","method":"POST","url":"/testnet","contentType":"application/json","body":"{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1,\\"method\\":\\"resolve\\",\\"params\\":{\\"query\\":\\"bob\\"}}"}],"runs":5}
 # Subtest: partial, empty-with-total, wrong-network, format and timeout failures invalidate the snapshot
 ok 2 - partial, empty-with-total, wrong-network, format and timeout failures invalidate the snapshot
   ---
-  duration_ms: 43.33525
+  duration_ms: 2.954084
+  type: 'test'
   ...
 # Subtest: the HTTP transport aborts a pending response without retrying
 ok 3 - the HTTP transport aborts a pending response without retrying
   ---
-  duration_ms: 56.394542
+  duration_ms: 15.49875
+  type: 'test'
   ...
 # Subtest: closing or switching transport discards an older in-flight response
 ok 4 - closing or switching transport discards an older in-flight response
   ---
-  duration_ms: 5.261042
+  duration_ms: 0.862041
+  type: 'test'
   ...
 # Subtest: payment guard binds outputs, blocks changed or unavailable names and consumes review once
 ok 5 - payment guard binds outputs, blocks changed or unavailable names and consumes review once
   ---
-  duration_ms: 15.920875
+  duration_ms: 7.01325
+  type: 'test'
   ...
 # Subtest: 500, 501 and 10,000 rows use the same name-independent page protocol
 ok 6 - 500, 501 and 10,000 rows use the same name-independent page protocol
   ---
-  duration_ms: 119.120875
+  duration_ms: 37.951541
+  type: 'test'
   ...
 # Subtest: pagination refuses truncation, duplicate pages and observed churn with the same total
 ok 7 - pagination refuses truncation, duplicate pages and observed churn with the same total
   ---
-  duration_ms: 32.207583
+  duration_ms: 6.146208
+  type: 'test'
   ...
 # Subtest: offline recovery cannot resurrect a review; an unobserved A-B-A has no identity claim
 ok 8 - offline recovery cannot resurrect a review; an unobserved A-B-A has no identity claim
   ---
-  duration_ms: 6.637708
+  duration_ms: 1.117792
+  type: 'test'
   ...
 # Subtest: a second renderer cannot cancel or execute the first renderer's review token
 ok 9 - a second renderer cannot cancel or execute the first renderer's review token
   ---
-  duration_ms: 1.786792
+  duration_ms: 0.513541
+  type: 'test'
   ...
-1..9
-# tests 9
+# Subtest: a changed memo or proposal fee cannot reach the native executor
+ok 10 - a changed memo or proposal fee cannot reach the native executor
+  ---
+  duration_ms: 0.609084
+  type: 'test'
+  ...
+# Subtest: decoder work is reused only across valid snapshots and registration expiry remains enforced
+ok 11 - decoder work is reused only across valid snapshots and registration expiry remains enforced
+  ---
+  duration_ms: 0.434041
+  type: 'test'
+  ...
+1..11
+# tests 11
 # suites 0
-# pass 9
+# pass 11
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 1653.338708
+# duration_ms 303.300458

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { TriangleAlertIcon } from "lucide-react";
 import { useI18n } from "../../../i18n/i18n";
 import Button from "../../ui/Button";
@@ -20,6 +20,10 @@ export default function PrivateContactModal({ status, name, close, verify }: Pro
   const [address, setAddress] = useState("");
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const independentInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (separateCheck) independentInput.current?.focus();
+  }, [separateCheck]);
   const canVerify = !!name && !!status.current;
   const useVerified = status.kind === "recipient-changed";
 
@@ -66,18 +70,19 @@ export default function PrivateContactModal({ status, name, close, verify }: Pro
       <div className={styles.state}>
         <Icon icon={TriangleAlertIcon} size="lg" />
         {name && <strong>{name}.zec</strong>}
+        {status.kind === "changed" && <div className={styles.stateText}>{t("privateContacts.changed-detail")}</div>}
         {status.previous && (
-          <div>
+          <div className={styles.addressCheck}>
             {t("privateContacts.previous")}
             <br />
-            <code style={{ overflowWrap: "anywhere" }}>{status.previous}</code>
+            <code className={styles.addressCheckValue}>{status.previous}</code>
           </div>
         )}
         {status.current && (
-          <div>
+          <div className={styles.addressCheck}>
             {t("privateContacts.current")}
             <br />
-            <code style={{ overflowWrap: "anywhere" }}>{status.current}</code>
+            <code className={styles.addressCheckValue}>{status.current}</code>
           </div>
         )}
         {status.syncedAt && (
@@ -88,16 +93,17 @@ export default function PrivateContactModal({ status, name, close, verify }: Pro
           </div>
         )}
         {separateCheck && (
-          <label>
+          <label className={styles.addressCheck}>
             {t("privateContacts.instructions")}
             <input
+              ref={independentInput}
               aria-label={t("privateContacts.independent")}
               value={address}
               onChange={(event) => setAddress(event.target.value)}
               autoComplete="off"
               spellCheck={false}
               maxLength={512}
-              style={{ display: "block", width: "100%" }}
+              className={styles.addressCheckInput}
             />
           </label>
         )}
