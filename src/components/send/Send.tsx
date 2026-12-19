@@ -400,6 +400,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
           {...flow.contactIssue}
           close={flow.closeModal}
           verify={flow.verifyContact}
+          signedAccepted={flow.applyTrustedContactAddress}
         />
       )}
       <SendConfirmModal
@@ -606,7 +607,9 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
               other two are just the route the send will take. */}
             <div className={`${styles.route} ${routeClass}`}>
               <Icon icon={RouteIcon} size="sm" />
-              <span>{mixnetView.localFixture ? t("privateContacts.dry-run-route") : describeSendRoute(mixnetView)}</span>
+              <span>
+                {mixnetView.localFixture ? t("privateContacts.dry-run-route") : describeSendRoute(mixnetView)}
+              </span>
             </div>
 
             <Button

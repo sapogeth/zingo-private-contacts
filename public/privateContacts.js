@@ -166,14 +166,25 @@ function createRegistry({
         const { entries } = await load(signal);
         // Address decoding is deterministic for the wallet's network. The
         // preceding complete snapshot already validated unchanged addresses.
-        const previous = new Set([...(state.entries?.values() ?? [])].map(({ address }) => address));
-        const addresses = [...new Set([...entries.values()].map(({ address }) => address))].filter(
-          (address) => !previous.has(address),
-        );
+        const previous = state.capabilities;
+        const capabilities = new Map();
+        const addresses = [];
+        for (const { address } of entries.values()) {
+          if (capabilities.has(address)) continue;
+          if (previous?.has(address)) capabilities.set(address, previous.get(address));
+          else {
+            capabilities.set(address, undefined);
+            addresses.push(address);
+          }
+        }
         for (let i = 0; i < addresses.length; i += 16) {
           signal.throwIfAborted();
-          const valid = await Promise.all(addresses.slice(i, i + 16).map(validateAddress));
-          if (!valid.every(Boolean)) throw new Error("incomplete");
+          const batch = addresses.slice(i, i + 16);
+          const decoded = await Promise.all(batch.map(validateAddress));
+          if (!decoded.every(Boolean)) throw new Error("incomplete");
+          for (let index = 0; index < batch.length; index++) {
+            capabilities.set(batch[index], decoded[index] === true ? undefined : decoded[index]);
+          }
         }
         signal.throwIfAborted();
         if (run === lifetime) {
@@ -185,7 +196,7 @@ function createRegistry({
             !sameEntries(state.entries, entries)
           )
             revision++;
-          state = { entries, at: startedAt, revision };
+          state = { entries, capabilities, at: startedAt, revision };
           lastSuccess = now();
         }
       } catch (error) {
@@ -214,7 +225,14 @@ function createRegistry({
     const entry = state.entries.get(name);
     if (!entry) return { ok: false, reason: "not-found" };
     if (entry.expiresAt <= clock) return { ok: false, reason: "expired" };
-    return { ok: true, address: entry.address, syncedAt: state.at, revision: state.revision };
+    const capability = state.capabilities.get(entry.address);
+    return {
+      ok: true,
+      address: entry.address,
+      syncedAt: state.at,
+      revision: state.revision,
+      ...(capability && { capability }),
+    };
   }
   return { start, stop, lookup, describe };
 }
@@ -223,7 +241,17 @@ module.exports = { TESTNET_ENDPOINT, NAME, MAX_ADDRESS_LENGTH, readRegistry, col
 
 // The proposal and the registry are owned by main. The renderer receives a
 // one-use review identifier, while the exact outputs stay here.
-function createPaymentGuard({ registry, bindings, propose, clear, confirm, authorize, id, now = Date.now }) {
+function createPaymentGuard({
+  registry,
+  bindings,
+  propose,
+  clear,
+  confirm,
+  authorize,
+  id,
+  checkPrivacy = () => undefined,
+  now = Date.now,
+}) {
   let pending;
   const invalidate = () => {
     pending = undefined;
@@ -239,10 +267,14 @@ function createPaymentGuard({ registry, bindings, propose, clear, confirm, autho
       syncedAt: live.syncedAt,
       fixture: live.fixture,
       revision: live.revision,
+      ...(saved?.key && { enrolled: true, sequence: saved.sequence }),
+      ...(saved?.shieldedOnly && { shieldedOnly: true }),
     };
     if (!saved) return { kind: "unverified", ...detail };
     if (saved.address !== live.address) return { kind: "changed", ...detail };
     if (saved.interrupted) return { kind: "restored", ...detail };
+    const privacy = saved.shieldedOnly && checkPrivacy(live.capability, true);
+    if (privacy) return { kind: privacy, ...detail };
     return { kind: address === undefined || address === saved.address ? "matches" : "recipient-changed", ...detail };
   }
   async function verify(wallet, name, independentAddress, validateAddress) {
@@ -251,22 +283,24 @@ function createPaymentGuard({ registry, bindings, propose, clear, confirm, autho
       return false;
     const after = registry.lookup(name);
     if (!after.ok || before.revision !== after.revision || after.address !== independentAddress) return false;
-    bindings.set(wallet, name, independentAddress);
+    bindings.set(wallet, name, independentAddress, after.capability);
     invalidate();
     return true;
   }
   function check(wallet, outputs) {
     const recipients = [];
     const revisions = new Map();
+    const shieldedOutputs = [];
     for (const { name, address, amount, memo } of outputs) {
       if (name) {
         const result = inspect(wallet, name, address);
         if (result.kind !== "matches") return { ok: false, status: result, name };
         revisions.set(name, result.revision);
+        if (result.shieldedOnly) shieldedOutputs.push(recipients.length);
       }
       recipients.push({ address, amount, memo });
     }
-    return { ok: true, revisions, payload: JSON.stringify(recipients) };
+    return { ok: true, revisions, shieldedOutputs, payload: JSON.stringify(recipients) };
   }
   function stillValid(intent) {
     const current = check(intent.wallet, intent.outputs);
@@ -278,7 +312,7 @@ function createPaymentGuard({ registry, bindings, propose, clear, confirm, autho
     if (!checked.ok) return checked;
     const intent = { ...checked, wallet, owner, outputs: structuredClone(outputs), token: id(), at: now() };
     try {
-      intent.fee = await propose(intent.payload);
+      intent.fee = await propose(intent.payload, intent.shieldedOutputs);
     } finally {
       await clear();
     }
@@ -299,7 +333,8 @@ function createPaymentGuard({ registry, bindings, propose, clear, confirm, autho
     if (!(await authorize())) throw new Error("not-authorized");
     if (!fresh()) throw new Error("stale-review");
     try {
-      if ((await propose(intent.payload)) !== intent.fee || !fresh()) throw new Error("stale-review");
+      if ((await propose(intent.payload, intent.shieldedOutputs)) !== intent.fee || !fresh())
+        throw new Error("stale-review");
       return await confirm(intent.payload);
     } finally {
       await clear();

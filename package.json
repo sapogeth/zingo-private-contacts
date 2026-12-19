@@ -37,7 +37,9 @@
   "scripts": {
     "postinstall": "node set-resolutions-macos.js && (electron-builder install-app-deps || true) && patch-package",
     "setup": "yarn install --frozen-lockfile && yarn allow-scripts",
-    "private-contacts:verify": "node scripts/generate-swapkit-secrets.js && node --test scripts/private-contacts/verify.test.js && jest --runInBand --silent --runTestsByPath src/components/send/Send.test.tsx src/components/send/components/SendConfirmModal.test.tsx src/components/send/components/ToAddrBox.test.tsx src/utils/zns.test.ts src/components/addressBook/Addressbook.test.tsx src/components/common/ContactPicker.test.tsx src/components/dashboard/DashboardExtras.test.tsx",
+    "private-contacts:pq-benchmark": "cargo run --locked --release --manifest-path native/Cargo.toml --example contact_key -- benchmark",
+    "private-contacts:migration-benchmark": "node scripts/private-contacts/migration-benchmark.js",
+    "private-contacts:verify": "node scripts/generate-swapkit-secrets.js && node --test scripts/private-contacts/*.test.js && jest --runInBand --silent --runTestsByPath src/components/send/Send.test.tsx src/components/send/components/SendConfirmModal.test.tsx src/components/send/components/ToAddrBox.test.tsx src/utils/zns.test.ts src/components/addressBook/Addressbook.test.tsx src/components/common/ContactPicker.test.tsx src/components/dashboard/DashboardExtras.test.tsx",
     "release:prep": "node bin/prep-release.js",
     "lint": "cross-env NODE_ENV=production eslint . --fix --ext .js,.jsx,.ts,.tsx",
     "prettier": "prettier './**/*.{js,jsx,ts,tsx}' -w",

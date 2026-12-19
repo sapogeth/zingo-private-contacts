@@ -5,6 +5,7 @@ const { ZNS } = require("zcashname-sdk");
 const { createRegistry, readRegistry } = require("../../public/privateContacts");
 const { createContactSentinel } = require("../../public/contactSentinel");
 const { rpcReply, sentinelRows } = require("./fixtures");
+const { readReport, renderPerformance } = require("./performance-lab");
 
 const searches = ["alice", "bob"];
 
@@ -131,7 +132,7 @@ td,th{padding:9px 14px;border-bottom:1px solid #383e46;vertical-align:top}thead 
 td{font-variant-numeric:tabular-nums}pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem}
 @media(max-width:600px){body{padding:14px}td,th{padding:7px;overflow-wrap:anywhere}}
 </style>
-<main><header><div><small>${escape(provenance)}</small><h1>Privacy Lab</h1></div><a href="/">Run again</a></header>
+<main><header><div><small>${escape(provenance)}</small><h1>Privacy Lab</h1></div><nav><a href="/performance">Performance</a> · <a href="/">Run again</a></nav></header>
 <p>Two searches, Alice and Bob. The shared-snapshot run also checks 100 saved verifications across three fixture snapshots.</p>
 <table><thead><tr><th scope="col">Resolver observation</th><th scope="col">Individual ZNS resolution</th><th scope="col">Shared registry + Contact Sentinel</th></tr></thead><tbody>
 ${metrics.map(([label, key]) => `<tr><th scope="row">${label}</th><td>${baseline[key]}</td><td>${shared[key]}</td></tr>`).join("")}
@@ -151,9 +152,17 @@ if (require.main === module) {
   } else {
     http
       .createServer(async (request, response) => {
-        if (request.method !== "GET" || request.url !== "/") return response.writeHead(404).end();
+        if (request.method !== "GET" || !["/", "/performance", "/performance.json"].includes(request.url))
+          return response.writeHead(404).end();
         try {
-          const output = render(await compare());
+          if (request.url === "/performance.json") {
+            const report = readReport();
+            return response
+              .writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" })
+              .end(report);
+          }
+          const output =
+            request.url === "/performance" ? renderPerformance(JSON.parse(readReport())) : render(await compare());
           response.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
           response.end(output);
         } catch {

@@ -53,3 +53,27 @@
 .warning {
   color: var(--fg-warning);
 }
+
+.migration {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.5rem;
+}
+
+.migration summary {
+  cursor: pointer;
+}
+
+.migration p {
+  color: var(--fg-muted);
+}
+
+.migration dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.3rem 0.8rem;
+}
+
+.migration dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

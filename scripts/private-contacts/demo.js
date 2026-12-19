@@ -52,7 +52,7 @@ function prepare({ sentinel = false } = {}) {
   return root;
 }
 
-function fixture(root, { port = 38861 } = {}) {
+function fixture(root, { port = 38861, rowsForState } = {}) {
   if (!root || !fs.existsSync(path.join(root, ".private-contacts-demo")))
     throw new Error("Use a prepared demo directory.");
   const server = http.createServer(async (req, res) => {
@@ -63,11 +63,12 @@ function fixture(root, { port = 38861 } = {}) {
     const state = fs.readFileSync(path.join(root, "registry-state"), "utf8").trim();
     if (state === "offline") return res.writeHead(503).end();
     res.setHeader("Content-Type", "application/json");
-    res.end(
-      JSON.stringify(
-        rpcReply(fs.existsSync(path.join(root, ".sentinel-demo")) ? sentinelRows(state) : rows(state === "B" ? B : A)),
-      ),
-    );
+    const registrations = rowsForState
+      ? rowsForState(state)
+      : fs.existsSync(path.join(root, ".sentinel-demo"))
+        ? sentinelRows(state)
+        : rows(state === "B" ? B : A);
+    res.end(JSON.stringify(rpcReply(registrations)));
   });
   return server.listen(port, "127.0.0.1");
 }

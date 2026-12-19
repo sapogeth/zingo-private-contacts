@@ -936,6 +936,9 @@ const {
   NAME, MAX_ADDRESS_LENGTH, readRegistry, collectRegistry, createRegistry, createPaymentGuard,
 } = require("./privateContacts");
 const { createContactSentinel } = require("./contactSentinel");
+const {
+  createSignedContactUpdates, destinationStatus, privacyChange, keyId, KEY, FINGERPRINT, MAX_FILE,
+} = require("./signedContactUpdates");
 const fixtureZns = !!demoRoot && process.env.ZINGO_PRIVATE_CONTACTS_FIXTURE === "1";
 const sentinelFixture = fixtureZns && fs.existsSync(path.join(demoRoot, ".sentinel-demo"));
 const recordZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_RECORDING === "1";
@@ -963,8 +966,27 @@ async function withProposalSlot(operation) {
 }
 async function validZnsAddress(address) {
   const parsed = JSON.parse(await requireNative("parse_address").parse_address(address));
-  return parsed.status === "success" && parsed.chain_name === "test";
+  if (parsed.status !== "success" || parsed.chain_name !== "test") return false;
+  if (parsed.transparent_receiver === "pq_p2sh") {
+    const classification = JSON.parse(await requireNative("contact_capability").contact_capability(address, "test"));
+    if (classification.ok) return classification.capability;
+    return { kind: "pq-transparent", shieldedReceivers: [], transparentReceiver: "pq-p2sh",
+      unknown: true, expiryHeight: null, expiryTime: null };
+  }
+  const transparentReceiver = parsed.transparent_receiver ?? null;
+  const shieldedReceivers = parsed.address_kind === "sapling"
+    ? ["sapling"]
+    : (parsed.receivers_available ?? []).filter((receiver) => receiver !== "transparent");
+  return {
+    kind: parsed.address_kind === "transparent" ? "legacy-transparent" : parsed.address_kind,
+    shieldedReceivers,
+    transparentReceiver,
+    unknown: !!parsed.unknown_receivers?.length,
+    expiryHeight: parsed.expiry_height ?? null,
+    expiryTime: parsed.expiry_time ?? null,
+  };
 }
+
 function stopZnsNym() {
   getNative()?.stop_zns_nym?.();
 }
@@ -1003,6 +1025,7 @@ function stopZnsRegistry() {
 function resetZnsTransport() {
   znsGeneration++;
   privatePayments.invalidate();
+  signedUpdates.clear();
   stopZnsRegistry();
   if (znsChain === "test" && znsWallet && (fixtureZns || mixnet.intent === "on")) {
     void privateRegistry.start();
@@ -1055,7 +1078,16 @@ function readVerifications(wallet) {
       const address = typeof record === "string" ? record : record?.address;
       if (
         !NAME.test(name) || typeof address !== "string" || !address || address.length > MAX_ADDRESS_LENGTH ||
-        (typeof record !== "string" && record.interrupted !== undefined && record.interrupted !== true)
+        (typeof record !== "string" && (
+          (record.interrupted !== undefined && record.interrupted !== true) ||
+          (record.shieldedOnly !== undefined && record.shieldedOnly !== true) ||
+          (record.key !== undefined && (typeof record.key !== "string" || !KEY.test(record.key) ||
+            typeof record.fingerprint !== "string" || !FINGERPRINT.test(record.fingerprint) ||
+            !Number.isSafeInteger(record.sequence) || record.sequence < 0)) ||
+          (record.key === undefined && record.sequence !== undefined) ||
+          (record.shieldedAddress !== undefined && typeof record.shieldedAddress !== "boolean") ||
+          (record.transparentAddress !== undefined && typeof record.transparentAddress !== "boolean")
+        ))
       ) throw new Error("storage");
     }
     decryptedVerifications = { wallet, value, records };
@@ -1081,14 +1113,16 @@ const sentinel = createContactSentinel({ read: readVerifications, write: writeVe
 const privatePayments = createPaymentGuard({
   registry: { lookup: lookupPrivateName },
   bindings: { get: sentinel.record, set: sentinel.save },
-  async propose(payload) {
+  checkPrivacy: (capability, policy) => destinationStatus(capability, policy, Math.floor(Date.now() / 1000)),
+  async propose(payload, shieldedOutputs) {
     if (demoRoot) {
       demoProposals++;
       return 10_000;
     }
     shieldProposed = false;
     namedProposalStored = true;
-    const result = JSON.parse(await requireNative("send").send(payload, true));
+    const result = JSON.parse(await requireNative("send").send(payload, true, JSON.stringify(shieldedOutputs)));
+    if (result.errorCode === "shielded-required") throw new Error("shielded-required");
     if (!Number.isSafeInteger(result.fee) || result.fee <= 0) throw new Error("proposal");
     return result.fee;
   },
@@ -1109,6 +1143,84 @@ const privatePayments = createPaymentGuard({
   id: randomUUID,
 });
 
+const signedUpdates = createSignedContactUpdates({
+  registry: privateRegistry,
+  sentinel,
+  verify: async (input, key) => JSON.parse(await requireNative("verify_contact_update").verify_contact_update(input, key)),
+  id: randomUUID,
+  generation: () => znsGeneration,
+  invalidate: privatePayments.invalidate,
+});
+
+async function pickContactUpdate(event) {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  const { canceled, filePaths } = await dialog.showOpenDialog(window, {
+    properties: ["openFile"],
+    filters: [{ name: "Zcash contact update", extensions: ["zcontact"] }],
+  });
+  if (canceled) return undefined;
+  const filePath = filePaths[0];
+  if (!filePath || path.extname(filePath).toLowerCase() !== ".zcontact") throw new Error("malformed");
+  const { O_RDONLY, O_NONBLOCK, O_NOFOLLOW } = fs.constants;
+  const file = await fs.promises.open(filePath, O_RDONLY | (O_NONBLOCK ?? 0) | (O_NOFOLLOW ?? 0));
+  try {
+    const stat = await file.stat();
+    if (!stat.isFile() || stat.size > MAX_FILE) throw new Error("oversized");
+    const buffer = Buffer.alloc(MAX_FILE + 1);
+    let length = 0;
+    while (length < buffer.length) {
+      const { bytesRead } = await file.read(buffer, length, buffer.length - length);
+      if (!bytesRead) break;
+      length += bytesRead;
+    }
+    if (length > MAX_FILE) throw new Error("oversized");
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(buffer.subarray(0, length));
+  } finally {
+    await file.close();
+  }
+}
+
+const contactDialog = {
+  en: {
+    cancel: "Cancel", keep: "Keep previous verification", accept: "Accept update", continue: "Continue verification",
+    update: "Accept this signed contact update?", pin: "Pin this independently verified contact key?",
+    replace: "Replace the pinned contact key?", pinAction: "Pin key", replaceAction: "Replace key",
+    policy: "Change this contact’s shielded-payment requirement?", policyAction: "Save requirement",
+    privacy: "Payment privacy has changed",
+    warning: "The new destination may receive a transparent payment. The amount and destination may be public.",
+    old: "Previously verified address", next: "Current registry address",
+    keyWarning: "Use a fingerprint obtained from an independent trusted channel. Changing the key changes who can sign future updates.",
+  },
+  ru: {
+    cancel: "Отмена", keep: "Сохранить прежний адрес", accept: "Принять обновление", continue: "Продолжить сверку",
+    update: "Принять подписанное обновление контакта?", pin: "Закрепить независимо сверенный ключ контакта?",
+    replace: "Заменить закреплённый ключ контакта?", pinAction: "Закрепить ключ", replaceAction: "Заменить ключ",
+    policy: "Изменить требование защищённого платежа для этого контакта?", policyAction: "Сохранить требование",
+    privacy: "Конфиденциальность платежа изменилась",
+    warning: "Новый адрес может получить прозрачный платёж. Сумма и адрес получателя могут стать публичными.",
+    old: "Ранее сверенный адрес", next: "Текущий адрес из реестра",
+    keyWarning: "Используйте отпечаток из отдельного доверенного канала. Замена ключа меняет, кто может подписывать будущие обновления.",
+  },
+};
+
+function contactText(locale) { return contactDialog[locale === "ru" ? "ru" : "en"]; }
+async function confirmContact(event, labels, message, detail, action, cancel = labels.cancel) {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  const { response } = await dialog.showMessageBox(window, {
+    type: "warning", buttons: [cancel, action], defaultId: 0, cancelId: 0, message, detail, noLink: true,
+  });
+  return !event.sender.isDestroyed() && response === 1;
+}
+function updateDetail(labels, previous, current, warning) {
+  return [warning && labels.warning, `${labels.old}:
+${previous}`, `${labels.next}:
+${current}`].filter(Boolean).join("\n\n");
+}
+function contactWallet(chain, name) {
+  if (typeof name !== "string" || !NAME.test(name)) throw new Error("invalid-name");
+  return requireZnsWallet(chain);
+}
+
 function namedOutputs(outputs) {
   if (!Array.isArray(outputs) || outputs.length === 0 || outputs.length > 256) throw new Error("proposal");
   const checked = outputs.map((output) => {
@@ -1125,17 +1237,18 @@ function namedOutputs(outputs) {
   return checked;
 }
 
-ipcMain.handle("zns:sentinel", (_e, chain, includeNames) => {
+ipcMain.handle("zns:sentinel", (event, chain, includeNames, includeMigration) => {
   const wallet = requireZnsWallet(chain);
   const snapshot = privateRegistry.describe();
   const empty = { monitored: 0, matches: 0, contacts: [], attentionCount: 0 };
   try {
-    const { attention, savedNames, ...counts } = sentinel.summary(wallet, privateRegistry.lookup);
+    const { attention, savedNames, ...counts } = sentinel.summary(wallet, privateRegistry.lookup, includeMigration === true);
     const flagged = new Set(attention.map(({ name }) => name));
     return {
       ...snapshot,
       ...counts,
       attentionCount: attention.length,
+      ...(includeMigration === true && { signedUpdates: signedUpdates.available(wallet, event.sender.id) }),
       contacts: includeNames === true ? [...attention, ...savedNames.filter(({ name }) => !flagged.has(name))] : [],
       fixture: fixtureZns,
     };
@@ -1145,25 +1258,115 @@ ipcMain.handle("zns:sentinel", (_e, chain, includeNames) => {
 });
 ipcMain.handle("zns:contact", (_e, chain, name) => {
   if (typeof name !== "string" || !NAME.test(name)) throw new Error("invalid-name");
-  return privatePayments.inspect(requireZnsWallet(chain), name);
+  const wallet = requireZnsWallet(chain);
+  const status = privatePayments.inspect(wallet, name);
+  const record = sentinel.record(wallet, name);
+  return {
+    ...status, enrolled: !!record?.key, fingerprint: record?.fingerprint,
+    sequence: record?.sequence, shieldedOnly: record?.shieldedOnly === true,
+  };
 });
 ipcMain.handle("zns:forget", (_e, chain, name) =>
   withProposalSlot(() => {
     if (typeof name !== "string" || !NAME.test(name)) throw new Error("invalid-name");
     const removed = sentinel.remove(requireZnsWallet(chain), name);
-    if (removed) privatePayments.invalidate();
+    if (removed) {
+      signedUpdates.clear();
+      privatePayments.invalidate();
+    }
     return removed;
   }),
 );
 ipcMain.handle("zns:resolve", (_e, name, chain) =>
   chain === "test" ? lookupPrivateName(name) : { ok: false, reason: "unsupported-chain" },
 );
-ipcMain.handle("zns:verify", (_e, chain, name, address, expected, revision) =>
-  withProposalSlot(() => {
+ipcMain.handle("zns:enroll-key", (event, chain, name, publicKey, fingerprint, locale) =>
+  withProposalSlot(async () => {
+    const wallet = contactWallet(chain, name);
+    const current = privateRegistry.lookup(name);
+    const saved = sentinel.record(wallet, name);
+    if (!current.ok || !saved || saved.interrupted || current.address !== saved.address ||
+        typeof fingerprint !== "string" || !FINGERPRINT.test(fingerprint)) return false;
+    const generation = znsGeneration;
+    if (await keyId(publicKey) !== fingerprint || znsGeneration !== generation ||
+        privateRegistry.lookup(name).revision !== current.revision) return false;
+    const labels = contactText(locale);
+    const replacing = saved.key && saved.key !== publicKey;
+    if (!await confirmContact(event, labels, replacing ? labels.replace : labels.pin,
+      `${name}.zec
+${fingerprint}
+
+${labels.keyWarning}`, replacing ? labels.replaceAction : labels.pinAction)) return false;
+    const after = privateRegistry.lookup(name);
+    if (znsGeneration !== generation || !after.ok || after.revision !== current.revision) return false;
+    const enrolled = sentinel.enroll(wallet, name, publicKey, fingerprint);
+    if (enrolled) {
+      signedUpdates.clear();
+      privatePayments.invalidate();
+    }
+    return enrolled;
+  }),
+);
+ipcMain.handle("zns:shielded-policy", (event, chain, name, enabled, locale) =>
+  withProposalSlot(async () => {
+    const wallet = contactWallet(chain, name);
+    if (typeof enabled !== "boolean" || !sentinel.record(wallet, name)) return false;
+    const generation = znsGeneration;
+    const labels = contactText(locale);
+    if (!await confirmContact(event, labels, labels.policy, `${name}.zec · ${enabled ? "ON" : "OFF"}`, labels.policyAction)) return false;
+    if (znsGeneration !== generation) return false;
+    if (!sentinel.setShielded(wallet, name, enabled)) return false;
+    signedUpdates.clear();
+    privatePayments.invalidate();
+    return true;
+  }),
+);
+ipcMain.handle("zns:stage-update", async (event, chain, name) => {
+  const wallet = contactWallet(chain, name);
+  try {
+    return await signedUpdates.stage(wallet, name, event.sender.id, () => pickContactUpdate(event));
+  } catch (error) {
+    return { ok: false, error: ["oversized", "malformed", "storage"].includes(error.message) ? error.message : "file-error" };
+  }
+});
+ipcMain.handle("zns:cancel-update", (event, token) => signedUpdates.cancel(token, event.sender.id));
+ipcMain.handle("zns:accept-update", (event, chain, token, locale) =>
+  withProposalSlot(async () => {
     const wallet = requireZnsWallet(chain);
+    const labels = contactText(locale);
+    try {
+      return await signedUpdates.accept(wallet, token, event.sender.id, (update) => {
+        const downgrade = privacyChange(update.previousCapability, update.destinationCapability);
+        return confirmContact(event, labels, downgrade ? labels.privacy : labels.update,
+          updateDetail(labels, update.previous, update.destination, downgrade), labels.accept, labels.keep);
+      });
+    } catch {
+      return { ok: false, error: "storage" };
+    }
+  }),
+);
+ipcMain.handle("zns:verify", (event, chain, name, address, expected, revision, locale) =>
+  withProposalSlot(async () => {
+    const wallet = contactWallet(chain, name);
     const shown = privateRegistry.lookup(name);
-    if (!shown.ok || shown.revision !== revision || shown.address !== expected) return false;
-    return privatePayments.verify(wallet, name, address, validZnsAddress);
+    if (!shown.ok || shown.revision !== revision || shown.address !== expected || address !== expected) return false;
+    const saved = sentinel.record(wallet, name);
+    const generation = znsGeneration;
+    if (saved?.shieldedOnly && destinationStatus(shown.capability, true, Math.floor(Date.now() / 1000))) return false;
+    if (saved && saved.address !== address) {
+      const previous = await validZnsAddress(saved.address);
+      const next = shown.capability;
+      if (!previous || !next || next.unknown) return false;
+      if (privacyChange(previous, next)) {
+        const labels = contactText(locale);
+        if (!await confirmContact(event, labels, labels.privacy,
+          updateDetail(labels, saved.address, address, true), labels.continue, labels.keep)) return false;
+      }
+    }
+    if (generation !== znsGeneration || privateRegistry.lookup(name).revision !== revision) return false;
+    const ok = await privatePayments.verify(wallet, name, address, validZnsAddress);
+    if (ok) signedUpdates.clear();
+    return ok;
   }),
 );
 ipcMain.handle("zns:review", (event, chain, outputs) =>

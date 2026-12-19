@@ -20,6 +20,10 @@ export type PrivateContactStatus = {
   syncedAt?: number;
   fixture?: boolean;
   revision?: number;
+  enrolled?: boolean;
+  fingerprint?: string;
+  sequence?: number;
+  shieldedOnly?: boolean;
 };
 
 export type PrivateContactReview =

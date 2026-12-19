@@ -226,7 +226,12 @@ export const QuickSend = ({ sendTransaction }: QuickSendProps) => {
   return (
     <Card>
       {flow.contactIssue && (
-        <PrivateContactModal {...flow.contactIssue} close={flow.closeModal} verify={flow.verifyContact} />
+        <PrivateContactModal
+          {...flow.contactIssue}
+          close={flow.closeModal}
+          verify={flow.verifyContact}
+          signedAccepted={flow.applyTrustedContactAddress}
+        />
       )}
       <SendConfirmModal
         sendPageState={page}

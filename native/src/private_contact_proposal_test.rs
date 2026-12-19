@@ -50,6 +50,8 @@ fn funded_private_contact_proposal_matches_exact_payment_and_never_broadcasts() 
             .await
             .expect("funded regtest must create a real proposal");
         assert!(proposal_matches_payment(&proposal, &reviewed));
+        assert!(proposal_has_shielded_outputs(&proposal, &[0]));
+        assert!(!proposal_has_shielded_outputs(&proposal, &[1]));
         assert!(!proposal_matches_payment(
             &proposal,
             &request(&receiver, 25_000, "verified")
@@ -78,6 +80,26 @@ fn funded_private_contact_proposal_matches_exact_payment_and_never_broadcasts() 
                 .into_u64(),
             10_000
         );
+        wallet.clear_proposal().await;
+
+        let transparent = get_base_address(&payee, PoolType::Transparent).await;
+        let transparent_request =
+            transaction_request_from_receivers(vec![zingolib::data::receivers::Receiver {
+                recipient_address: ZcashAddress::try_from_encoded(&transparent)
+                    .expect("transparent fixture"),
+                amount: Zatoshis::const_from_u64(25_000),
+                memo: None,
+            }])
+            .expect("valid transparent request");
+        let transparent_proposal = wallet
+            .propose_send(transparent_request.clone(), AccountId::ZERO)
+            .await
+            .expect("funded regtest must construct a transparent proposal");
+        assert!(proposal_matches_payment(
+            &transparent_proposal,
+            &transparent_request
+        ));
+        assert!(!proposal_has_shielded_outputs(&transparent_proposal, &[0]));
         wallet.clear_proposal().await;
         assert_eq!(net.chain.read().await.mempool_len(), 0);
     });

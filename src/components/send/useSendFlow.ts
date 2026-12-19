@@ -116,7 +116,7 @@ type SendFlowArgs = {
  * send both run through it, with the same confirmation.
  */
 export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction }: SendFlowArgs) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { totalBalance, currentWallet, mixnetView } = useContext(ContextApp);
   const serverChainName: ServerChainNameEnum = currentWallet
     ? currentWallet.chain_name
@@ -280,7 +280,10 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction }:
     } catch (error) {
       if (latestForm.current === form) {
         const message = error instanceof Error ? error.message : "";
-        const kind = ["disabled", "storage"].find((key) => message.endsWith(key)) ?? "proposal";
+        const kind =
+          ["disabled", "storage", "shielded-required", "unknown-capability", "unsupported-address"].find((key) =>
+            message.endsWith(key),
+          ) ?? "proposal";
         setContactIssue({ status: { kind }, form });
       }
     } finally {
@@ -296,6 +299,14 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction }:
     setModalIsOpen(false);
   };
 
+  const applyTrustedContactAddress = (address: string): boolean => {
+    const name = contactIssue?.name;
+    if (!name || !contactIssue || latestForm.current !== contactIssue.form) return false;
+    replaceRows(rows.map((row) => (extractZnsName(row.znsAlias) === name ? { ...row, to: address } : row)));
+    closeModal();
+    return true;
+  };
+
   const verifyContact = async (address: string): Promise<boolean> => {
     const name = contactIssue?.name;
     if (!name || !contactIssue || latestForm.current !== contactIssue.form) return false;
@@ -308,11 +319,9 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction }:
         address,
         contactIssue.status.current,
         contactIssue.status.revision,
+        language,
       ));
-    if (!accepted || latestForm.current !== form) return false;
-    replaceRows(rows.map((row) => (extractZnsName(row.znsAlias) === name ? { ...row, to: address } : row)));
-    closeModal();
-    return true;
+    return !!accepted && applyTrustedContactAddress(address);
   };
 
   const sendReviewedPayment = async (sendJson: SendManyJsonType[]): Promise<string> => {
@@ -329,6 +338,7 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction }:
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       if (message.endsWith("stale-review")) throw new Error(t("privateContacts.stale-review"));
+      if (message.endsWith("shielded-required")) throw new Error(t("privateContacts.shielded-required"));
       if (message.endsWith("not-authorized")) throw new Error(t("send.not-authorized"));
       throw new Error(t("privateContacts.send-error"));
     }
@@ -357,6 +367,7 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction }:
     closeModal,
     contactIssue: contactIssue?.form === form ? contactIssue : undefined,
     verifyContact,
+    applyTrustedContactAddress,
     namedReview: !!namedReview,
     sendReviewedPayment,
   };

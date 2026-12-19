@@ -5,6 +5,7 @@ import Button from "../../ui/Button";
 import Icon from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import type { PrivateContactStatus } from "../privateContactIntent";
+import SignedContactActions from "./SignedContactActions";
 import styles from "./SendConfirmModal.module.css";
 
 type Props = {
@@ -13,9 +14,19 @@ type Props = {
   close: () => void;
   verify: (address: string) => Promise<boolean>;
   forget?: () => void;
+  signedAccepted?: (address: string) => void;
+  refreshContact?: () => void;
 };
 
-export default function PrivateContactModal({ status, name, close, verify, forget }: Props) {
+export default function PrivateContactModal({
+  status,
+  name,
+  close,
+  verify,
+  forget,
+  signedAccepted,
+  refreshContact,
+}: Props) {
   const { t } = useI18n();
   const [separateCheck, setSeparateCheck] = useState(false);
   const [address, setAddress] = useState("");
@@ -25,7 +36,7 @@ export default function PrivateContactModal({ status, name, close, verify, forge
   useEffect(() => {
     if (separateCheck) independentInput.current?.focus();
   }, [separateCheck]);
-  const canVerify = !!name && !!status.current;
+  const canVerify = !!name && !!status.current && status.kind !== "shielded-required";
   const useVerified = status.kind === "recipient-changed";
 
   const submit = async () => {
@@ -111,6 +122,17 @@ export default function PrivateContactModal({ status, name, close, verify, forge
           </label>
         )}
         {failed && <div role="alert">{t("privateContacts.verify-error")}</div>}
+        {name && (
+          <SignedContactActions
+            name={name}
+            status={status}
+            management={!!refreshContact}
+            busy={busy}
+            setBusy={setBusy}
+            accepted={signedAccepted ?? close}
+            refresh={refreshContact ?? close}
+          />
+        )}
         {forget && (
           <Button variant="dangerText" size="small" onClick={forget} disabled={busy}>
             {t("privateContacts.forget")}

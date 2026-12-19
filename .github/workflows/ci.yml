@@ -54,7 +54,7 @@ jobs:
         run: bash scripts/private-contacts/check-format.sh "$BASE_SHA"
 
       - name: Private Contacts registry, Sentinel, Privacy Lab and payment guard
-        run: node --test scripts/private-contacts/verify.test.js
+        run: node --test scripts/private-contacts/*.test.js
 
       # The app build compiles only the library. Packagers run `cargo test`,
       # which also compiles the examples and tests (issue #527).
@@ -74,6 +74,11 @@ jobs:
           SWAPKIT_API_KEY: ${{ secrets.SWAPKIT_API_KEY }}
           CARGO_PROFILE_RELEASE_DEBUG: "0"
         run: yarn test:run
+
+      - name: Bonsai contact updates and published verification vector
+        env:
+          CARGO_PROFILE_RELEASE_DEBUG: "0"
+        run: cargo test --locked --release --manifest-path native/Cargo.toml --lib contact_update_tests
 
       - name: Private Contacts native proposal on local regtest
         env:

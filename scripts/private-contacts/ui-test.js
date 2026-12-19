@@ -1,13 +1,14 @@
 // Runs the production renderer in the real sandboxed Electron app.
 // Playwright is an optional test-only dependency, loaded from NODE_PATH.
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
 const { setTimeout: delay } = require("node:timers/promises");
 const { once } = require("node:events");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
 const { _electron } = require("playwright");
-const { A, B, C, MAX, MAX_CHANGED } = require("./fixtures");
+const { A, B, C, MAX, MAX_CHANGED, rows } = require("./fixtures");
 const { prepare, fixture } = require("./demo");
 
 const project = path.resolve(__dirname, "../..");
@@ -41,9 +42,30 @@ async function run() {
   const quickSend = process.argv.includes("--quick-send");
   const liveRegistry = process.argv.includes("--live-registry");
   const sentinelDemo = process.argv.includes("--sentinel");
-  const root = prepare({ sentinel: sentinelDemo });
+  const privacyDemo = process.argv.includes("--privacy-downgrade");
+  const signedDemo = process.argv.includes("--signed-updates") || privacyDemo;
+  const startupProbe = process.argv.includes("--startup-probe");
+  const root = prepare({ sentinel: sentinelDemo || (signedDemo && !privacyDemo) || startupProbe });
+  const fixtureRoot = path.join(root, "public-signed-fixtures");
+  const cli = path.join(
+    project,
+    "native",
+    "target",
+    "release",
+    "examples",
+    process.platform === "win32" ? "contact_key.exe" : "contact_key",
+  );
+  const reference = signedDemo
+    ? JSON.parse(execFileSync(cli, [privacyDemo ? "privacy-fixture" : "fixture", fixtureRoot], { encoding: "utf8" }))
+    : undefined;
+  const originalAddress = privacyDemo ? reference.previousAddress : A;
   const state = path.join(root, "registry-state");
-  const resolver = liveRegistry ? undefined : fixture(root, { port: 0 });
+  const resolver = liveRegistry
+    ? undefined
+    : fixture(root, {
+        port: 0,
+        rowsForState: privacyDemo ? (stage) => rows(stage === "changed" ? B : originalAddress) : undefined,
+      });
   if (resolver) await once(resolver, "listening");
   const assets = http.createServer((req, res) => {
     const pathname = new URL(req.url, "http://localhost:3000").pathname;
@@ -72,8 +94,10 @@ async function run() {
     delete env.ELECTRON_RUN_AS_NODE;
     delete env.ZINGO_PRIVATE_CONTACTS_SMOKE;
     const launch = () => _electron.launch({ executablePath: require("electron"), args: ["."], cwd: project, env });
+    const startupStarted = performance.now();
     app = await launch();
     const page = await appWindow(app, walletUrl);
+    const rendererReadyMs = performance.now() - startupStarted;
     page.setDefaultTimeout(35_000);
     app.process().stderr.on("data", (chunk) => {
       if (process.env.ZINGO_PRIVATE_CONTACTS_UI_DEBUG) process.stderr.write(chunk);
@@ -129,10 +153,156 @@ async function run() {
       }
       throw new Error("The shared fixture did not publish the expected address");
     };
-    await waitForLookup((result) => result.address === A);
+    await waitForLookup((result) => result.address === originalAddress);
     const original = await rpc("mixnet:get-status");
     assert.notEqual(original.mode, "switched_off");
     assert.equal(original.localFixture, true);
+    if (startupProbe) {
+      await visible(page.getByText("100 monitored contacts", { exact: true }));
+      const dashboardReadyMs = performance.now() - startupStarted;
+      const started = performance.now();
+      await page.getByRole("button", { name: "Open Address Book" }).click();
+      await visible(page.getByText("100 address matches", { exact: true }));
+      console.log(
+        JSON.stringify({
+          status: "PASS",
+          synthetic: true,
+          rendererReadyMs,
+          dashboardReadyMs,
+          addressBookVisibleMs: performance.now() - started,
+        }),
+      );
+      return;
+    }
+    if (signedDemo) {
+      await app.evaluate(({ dialog }, directory) => {
+        let imports = 0;
+        dialog.showOpenDialog = async () => ({
+          canceled: false,
+          filePaths: [directory + (imports++ === 0 ? "/invalid.zcontact" : "/valid.zcontact")],
+        });
+        const realPrompt = dialog.showMessageBox;
+        dialog.showMessageBox = async (window, options) =>
+          options.message === "Pin this independently verified contact key?" ||
+          options.message === "Accept this signed contact update?" ||
+          options.message === "Change this contact’s shielded-payment requirement?" ||
+          options.message === "Payment privacy has changed"
+            ? { response: 1 }
+            : realPrompt.call(dialog, window, options);
+      }, fixtureRoot);
+
+      const dashboard = page.getByRole("link", { name: "Dashboard", exact: true });
+      if (privacyDemo) {
+        const old = await rpc("zns:resolve", "alice", "test");
+        assert.equal(await rpc("zns:verify", "test", "alice", originalAddress, originalAddress, old.revision), true);
+      }
+      const started = performance.now();
+      await page.getByRole("button", { name: "Open Address Book" }).click();
+      await visible(page.getByText(privacyDemo ? "1 address matches" : "100 address matches", { exact: true }));
+      const addressBookVisibleMs = performance.now() - started;
+      await page.getByRole("button", { name: "Show more monitored contacts" }).click();
+      await page.getByRole("button", { name: "Contact details for alice.zec" }).press("Enter");
+      const matches = page.getByRole("dialog", { name: "Address matches your saved verification" });
+      await matches.getByRole("button", { name: "Pin Bonsai contact signing key" }).click();
+      await matches.getByLabel("Contact public key").fill(reference.publicKey);
+      await matches.getByLabel("Fingerprint from a separate trusted channel").fill(reference.fingerprint);
+      await matches.getByRole("button", { name: "Review and pin key" }).click();
+      await visible(matches.getByText(reference.fingerprint, { exact: true }));
+      await matches.getByRole("button", { name: "Cancel", exact: true }).click();
+
+      if (privacyDemo) assert.equal(await rpc("zns:shielded-policy", "test", "alice", true), true);
+      const output = [{ name: "alice", address: originalAddress, amount: 250_000 }];
+      const old = await rpc("zns:review", "test", output);
+      assert.ok(old.ok);
+      fs.writeFileSync(state, "changed\n");
+      await waitForLookup((result) => result.address === B);
+      await assert.rejects(rpc("zns:execute", "test", old.token, output), /stale-review/);
+
+      await page.getByRole("link", { name: "Send", exact: true }).click();
+      await page.getByRole("textbox", { name: "Recipient address", exact: true }).fill("alice.zec");
+      await page.getByRole("button", { name: "Pay alice.zec", exact: true }).click();
+      await page.getByRole("spinbutton", { name: "Amount", exact: true }).fill("0.0025");
+      const review = page.getByRole("button", { name: "Review & send", exact: true });
+      await review.press("Space");
+      const changed = page.getByRole("dialog", { name: "This Zcash Name points to a new address" });
+      const importButton = changed.getByRole("button", { name: "Verify signed update", exact: true });
+      await importButton.click();
+      await visible(changed.getByText("The file signature did not verify against the pinned contact key."));
+      if (privacyDemo) {
+        await importButton.click();
+        await visible(changed.getByText(/This contact requires a shielded payment/));
+        assert.equal((await rpc("zns:contact", "test", "alice")).previous, originalAddress);
+        assert.equal(await rpc("zns:shielded-policy", "test", "alice", false), true);
+      }
+      const importStarted = performance.now();
+      await importButton.click();
+      await visible(changed.getByText("Signature verified against the pinned contact key"));
+      const importToVerifiedMs = performance.now() - importStarted;
+      if (privacyDemo) await visible(changed.getByText(/Payment privacy has changed/));
+      assert.equal((await rpc("zns:contact", "test", "alice")).previous, originalAddress);
+      assert.equal(executorCalls, 0);
+      const screenshot = process.env.ZINGO_PRIVATE_CONTACTS_UI_SCREENSHOT;
+      if (screenshot) {
+        const setHeight = (height) =>
+          app.evaluate(({ BrowserWindow }, targetHeight) => {
+            const walletWindow = BrowserWindow.getAllWindows().find((window) =>
+              window.webContents.getURL().startsWith("http://localhost:3000/"),
+            );
+            walletWindow.setSize(1150, targetHeight);
+          }, height);
+        if (privacyDemo) await setHeight(700);
+        await changed.screenshot({ path: screenshot, animations: "disabled" });
+        if (privacyDemo) await setHeight(600);
+      }
+      const acceptStarted = performance.now();
+      await changed.getByRole("button", { name: "Review and accept signed update" }).click();
+      await hidden(changed);
+      const accepted = await rpc("zns:contact", "test", "alice");
+      const acceptToStateMs = performance.now() - acceptStarted;
+      assert.equal(accepted.kind, "matches");
+      assert.equal(accepted.previous, B);
+      assert.equal(accepted.sequence, 1);
+      assert.equal(executorCalls, 0);
+      await review.press("Space");
+      const confirmation = page.getByRole("dialog", { name: "Confirm Transaction" });
+      await visible(confirmation.getByText("Address matches your saved verification"));
+      await confirmation.getByRole("button", { name: "Confirm & send" }).press("Space");
+      await visible(page.getByText("Demo payment checked", { exact: true }));
+      assert.equal(executorCalls, 1);
+      await page.getByRole("button", { name: "Back to Send" }).click();
+      await dashboard.click();
+      await page.getByRole("button", { name: "Customize Dashboard" }).click();
+      await page
+        .getByRole("dialog", { name: "Customize Dashboard" })
+        .getByRole("button", { name: /^Quick Send/ })
+        .click();
+      await page.keyboard.press("Escape");
+      await page.getByRole("textbox", { name: "Zcash address", exact: true }).fill("alice.zec");
+      await page.getByRole("button", { name: "Pay alice.zec", exact: true }).click();
+      await page.getByRole("textbox", { name: "ZEC amount", exact: true }).fill("0.0025");
+      await review.press("Space");
+      await visible(confirmation.getByText("Address matches your saved verification"));
+      await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
+      assert.equal(executorCalls, 1);
+      console.log(
+        JSON.stringify({
+          status: "PASS",
+          synthetic: true,
+          realNativeBonsai: true,
+          ...(privacyDemo && { privacyDowngradeWarning: true, shieldedPolicyRejectedSignedUpdate: true }),
+          invalidRejected: true,
+          oldReviewRejected: true,
+          freshSend: true,
+          freshQuickSend: true,
+          executorCalls,
+          rendererReadyMs,
+          addressBookVisibleMs,
+          importToVerifiedMs,
+          acceptToStateMs,
+        }),
+      );
+      return;
+    }
     if (sentinelDemo) {
       const dashboard = page.getByRole("link", { name: "Dashboard", exact: true });
       await visible(page.getByText("100 monitored contacts", { exact: true }));
@@ -185,7 +355,7 @@ async function run() {
           const fs = process.getBuiltinModule("node:fs");
           const target = directory + "/synthetic-benchmark";
           const measurements = {};
-          for (const size of [10, 100, 500, 1000]) {
+          for (const size of [10, 100, 500, 1000, 10000]) {
             const records = Object.fromEntries(
               Array.from({ length: size }, (_, index) => [`contact${index}`, { address, interrupted: true }]),
             );

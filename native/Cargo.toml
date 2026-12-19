@@ -341,6 +341,9 @@ zip32 = "0.3.0"
 zip321 = "=0.11.0"
 json = "0.12"
 serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+sha2 = "=0.10.9"
+zpq-blake2-160 = { version = "=0.4.0", default-features = false }
 hex = "0.4"
 http = "1"
 bytes = "1"
@@ -382,6 +385,9 @@ windows = { version = "0.61", features = ["Security_Credentials_UI"] }
 cc = "1"
 
 [dev-dependencies]
+getrandom = "=0.4.3"
+zeroize = "1"
+zpq-blake2-160 = { version = "=0.4.0", default-features = false, features = ["sign"] }
 zingolib = { git = "https://github.com/zingolabs/zingolib", rev = "a71bd053d4d5d177d787066d9abaf2552ec1753d", features = ["testutils"] }
 
 [profile.release]

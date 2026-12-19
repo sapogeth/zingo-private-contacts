@@ -22,6 +22,15 @@ type Summary = {
   attentionCount: number;
   contacts: Contact[];
   fixture?: boolean;
+  signedUpdates?: number;
+  migration?: {
+    enrolled: number;
+    legacy: number;
+    unsupported: number;
+    independenceRequired: number;
+    addressChanges: number;
+    privacyChanges: number;
+  };
 };
 
 export default function ContactSentinel({ compact = false }: { compact?: boolean }) {
@@ -30,7 +39,7 @@ export default function ContactSentinel({ compact = false }: { compact?: boolean
 }
 
 function Overview({ compact }: { compact: boolean }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const navigate = useNavigate();
   const { discreet } = useDiscreet();
   const { openConfirmModal } = useContext(ContextApp);
@@ -44,7 +53,12 @@ function Overview({ compact }: { compact: boolean }) {
     let timer: ReturnType<typeof setTimeout>;
     const refresh = async () => {
       try {
-        const state = (await ipcRenderer.invoke("zns:sentinel", "test", !compact && !discreet)) as Summary | undefined;
+        const state = (await ipcRenderer.invoke(
+          "zns:sentinel",
+          "test",
+          !compact && !discreet,
+          !compact && !discreet,
+        )) as Summary | undefined;
         if (active) setSummary(state);
       } catch {
         if (active) setSummary(undefined);
@@ -130,6 +144,32 @@ function Overview({ compact }: { compact: boolean }) {
               </Button>
             </div>
           ))}
+          {!discreet && summary?.migration && summary.monitored > 0 && (
+            <details className={styles.migration}>
+              <summary>{t("privateContacts.migration")}</summary>
+              <p>{t("privateContacts.migration-detail")}</p>
+              <dl>
+                {kind === "ready" && (
+                  <>
+                    <dt>{t("privateContacts.migration-changed")}</dt>
+                    <dd>{summary.migration.addressChanges}</dd>
+                    <dt>{t("privateContacts.migration-independent")}</dt>
+                    <dd>{summary.migration.independenceRequired}</dd>
+                    <dt>{t("privateContacts.migration-legacy")}</dt>
+                    <dd>{summary.migration.legacy}</dd>
+                    <dt>{t("privateContacts.migration-unsupported")}</dt>
+                    <dd>{summary.migration.unsupported}</dd>
+                    <dt>{t("privateContacts.migration-privacy")}</dt>
+                    <dd>{summary.migration.privacyChanges}</dd>
+                  </>
+                )}
+                <dt>{t("privateContacts.migration-enrolled")}</dt>
+                <dd>{summary.migration.enrolled}</dd>
+                <dt>{t("privateContacts.migration-imported")}</dt>
+                <dd>{summary.signedUpdates ?? 0}</dd>
+              </dl>
+            </details>
+          )}
           {contacts.length > visible && (
             <Button variant="quiet" size="small" onClick={() => setLimit(visible + 10)}>
               {t("privateContacts.show-monitored")}
@@ -142,6 +182,7 @@ function Overview({ compact }: { compact: boolean }) {
           status={selected.status}
           name={selected.name}
           close={() => setSelected(undefined)}
+          refreshContact={() => void inspect(selected.name)}
           verify={async (address) => {
             const ok = await ipcRenderer.invoke(
               "zns:verify",
@@ -150,6 +191,7 @@ function Overview({ compact }: { compact: boolean }) {
               address,
               selected.status.current,
               selected.status.revision,
+              language,
             );
             if (ok) setSelected(undefined);
             return !!ok;

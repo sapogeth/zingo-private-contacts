@@ -13,6 +13,10 @@ extern "C" {
 }
 
 mod background;
+mod contact_update;
+#[cfg(test)]
+#[path = "contact_update/tests.rs"]
+mod contact_update_tests;
 #[cfg(test)]
 mod lock_discipline_tests;
 #[cfg(test)]
@@ -161,6 +165,8 @@ fn main(mut cx: ModuleContext) -> NeonResult<()> {
     cx.export_function("info_server", info_server)?;
     cx.export_function("wallet_kind", wallet_kind)?;
     cx.export_function("parse_address", parse_address)?;
+    cx.export_function("verify_contact_update", verify_contact_update)?;
+    cx.export_function("contact_capability", contact_capability)?;
     cx.export_function("check_my_address", check_my_address)?;
     cx.export_function("parse_ufvk", parse_ufvk)?;
     cx.export_function("get_version", get_version)?;
@@ -1726,6 +1732,34 @@ fn check_my_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
     })
 }
 
+fn verify_contact_update(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    let record = cx.argument::<JsString>(0)?.value(&mut cx);
+    let key = cx.argument::<JsString>(1)?.value(&mut cx);
+    spawn_promise(&mut cx, move || {
+        with_panic_guard(|| {
+            Ok(match contact_update::verify(record.as_bytes(), &key) {
+                Ok(value) => serde_json::json!({ "ok": true, "update": value }),
+                Err(error) => serde_json::json!({ "ok": false, "error": error }),
+            }
+            .to_string())
+        })
+    })
+}
+
+fn contact_capability(mut cx: FunctionContext) -> JsResult<JsPromise> {
+    let address = cx.argument::<JsString>(0)?.value(&mut cx);
+    let network = cx.argument::<JsString>(1)?.value(&mut cx);
+    spawn_promise(&mut cx, move || {
+        with_panic_guard(|| {
+            Ok(match contact_update::classify(&address, &network) {
+                Ok(value) => serde_json::json!({ "ok": true, "capability": value }),
+                Err(error) => serde_json::json!({ "ok": false, "error": error }),
+            }
+            .to_string())
+        })
+    })
+}
+
 fn parse_address(mut cx: FunctionContext) -> JsResult<JsPromise> {
     let address = cx.argument::<JsString>(0)?.value(&mut cx);
 
@@ -2989,9 +3023,33 @@ fn proposal_matches_payment(
     steps.len() == 1 && steps.first().transaction_request() == reviewed
 }
 
+fn proposal_has_shielded_outputs(
+    proposal: &zingolib::data::proposal::ProportionalFeeProposal,
+    indices: &[usize],
+) -> bool {
+    use zcash_protocol::PoolType;
+    let pools = proposal.steps().first().payment_pools();
+    indices.iter().all(|index| matches!(pools.get(index), Some(PoolType::Shielded(_))))
+}
+
 fn send(mut cx: FunctionContext) -> JsResult<JsPromise> {
     let send_json = cx.argument::<JsString>(0)?.value(&mut cx);
     let require_exact_request = cx.len() > 1 && cx.argument::<JsBoolean>(1)?.value(&mut cx);
+    let shielded_indices = if cx.len() > 2 {
+        let indices = cx.argument::<JsString>(2)?.value(&mut cx);
+        if !require_exact_request || indices.len() > 1536 {
+            return cx.throw_error("invalid shielded-output review");
+        }
+        let Ok(indices) = serde_json::from_str::<Vec<usize>>(&indices) else {
+            return cx.throw_error("invalid shielded-output review");
+        };
+        if indices.len() > 256 {
+            return cx.throw_error("invalid shielded-output review");
+        }
+        indices
+    } else {
+        vec![]
+    };
 
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
         with_initialized_lightclient(|lightclient| {
@@ -3063,6 +3121,10 @@ fn send(mut cx: FunctionContext) -> JsResult<JsPromise> {
                                 return object! { "error" => "The proposed outputs differ from the reviewed payment." }
                                     .pretty(2);
                             }
+                        }
+                        if !shielded_indices.is_empty() && !proposal_has_shielded_outputs(&proposal, &shielded_indices) {
+                            lightclient.clear_proposal().await;
+                            return object! { "errorCode" => "shielded-required" }.pretty(2);
                         }
                         let fee = match zingolib::data::proposal::total_fee(&proposal) {
                             Ok(fee) => fee,

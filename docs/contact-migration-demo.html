@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zingo Private Contacts · Contact migration walkthrough</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#060b12;color:#d3e2f8}
+main{max-width:880px;margin:auto;padding:24px}h1{margin:.15em 0;font-size:clamp(1.8rem,5vw,2.9rem)}
+small,p{color:#a6b9ce}p{line-height:1.55}.warning{color:#ffc566}a{color:#a4d5ff}
+section{background:#031124;border:1px solid #0b3a75;border-radius:14px;padding:16px;margin:16px 0}
+section h2{margin:0 0 .5em}dl{display:grid;grid-template-columns:1fr auto;gap:8px 18px}dd{margin:0}
+button{padding:.65em 1em;margin:.3em .2em .3em 0;border-radius:9px;border:1px solid #3e658c;background:#132942;color:#f3f7ff;font:inherit}
+button:disabled{opacity:.55}button:focus-visible,a:focus-visible{outline:2px solid #80d8ff;outline-offset:3px}
+output{display:block;margin:.8em 0;font-weight:600}li{margin:.4em 0}
+</style>
+<main>
+<header><small>Synthetic walkthrough · recorded native evidence</small><h1>Contact migration</h1>
+<p>This interactive walkthrough simulates wallet decisions with synthetic contacts. The linked native and Electron results are recorded evidence. This HTML file performs no signature verification and sends no contact data.</p></header>
+<section aria-labelledby="sentinel"><h2 id="sentinel">Contact Sentinel</h2>
+<dl><dt>Monitored contacts</dt><dd>100</dd><dt>Address matches</dt><dd id="matches">100</dd><dt>Require attention</dt><dd id="attention">0</dd></dl>
+<ul id="flags"><li>No changes in the current snapshot.</li></ul>
+<button id="changed">Observe the next snapshot</button><button id="restored" disabled>Observe Max’s restoration</button>
+</section>
+<section aria-labelledby="signed"><h2 id="signed">Signed address update</h2>
+<button id="invalid" disabled>Replay invalid import</button><button id="valid" disabled>Replay valid import</button>
+<p class="warning" id="privacy" hidden>Illustrative privacy change: an address with shielded receivers switches to a transparent destination. Amount and destination may be public. A shielded-only preference would block acceptance.</p>
+<output id="status" aria-live="polite">Observe the registry change before importing.</output>
+<button id="accept" disabled>Accept the simulated update</button><button id="review" disabled>Start a fresh simulated review</button>
+</section>
+<section aria-labelledby="evidence"><h2 id="evidence">Recorded evidence</h2>
+<p>Review the native signature timings, 10–10,000-contact workloads and Electron import and acceptance observations.</p>
+<a href="pq-performance.md">Measurements and methodology</a> · <a href="pq-performance-results.json">Raw JSON</a> · <a href="testnet-evidence.md">Testnet and mock-regtest</a>
+</section>
+<button id="reset">Reset walkthrough</button>
+</main>
+<script>
+"use strict";
+const el = (id) => document.getElementById(id);
+const press = (id, action) => el(id).addEventListener("click", action);
+const status = (text) => { el("status").textContent = text; };
+function updateFlags(maxText) {
+  const text = ["alice.zec · Address changed", "bob.zec · Registration expired", maxText];
+  el("flags").replaceChildren(...text.map((value) => {
+    const li = document.createElement("li");
+    li.textContent = value;
+    return li;
+  }));
+  el("matches").textContent = "97";
+  el("attention").textContent = "3";
+}
+press("changed", () => {
+  updateFlags("max.zec · Address changed");
+  el("changed").disabled = true;
+  el("restored").disabled = false;
+  status("The original payment review is stale after the observed registry change.");
+});
+press("restored", () => {
+  updateFlags("max.zec · Returned to the old address. Verification still required.");
+  el("restored").disabled = true;
+  el("invalid").disabled = false;
+});
+press("invalid", () => {
+  status("Recorded native outcome: the invalid signature was rejected. The simulated saved address is unchanged.");
+  el("invalid").disabled = true;
+  el("valid").disabled = false;
+});
+press("valid", () => {
+  status("Recorded native outcome: the signature verified against the pinned key. The simulated update now awaits explicit acceptance.");
+  el("valid").disabled = true;
+  el("privacy").hidden = false;
+  el("accept").disabled = false;
+});
+press("accept", () => {
+  status("Simulation: Alice’s new address is saved. The previously opened payment review is rejected.");
+  el("flags").firstElementChild.remove();
+  el("matches").textContent = "98";
+  el("attention").textContent = "2";
+  el("accept").disabled = true;
+  el("review").disabled = false;
+});
+press("review", () => {
+  status("Simulation: a fresh review is ready. No payment was authorized or sent by this walkthrough.");
+  el("review").disabled = true;
+});
+press("reset", () => location.reload());
+</script>
+</html>

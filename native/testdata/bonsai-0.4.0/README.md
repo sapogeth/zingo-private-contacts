@@ -1,0 +1,1 @@
+Public verification vector 130 from the crates.io distribution of [zpq-blake2-160 0.4.0](https://crates.io/crates/zpq-blake2-160/0.4.0), distributed under Apache-2.0. The public key, message and signature are unmodified. No signing key is included. The upstream vector uses an empty context; the separate application tests use the Zingo contact update context.
