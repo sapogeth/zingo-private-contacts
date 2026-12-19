@@ -53,7 +53,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: bash scripts/private-contacts/check-format.sh "$BASE_SHA"
 
-      - name: Private Contacts snapshot and review tests
+      - name: Private Contacts registry, Sentinel, Privacy Lab and payment guard
         run: node --test scripts/private-contacts/verify.test.js
 
       # The app build compiles only the library. Packagers run `cargo test`,

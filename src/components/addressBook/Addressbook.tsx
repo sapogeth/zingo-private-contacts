@@ -34,6 +34,7 @@ import { Badge } from "../ui/Badge";
 import AlertBanner from "../ui/AlertBanner";
 import { EmptyState } from "../ui/EmptyState";
 import { Modal } from "../ui/Modal";
+import ContactSentinel from "./components/ContactSentinel";
 import ContactRow from "./components/ContactRow";
 import ContactQrModal from "./components/ContactQrModal";
 
@@ -404,6 +405,7 @@ const AddressBook: React.FC<AddressBookProps> = ({
     <Screen title={t("addressbook.title")}>
       <div className={styles.layout}>
         <div className={styles.listColumn}>
+          <ContactSentinel />
           <div className={styles.toolbar}>
             <SearchField
               className={styles.search}

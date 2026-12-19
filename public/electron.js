@@ -935,10 +935,16 @@ const { randomUUID } = require("crypto");
 const {
   NAME, MAX_ADDRESS_LENGTH, readRegistry, collectRegistry, createRegistry, createPaymentGuard,
 } = require("./privateContacts");
+const { createContactSentinel } = require("./contactSentinel");
 const fixtureZns = !!demoRoot && process.env.ZINGO_PRIVATE_CONTACTS_FIXTURE === "1";
+const sentinelFixture = fixtureZns && fs.existsSync(path.join(demoRoot, ".sentinel-demo"));
 const recordZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_RECORDING === "1";
 const smokeZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_SMOKE === "1";
 const uiTestZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_UI_TEST === "1";
+const requestedFixturePort = uiTestZns ? Number(process.env.ZINGO_PRIVATE_CONTACTS_UI_FIXTURE_PORT) : 0;
+const fixturePort = Number.isInteger(requestedFixturePort) && requestedFixturePort > 0 && requestedFixturePort <= 65535
+  ? requestedFixturePort
+  : 38861;
 let demoExecutorCalls = 0;
 let demoProposals = 0;
 let znsChain;
@@ -975,9 +981,17 @@ async function readNymRegistry(signal) {
 
 const privateRegistry = createRegistry({
   load: (signal) => fixtureZns
-    ? readRegistry("http://127.0.0.1:38861/testnet", signal)
+    ? readRegistry(`http://127.0.0.1:${fixturePort}/testnet`, signal)
     : readNymRegistry(signal),
   validateAddress: validZnsAddress,
+  accept(entries) {
+    const wallet = requireZnsWallet("test");
+    if (sentinelFixture && !settings.getSync(verificationKey(wallet))) {
+      const { sentinelRows } = require("../scripts/private-contacts/fixtures");
+      writeVerifications(wallet, Object.fromEntries(sentinelRows("A").map(({ name, address }) => [name, { address }])));
+    }
+    sentinel.observe(wallet, entries);
+  },
   interval: smokeZns || uiTestZns || recordZns ? 8_000 : fixtureZns ? undefined : 90_000,
   maxAge: fixtureZns ? undefined : 240_000,
   timeout: fixtureZns ? undefined : 180_000,
@@ -999,6 +1013,7 @@ async function changeActiveWallet(chain, operation) {
   return withProposalSlot(async () => {
     znsChain = undefined;
     znsWallet = undefined;
+    decryptedVerifications = undefined;
     resetZnsTransport();
     const result = await operation();
     if (chain === "test") {
@@ -1023,12 +1038,28 @@ function checkEncryption() {
     throw new Error("storage");
   }
 }
+let decryptedVerifications;
 function readVerifications(wallet) {
-  const value = settings.getSync(verificationKey(wallet));
-  if (!value) return {};
-  checkEncryption();
   try {
-    return JSON.parse(safeStorage.decryptString(Buffer.from(value, "base64")));
+    const value = settings.getSync(verificationKey(wallet));
+    if (value === undefined) return {};
+    if (typeof value !== "string" || !value) throw new Error("storage");
+    checkEncryption();
+    if (decryptedVerifications?.wallet === wallet && decryptedVerifications.value === value) {
+      return decryptedVerifications.records;
+    }
+    const records = JSON.parse(safeStorage.decryptString(Buffer.from(value, "base64")));
+    if (!records || typeof records !== "object" || Array.isArray(records) || Object.keys(records).length > 10_000)
+      throw new Error("storage");
+    for (const [name, record] of Object.entries(records)) {
+      const address = typeof record === "string" ? record : record?.address;
+      if (
+        !NAME.test(name) || typeof address !== "string" || !address || address.length > MAX_ADDRESS_LENGTH ||
+        (typeof record !== "string" && record.interrupted !== undefined && record.interrupted !== true)
+      ) throw new Error("storage");
+    }
+    decryptedVerifications = { wallet, value, records };
+    return records;
   } catch {
     throw new Error("storage");
   }
@@ -1037,20 +1068,19 @@ function lookupPrivateName(name) {
   const result = privateRegistry.lookup(name);
   return result.ok ? { ...result, fixture: fixtureZns } : result;
 }
+function writeVerifications(wallet, records) {
+  try {
+    checkEncryption();
+    const encrypted = safeStorage.encryptString(JSON.stringify(records)).toString("base64");
+    settings.setSync(verificationKey(wallet), encrypted);
+  } catch {
+    throw new Error("storage");
+  }
+}
+const sentinel = createContactSentinel({ read: readVerifications, write: writeVerifications });
 const privatePayments = createPaymentGuard({
   registry: { lookup: lookupPrivateName },
-  bindings: {
-    get(wallet, name) {
-      const records = readVerifications(wallet);
-      return Object.hasOwn(records, name) ? records[name] : undefined;
-    },
-    set(wallet, name, address) {
-      checkEncryption();
-      const records = { ...readVerifications(wallet), [name]: address };
-      const encrypted = safeStorage.encryptString(JSON.stringify(records)).toString("base64");
-      settings.setSync(verificationKey(wallet), encrypted);
-    },
-  },
+  bindings: { get: sentinel.record, set: sentinel.save },
   async propose(payload) {
     if (demoRoot) {
       demoProposals++;
@@ -1095,6 +1125,36 @@ function namedOutputs(outputs) {
   return checked;
 }
 
+ipcMain.handle("zns:sentinel", (_e, chain, includeNames) => {
+  const wallet = requireZnsWallet(chain);
+  const snapshot = privateRegistry.describe();
+  const empty = { monitored: 0, matches: 0, contacts: [], attentionCount: 0 };
+  try {
+    const { attention, savedNames, ...counts } = sentinel.summary(wallet, privateRegistry.lookup);
+    const flagged = new Set(attention.map(({ name }) => name));
+    return {
+      ...snapshot,
+      ...counts,
+      attentionCount: attention.length,
+      contacts: includeNames === true ? [...attention, ...savedNames.filter(({ name }) => !flagged.has(name))] : [],
+      fixture: fixtureZns,
+    };
+  } catch {
+    return { ...snapshot, ...empty, kind: "storage", fixture: fixtureZns };
+  }
+});
+ipcMain.handle("zns:contact", (_e, chain, name) => {
+  if (typeof name !== "string" || !NAME.test(name)) throw new Error("invalid-name");
+  return privatePayments.inspect(requireZnsWallet(chain), name);
+});
+ipcMain.handle("zns:forget", (_e, chain, name) =>
+  withProposalSlot(() => {
+    if (typeof name !== "string" || !NAME.test(name)) throw new Error("invalid-name");
+    const removed = sentinel.remove(requireZnsWallet(chain), name);
+    if (removed) privatePayments.invalidate();
+    return removed;
+  }),
+);
 ipcMain.handle("zns:resolve", (_e, name, chain) =>
   chain === "test" ? lookupPrivateName(name) : { ok: false, reason: "unsupported-chain" },
 );

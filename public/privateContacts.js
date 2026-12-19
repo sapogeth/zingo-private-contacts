@@ -131,6 +131,7 @@ async function readRegistry(url, signal, request = fetch) {
 function createRegistry({
   load,
   validateAddress,
+  accept = () => {},
   now = Date.now,
   interval = REFRESH_MS,
   maxAge = MAX_AGE_MS,
@@ -139,6 +140,7 @@ function createRegistry({
   cancel = clearInterval,
 }) {
   let state = { reason: "disabled" };
+  let lastSuccess;
   let timer;
   let run;
   let revision = 0;
@@ -147,6 +149,7 @@ function createRegistry({
     run?.abort();
     run = undefined;
     state = { reason };
+    lastSuccess = undefined;
     revision++;
   }
   async function start() {
@@ -174,6 +177,7 @@ function createRegistry({
         }
         signal.throwIfAborted();
         if (run === lifetime) {
+          accept(entries);
           if (
             !state.entries ||
             startedAt < state.at ||
@@ -182,10 +186,13 @@ function createRegistry({
           )
             revision++;
           state = { entries, at: startedAt, revision };
+          lastSuccess = now();
         }
       } catch (error) {
         if (run === lifetime)
-          state = { reason: !signal.aborted && error.message === "incomplete" ? "incomplete" : "network" };
+          state = {
+            reason: !signal.aborted && ["incomplete", "storage"].includes(error.message) ? error.message : "network",
+          };
       } finally {
         loading = false;
       }
@@ -194,17 +201,22 @@ function createRegistry({
     timer?.unref?.();
     await refresh();
   }
+  function describe() {
+    const clock = now();
+    const kind = state.reason ?? (clock < state.at || clock - state.at >= maxAge ? "stale" : "ready");
+    return { kind, lastSuccess };
+  }
   function lookup(name) {
     if (typeof name !== "string" || !NAME.test(name)) return { ok: false, reason: "invalid-name" };
-    if (state.reason) return { ok: false, reason: state.reason };
+    const { kind } = describe();
+    if (kind !== "ready") return { ok: false, reason: kind };
     const clock = now();
-    if (clock < state.at || clock - state.at >= maxAge) return { ok: false, reason: "stale" };
     const entry = state.entries.get(name);
     if (!entry) return { ok: false, reason: "not-found" };
     if (entry.expiresAt <= clock) return { ok: false, reason: "expired" };
     return { ok: true, address: entry.address, syncedAt: state.at, revision: state.revision };
   }
-  return { start, stop, lookup };
+  return { start, stop, lookup, describe };
 }
 
 module.exports = { TESTNET_ENDPOINT, NAME, MAX_ADDRESS_LENGTH, readRegistry, collectRegistry, createRegistry };
@@ -219,17 +231,19 @@ function createPaymentGuard({ registry, bindings, propose, clear, confirm, autho
   function inspect(wallet, name, address) {
     const live = registry.lookup(name);
     if (!live.ok) return { kind: live.reason };
-    const saved = bindings.get(wallet, name);
+    const data = bindings.get(wallet, name);
+    const saved = typeof data === "string" ? { address: data } : data;
     const detail = {
       current: live.address,
-      previous: saved,
+      previous: saved?.address,
       syncedAt: live.syncedAt,
       fixture: live.fixture,
       revision: live.revision,
     };
     if (!saved) return { kind: "unverified", ...detail };
-    if (saved !== live.address) return { kind: "changed", ...detail };
-    return { kind: address === saved ? "matches" : "recipient-changed", ...detail };
+    if (saved.address !== live.address) return { kind: "changed", ...detail };
+    if (saved.interrupted) return { kind: "restored", ...detail };
+    return { kind: address === undefined || address === saved.address ? "matches" : "recipient-changed", ...detail };
   }
   async function verify(wallet, name, independentAddress, validateAddress) {
     const before = registry.lookup(name);

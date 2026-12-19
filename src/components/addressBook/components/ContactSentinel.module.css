@@ -1,0 +1,55 @@
+.panel {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.header,
+.status,
+.metrics {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.header span,
+.status {
+  color: var(--fg-muted);
+  font-size: 0.85rem;
+}
+
+.contact {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.5rem;
+}
+
+.name {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+}
+
+.description {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.55rem;
+  row-gap: 0.15rem;
+  overflow-wrap: anywhere;
+}
+
+.match {
+  color: var(--fg-scan-pending);
+}
+
+.warning {
+  color: var(--fg-warning);
+}

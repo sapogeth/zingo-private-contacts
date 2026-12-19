@@ -6,6 +6,7 @@ import RPC from "../../rpc/rpc";
 import { CurrencyPicker } from "../settings/Pickers";
 import AlertBanner from "../ui/AlertBanner";
 import Screen from "../ui/Screen";
+import ContactSentinel from "../addressBook/components/ContactSentinel";
 import BalanceCard, { SyncPill } from "./components/BalanceCard";
 import MigrationNotices, { DrainProgress } from "./components/MigrationNotices";
 import SeedBackupNotice from "./components/SeedBackupNotice";
@@ -102,6 +103,7 @@ const Dashboard: React.FC<DashboardProps> = ({
         <>
           <MigrationNotices drain={drain} />
           <SeedBackupNotice />
+          <ContactSentinel compact />
           <BalanceCard
             syncPill={syncPill}
             onSyncPill={() => setMapOpen((o) => !o)}

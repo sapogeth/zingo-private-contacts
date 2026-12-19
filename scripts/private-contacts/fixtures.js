@@ -24,8 +24,25 @@ function rows(alice = A) {
   ];
 }
 
+const MAX = testReceiver(4);
+const MAX_CHANGED = testReceiver(5);
+
+function sentinelRows(stage = "A") {
+  const changed = stage === "changed" || stage === "restored";
+  return [
+    { name: "alice", address: changed ? B : A, expires_at: expiry },
+    { name: "bob", address: C, expires_at: changed ? "1" : expiry },
+    { name: "max", address: stage === "changed" ? MAX_CHANGED : MAX, expires_at: expiry },
+    ...Array.from({ length: 97 }, (_, index) => ({
+      name: `contact${String(index + 4).padStart(3, "0")}`,
+      address: testReceiver(index + 10),
+      expires_at: expiry,
+    })),
+  ];
+}
+
 function rpcReply(items, total = items.length, offset = 0) {
   return { jsonrpc: "2.0", id: 1, result: { items, total, limit: 500, offset } };
 }
 
-module.exports = { A, B, C, expiry, rows, rpcReply, testReceiver };
+module.exports = { A, B, C, expiry, rows, rpcReply, testReceiver, sentinelRows, MAX, MAX_CHANGED };

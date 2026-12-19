@@ -12,9 +12,10 @@ type Props = {
   name?: string;
   close: () => void;
   verify: (address: string) => Promise<boolean>;
+  forget?: () => void;
 };
 
-export default function PrivateContactModal({ status, name, close, verify }: Props) {
+export default function PrivateContactModal({ status, name, close, verify, forget }: Props) {
   const { t } = useI18n();
   const [separateCheck, setSeparateCheck] = useState(false);
   const [address, setAddress] = useState("");
@@ -70,7 +71,9 @@ export default function PrivateContactModal({ status, name, close, verify }: Pro
       <div className={styles.state}>
         <Icon icon={TriangleAlertIcon} size="lg" />
         {name && <strong>{name}.zec</strong>}
-        {status.kind === "changed" && <div className={styles.stateText}>{t("privateContacts.changed-detail")}</div>}
+        {["changed", "restored"].includes(status.kind) && (
+          <div className={styles.stateText}>{t(`privateContacts.${status.kind}-detail`)}</div>
+        )}
         {status.previous && (
           <div className={styles.addressCheck}>
             {t("privateContacts.previous")}
@@ -108,6 +111,11 @@ export default function PrivateContactModal({ status, name, close, verify }: Pro
           </label>
         )}
         {failed && <div role="alert">{t("privateContacts.verify-error")}</div>}
+        {forget && (
+          <Button variant="dangerText" size="small" onClick={forget} disabled={busy}>
+            {t("privateContacts.forget")}
+          </Button>
+        )}
       </div>
     </Modal>
   );

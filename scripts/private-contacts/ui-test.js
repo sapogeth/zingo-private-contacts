@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
 const { _electron } = require("playwright");
-const { A, B, C } = require("./fixtures");
+const { A, B, C, MAX, MAX_CHANGED } = require("./fixtures");
 const { prepare, fixture } = require("./demo");
 
 const project = path.resolve(__dirname, "../..");
@@ -40,9 +40,10 @@ const walletUrl = (url) => url.startsWith("http://localhost:3000/") && !url.incl
 async function run() {
   const quickSend = process.argv.includes("--quick-send");
   const liveRegistry = process.argv.includes("--live-registry");
-  const root = prepare();
+  const sentinelDemo = process.argv.includes("--sentinel");
+  const root = prepare({ sentinel: sentinelDemo });
   const state = path.join(root, "registry-state");
-  const resolver = liveRegistry ? undefined : fixture(root);
+  const resolver = liveRegistry ? undefined : fixture(root, { port: 0 });
   if (resolver) await once(resolver, "listening");
   const assets = http.createServer((req, res) => {
     const pathname = new URL(req.url, "http://localhost:3000").pathname;
@@ -66,6 +67,7 @@ async function run() {
       ZINGO_PRIVATE_CONTACTS_DEMO_DIR: root,
       ZINGO_PRIVATE_CONTACTS_FIXTURE: liveRegistry ? "0" : "1",
       ZINGO_PRIVATE_CONTACTS_UI_TEST: "1",
+      ZINGO_PRIVATE_CONTACTS_UI_FIXTURE_PORT: resolver ? String(resolver.address().port) : "",
     };
     delete env.ELECTRON_RUN_AS_NODE;
     delete env.ZINGO_PRIVATE_CONTACTS_SMOKE;
@@ -131,6 +133,121 @@ async function run() {
     const original = await rpc("mixnet:get-status");
     assert.notEqual(original.mode, "switched_off");
     assert.equal(original.localFixture, true);
+    if (sentinelDemo) {
+      const dashboard = page.getByRole("link", { name: "Dashboard", exact: true });
+      await visible(page.getByText("100 monitored contacts", { exact: true }));
+      const openAddressBook = page.getByRole("button", { name: "Open Address Book" });
+      const renderSamples = [];
+      for (let index = 0; index < 7; index++) {
+        const started = performance.now();
+        await openAddressBook.click();
+        await visible(page.getByText("100 address matches", { exact: true }));
+        renderSamples.push(Math.round((performance.now() - started) * 10) / 10);
+        if (index < 6) await dashboard.click();
+      }
+      await visible(page.getByText("Synthetic testnet fixture", { exact: true }));
+      const outputs = [{ name: "max", address: MAX, amount: 250_000 }];
+      const old = await rpc("zns:review", "test", outputs);
+      assert.equal(old.ok, true);
+
+      fs.writeFileSync(state, "changed\n");
+      await visible(page.getByText("97 address matches", { exact: true }));
+      await visible(page.getByText("3 require attention", { exact: true }));
+      assert.equal((await rpc("zns:contact", "test", "max")).current, MAX_CHANGED);
+      assert.equal((await rpc("zns:contact", "test", "bob")).kind, "expired");
+      fs.writeFileSync(state, "restored\n");
+      await visible(page.getByText("Previously observed address change", { exact: true }));
+      await assert.rejects(rpc("zns:execute", "test", old.token, outputs), /stale-review/);
+      assert.equal((await rpc("zns:review", "test", outputs)).status.kind, "restored");
+      const screenshot = process.env.ZINGO_PRIVATE_CONTACTS_UI_SCREENSHOT;
+      if (screenshot) {
+        await page.getByRole("heading", { name: "Address Book", exact: true }).evaluate((heading) => {
+          heading.scrollIntoView({ block: "end" });
+        });
+        await page.screenshot({ path: screenshot, animations: "disabled" });
+      }
+
+      const sentinelPanel = page.getByRole("region", { name: "Contact Sentinel" });
+      await sentinelPanel.getByRole("button", { name: "Contact details for max.zec" }).press("Enter");
+      const details = page.getByRole("dialog", { name: "Previously observed address change" });
+      await visible(details.getByRole("button", { name: "Verify address separately" }));
+      await details.getByRole("button", { name: "Cancel", exact: true }).click();
+      await dashboard.click();
+      await page.getByRole("button", { name: "Hide amounts", exact: true }).click();
+      await hidden(openAddressBook);
+      await page.getByRole("link", { name: "Address Book", exact: true }).click();
+      await visible(sentinelPanel);
+      assert.equal(await sentinelPanel.getByText("max.zec", { exact: true }).count(), 0);
+      assert.equal(await sentinelPanel.getByText("100 monitored contacts", { exact: true }).count(), 0);
+
+      const protectedWriteSamples = await app.evaluate(
+        ({ safeStorage }, { directory, address }) => {
+          const fs = process.getBuiltinModule("node:fs");
+          const target = directory + "/synthetic-benchmark";
+          const measurements = {};
+          for (const size of [10, 100, 500, 1000]) {
+            const records = Object.fromEntries(
+              Array.from({ length: size }, (_, index) => [`contact${index}`, { address, interrupted: true }]),
+            );
+            measurements[size] = Array.from({ length: 30 }, () => {
+              const started = performance.now();
+              const encrypted = safeStorage.encryptString(JSON.stringify(records)).toString("base64");
+              fs.writeFileSync(target + ".next", JSON.stringify({ privateContacts: encrypted }), { mode: 0o600 });
+              fs.renameSync(target + ".next", target);
+              return Math.round((performance.now() - started) * 10000) / 10000;
+            });
+          }
+          fs.unlinkSync(target);
+          return measurements;
+        },
+        { directory: root, address: A },
+      );
+
+      await app.close();
+      app = await launch();
+      app.process().stdout.on("data", (chunk) => {
+        for (const hit of String(chunk).matchAll(/executor calls: (\d+)/g)) executorCalls = Number(hit[1]);
+      });
+      const restartedWindow = await appWindow(app, walletUrl);
+      const restarted = (...args) => invoke(restartedWindow, ...args);
+      await waitForLookup((result) => result.address === B, restarted);
+      assert.equal((await restarted("zns:contact", "test", "max")).kind, "restored");
+      await restartedWindow.getByRole("link", { name: "Send", exact: true }).click();
+      await restartedWindow.getByRole("textbox", { name: "Recipient address", exact: true }).fill("max.zec");
+      await restartedWindow.getByRole("button", { name: "Pay max.zec", exact: true }).click();
+      await restartedWindow.getByRole("spinbutton", { name: "Amount", exact: true }).fill("0.0025");
+      const review = restartedWindow.getByRole("button", { name: "Review & send", exact: true });
+      await review.press("Space");
+      const restored = restartedWindow.getByRole("dialog", { name: "Previously observed address change" });
+      await visible(restored);
+      await restored.getByRole("button", { name: "Verify address separately" }).click();
+      await restored.getByRole("textbox", { name: "Independent address" }).fill(MAX);
+      await restored.getByRole("button", { name: "Save verification" }).click();
+      await hidden(restored);
+      await review.press("Space");
+      await restartedWindow.getByRole("button", { name: "Confirm & send", exact: true }).press("Space");
+      await visible(restartedWindow.getByText("Demo payment checked", { exact: true }));
+      await visible(restartedWindow.getByText("The test executor was called. No funds were sent."));
+      assert.equal(executorCalls, 1);
+      console.log(
+        JSON.stringify({
+          status: "PASS",
+          synthetic: true,
+          monitored: 100,
+          matches: 97,
+          attention: 3,
+          restoredAfterRestart: true,
+          oldReviewRejected: true,
+          dryRun: true,
+          executorCalls,
+          keyboardReview: true,
+          discreetMode: true,
+          addressBookNavigationToVisibleMs: renderSamples,
+          protectedSyntheticFileWriteMs: protectedWriteSamples,
+        }),
+      );
+      return;
+    }
     if (quickSend) {
       await page.getByRole("link", { name: "Dashboard", exact: true }).click();
       await page.getByRole("button", { name: "Customize Dashboard" }).click();

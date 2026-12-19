@@ -444,3 +444,207 @@ test("decoder work is reused only across valid snapshots and registration expiry
   assert.deepEqual(addresses, [A, B, A, B]);
   registry.stop();
 });
+
+const { createContactSentinel } = require("../../public/contactSentinel");
+const { compare } = require("./privacy-lab");
+const { MAX, MAX_CHANGED } = require("./fixtures");
+
+function sentinelHarness() {
+  const buckets = new Map();
+  let writes = 0;
+  let failWrite = false;
+  let failRead = false;
+  const storage = {
+    read(wallet) {
+      if (failRead) throw new Error("storage");
+      return structuredClone(buckets.get(wallet) ?? {});
+    },
+    write(wallet, records) {
+      if (failWrite) throw new Error("storage");
+      buckets.set(wallet, structuredClone(records));
+      writes++;
+    },
+    now: () => clock,
+  };
+  const snapshot = (alice = A, bob = "present", max = MAX) => {
+    const entries = new Map([
+      ["alice", { address: alice, expiresAt: Infinity }],
+      ["max", { address: max, expiresAt: Infinity }],
+    ]);
+    if (bob !== "missing") entries.set("bob", { address: C, expiresAt: bob === "expired" ? clock : Infinity });
+    return entries;
+  };
+  return {
+    storage,
+    snapshot,
+    get writes() {
+      return writes;
+    },
+    failRead(value) {
+      failRead = value;
+    },
+    failWrite(value) {
+      failWrite = value;
+    },
+  };
+}
+
+test("Sentinel remembers changed, expired and missing observations without rewriting trusted addresses", () => {
+  const h = sentinelHarness();
+  const sentinel = createContactSentinel(h.storage);
+  h.storage.write("other", { alice: A }); // The legacy representation remains readable.
+  assert.deepEqual(sentinel.record("other", "alice"), { address: A });
+  for (const [name, address] of [
+    ["alice", A],
+    ["bob", C],
+    ["max", MAX],
+  ])
+    sentinel.save("wallet", name, address);
+  const initialWrites = h.writes;
+  sentinel.observe("wallet", h.snapshot());
+  assert.equal(h.writes, initialWrites);
+  sentinel.observe("wallet", h.snapshot(B, "expired", MAX_CHANGED));
+  assert.equal(h.writes, initialWrites + 1, "one protected write for the whole snapshot");
+  sentinel.observe("wallet", h.snapshot(B, "missing", MAX_CHANGED));
+  assert.equal(h.writes, initialWrites + 1, "unchanged warnings do not rewrite protected storage");
+  assert.deepEqual(sentinel.record("wallet", "alice"), { address: A, interrupted: true });
+  assert.deepEqual(sentinel.record("other", "alice"), { address: A });
+  assert.equal(sentinel.status(sentinel.record("wallet", "bob"), { ok: false, reason: "expired" }), "expired");
+  assert.equal(sentinel.status(sentinel.record("wallet", "bob"), { ok: false, reason: "not-found" }), "not-found");
+
+  const restarted = createContactSentinel(h.storage);
+  restarted.observe("wallet", h.snapshot());
+  for (const [name, address] of [
+    ["alice", A],
+    ["bob", C],
+    ["max", MAX],
+  ])
+    assert.equal(restarted.status(restarted.record("wallet", name), { ok: true, address }), "restored");
+  assert.equal(restarted.status(restarted.record("other", "alice"), { ok: true, address: A }), "matches");
+  assert.equal(restarted.remove("wallet", "bob"), true);
+  assert.equal(restarted.remove("wallet", "bob"), false);
+  assert.equal(restarted.status(restarted.record("wallet", "bob"), { ok: true, address: C }), "unverified");
+  restarted.save("wallet", "max", MAX);
+  assert.equal(restarted.status(restarted.record("wallet", "max"), { ok: true, address: MAX }), "matches");
+  assert.equal(restarted.record("wallet", "alice").interrupted, true);
+});
+
+test("Sentinel observes only accepted snapshots and fails closed through storage and registry failures", async () => {
+  const h = sentinelHarness();
+  const sentinel = createContactSentinel(h.storage);
+  sentinel.save("wallet", "alice", A);
+  let refresh;
+  let now = clock;
+  let entries = h.snapshot();
+  let failure;
+  const registry = createRegistry({
+    load: async () => {
+      if (failure) throw new Error(failure);
+      return { entries };
+    },
+    validateAddress: async () => true,
+    accept: (snapshot) => sentinel.observe("wallet", snapshot),
+    now: () => now,
+    schedule: (tick) => {
+      refresh = tick;
+    },
+  });
+  await registry.start();
+  assert.equal(registry.describe().lastSuccess, clock);
+  now += 120_000;
+  assert.equal(registry.describe().kind, "stale");
+  entries = h.snapshot(B);
+  for (const reason of ["network", "incomplete"]) {
+    failure = reason;
+    await refresh();
+    assert.equal(registry.lookup("alice").reason, reason);
+    assert.equal(sentinel.record("wallet", "alice").interrupted, undefined);
+  }
+  failure = undefined;
+  entries = h.snapshot(); // An unobserved transition leaves no history.
+  await refresh();
+  assert.equal(sentinel.status(sentinel.record("wallet", "alice"), registry.lookup("alice")), "matches");
+  h.failRead(true);
+  await refresh();
+  assert.equal(registry.lookup("alice").reason, "storage");
+  h.failRead(false);
+  h.failWrite(true);
+  entries = h.snapshot(B);
+  await refresh();
+  assert.equal(registry.lookup("alice").reason, "storage");
+  h.failWrite(false);
+  entries = h.snapshot();
+  await refresh();
+  assert.equal(sentinel.status(sentinel.record("wallet", "alice"), registry.lookup("alice")), "restored");
+  registry.stop();
+});
+
+test("a restored contact invalidates an open review and only independent reverification permits one fresh execution", async () => {
+  const h = sentinelHarness();
+  const sentinel = createContactSentinel(h.storage);
+  const wallet = "test-wallet";
+  let entries = h.snapshot();
+  let revision = 1;
+  let executions = 0;
+  let nextToken = 0;
+  const registry = { lookup: (name) => ({ ok: true, address: entries.get(name).address, revision }) };
+  const guard = createPaymentGuard({
+    registry,
+    bindings: { get: sentinel.record, set: sentinel.save },
+    propose: async () => 10_000,
+    clear: async () => {},
+    authorize: async () => true,
+    confirm: async () => ++executions,
+    id: () => String(++nextToken),
+  });
+  const outputs = [{ name: "alice", address: A, amount: 250_000 }];
+  const send = (token) => guard.execute(wallet, token, outputs, () => true, 7);
+  assert.equal((await guard.review(wallet, outputs, 7)).status.kind, "unverified");
+  assert.equal(await guard.verify(wallet, "alice", A, async () => true), true);
+  const old = await guard.review(wallet, outputs, 7);
+  entries = h.snapshot(B);
+  revision++;
+  sentinel.observe(wallet, entries);
+  assert.equal(guard.inspect(wallet, "alice").kind, "changed");
+  entries = h.snapshot();
+  revision++;
+  sentinel.observe(wallet, entries);
+  await assert.rejects(send(old.token), /stale-review/);
+  assert.equal((await guard.review(wallet, outputs, 7)).status.kind, "restored");
+  assert.equal(await guard.verify(wallet, "alice", B, async () => true), false);
+  assert.equal(await guard.verify(wallet, "alice", A, async () => true), true);
+  const fresh = await guard.review(wallet, outputs, 7);
+  assert.equal(await send(fresh.token), 1);
+  await assert.rejects(send(fresh.token), /stale-review/);
+  assert.equal(executions, 1);
+});
+
+test("Privacy Lab observes real SDK requests and identical shared traces with zero or 100 contacts", async () => {
+  // CI runs this test before it builds the native addon. The CLI uses native validation.
+  const options = { validateAddress: async () => true };
+  const withContacts = await compare(options);
+  const withoutContacts = await compare({ ...options, monitored: 0 });
+  const { baseline, shared, provenance } = withContacts;
+  assert.equal(provenance, "Synthetic loopback fixture");
+  assert.deepEqual(
+    baseline.requests.map(({ params }) => params.query),
+    ["alice", "bob"],
+  );
+  assert.equal(baseline.totalRequests, 2);
+  assert.equal(baseline.nameDependentRequests, 2);
+  assert.equal(shared.totalRequests, 3);
+  assert.equal(shared.scheduledSnapshotRequests, 3);
+  assert.equal(shared.nameDependentRequests, 0);
+  assert.deepEqual(shared.requests, withoutContacts.shared.requests);
+  assert.deepEqual(
+    shared.requests.map(({ params }) => params),
+    Array(3).fill({ limit: 500, offset: 0 }),
+  );
+  assert.equal(shared.requestBodyBytes, 240);
+  assert.equal(shared.responseBodyBytes, withoutContacts.shared.responseBodyBytes);
+  assert.ok(shared.responseBodyBytes > baseline.responseBodyBytes);
+  assert.equal(shared.locallyResolved, 2);
+  assert.equal(shared.monitored, 100);
+  assert.equal(shared.matches, 97);
+  assert.equal(shared.attention, 3);
+});

@@ -1,0 +1,73 @@
+{
+  "provenance": "Synthetic loopback fixture",
+  "baseline": {
+    "totalRequests": 2,
+    "nameDependentRequests": 2,
+    "scheduledSnapshotRequests": 0,
+    "requestBodyBytes": 138,
+    "responseBodyBytes": 246,
+    "durationMs": 132.3,
+    "requests": [
+      {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "resolve",
+        "params": {
+          "query": "alice"
+        }
+      },
+      {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "resolve",
+        "params": {
+          "query": "bob"
+        }
+      }
+    ],
+    "locallyResolved": 0,
+    "monitored": 0,
+    "attention": 0
+  },
+  "shared": {
+    "totalRequests": 3,
+    "nameDependentRequests": 0,
+    "scheduledSnapshotRequests": 3,
+    "requestBodyBytes": 240,
+    "responseBodyBytes": 28965,
+    "durationMs": 218,
+    "requests": [
+      {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "list_names",
+        "params": {
+          "limit": 500,
+          "offset": 0
+        }
+      },
+      {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "list_names",
+        "params": {
+          "limit": 500,
+          "offset": 0
+        }
+      },
+      {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "list_names",
+        "params": {
+          "limit": 500,
+          "offset": 0
+        }
+      }
+    ],
+    "locallyResolved": 2,
+    "monitored": 100,
+    "attention": 3,
+    "matches": 97
+  }
+}
