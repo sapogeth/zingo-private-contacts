@@ -24,8 +24,8 @@ function rows(alice = A) {
   ];
 }
 
-function rpcReply(items, total = items.length) {
-  return { jsonrpc: "2.0", id: 1, result: { items, total, limit: 500, offset: 0 } };
+function rpcReply(items, total = items.length, offset = 0) {
+  return { jsonrpc: "2.0", id: 1, result: { items, total, limit: 500, offset } };
 }
 
 module.exports = { A, B, C, expiry, rows, rpcReply, testReceiver };

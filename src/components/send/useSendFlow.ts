@@ -254,7 +254,10 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction }:
     hasNames &&
     !overCap &&
     rows.every((r) => rowCarriesSomething(r) && (!!r.znsAlias || rowStatuses[r.id]?.valid === true));
-  const canReview = (canSend || namedReady) && !mixnetView.sendBlocked && !checkingNames;
+  const canReview =
+    !checkingNames &&
+    ((canSend && !mixnetView.sendBlocked) ||
+      (namedReady && (!mixnetView.sendBlocked || mixnetView.localFixture === true)));
 
   const openModal = async () => {
     if (reviewBusy.current) return;
@@ -287,7 +290,7 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction }:
   };
 
   const closeModal = () => {
-    if (namedReview) void ipcRenderer.invoke("zns:cancel").catch(() => {});
+    if (namedReview) void ipcRenderer.invoke("zns:cancel", namedReview.intent.token).catch(() => {});
     setNamedReview(undefined);
     setContactIssue(undefined);
     setModalIsOpen(false);

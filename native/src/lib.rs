@@ -15,9 +15,13 @@ extern "C" {
 mod background;
 #[cfg(test)]
 mod lock_discipline_tests;
+#[cfg(test)]
+mod private_contact_proposal_test;
 
 /// How long a single indexer request may take before it is abandoned.
 const INDEXER_REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
+mod zns_nym;
 
 static WALLET_BASE_DIR: once_cell::sync::OnceCell<std::path::PathBuf> = once_cell::sync::OnceCell::new();
 
@@ -120,6 +124,8 @@ fn main(mut cx: ModuleContext) -> NeonResult<()> {
 
     cx.export_function("set_wallet_base_dir", set_wallet_base_dir)?;
     cx.export_function("set_nym_cache_dir", set_nym_cache_dir)?;
+    cx.export_function("zns_nym_page", zns_nym::page)?;
+    cx.export_function("stop_zns_nym", zns_nym::stop)?;
     cx.export_function("start_security_scoped_access", neon_start_security_scoped_access)?;
     cx.export_function("deinitialize", deinitialize)?;
     cx.export_function("wallet_exists", wallet_exists)?;
@@ -2975,6 +2981,14 @@ fn interpret_memo_string(memo_str: String) -> Result<MemoBytes, String> {
         .map_err(|_| format!("Error creating output. Memo '{:?}' is too long", memo_str))
 }
 
+fn proposal_matches_payment(
+    proposal: &zingolib::data::proposal::ProportionalFeeProposal,
+    reviewed: &zip321::TransactionRequest,
+) -> bool {
+    let steps = proposal.steps();
+    steps.len() == 1 && steps.first().transaction_request() == reviewed
+}
+
 fn send(mut cx: FunctionContext) -> JsResult<JsPromise> {
     let send_json = cx.argument::<JsString>(0)?.value(&mut cx);
     let require_exact_request = cx.len() > 1 && cx.argument::<JsBoolean>(1)?.value(&mut cx);
@@ -3044,8 +3058,7 @@ fn send(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 match lightclient.propose_send(request, AccountId::ZERO).await {
                     Ok(proposal) => {
                         if let Some(reviewed) = reviewed_request {
-                            let steps = proposal.steps();
-                            if steps.len() != 1 || steps.first().transaction_request() != &reviewed {
+                            if !proposal_matches_payment(&proposal, &reviewed) {
                                 lightclient.clear_proposal().await;
                                 return object! { "error" => "The proposed outputs differ from the reviewed payment." }
                                     .pretty(2);

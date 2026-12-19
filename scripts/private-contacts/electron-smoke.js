@@ -25,7 +25,6 @@ module.exports = async function smoke(contents, root, walletIsOpen) {
   const statePath = path.join(root, "registry-state");
 
   await waitFor(walletIsOpen, Boolean);
-  assert.equal((await lookup("alice")).reason, "disabled");
   fs.writeFileSync(statePath, "A\n");
   await invoke("mixnet:disable");
   await waitFor(
@@ -58,7 +57,6 @@ module.exports = async function smoke(contents, root, walletIsOpen) {
     assert.equal(stopped.status.kind, "changed");
     assert.equal(stopped.status.previous, A);
     assert.equal(stopped.status.current, B);
-    await invoke("zns:cancel");
   }
 
   const changed = await review(B);

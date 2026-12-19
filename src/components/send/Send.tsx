@@ -606,7 +606,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
               other two are just the route the send will take. */}
             <div className={`${styles.route} ${routeClass}`}>
               <Icon icon={RouteIcon} size="sm" />
-              <span>{describeSendRoute(mixnetView)}</span>
+              <span>{mixnetView.localFixture ? t("privateContacts.dry-run-route") : describeSendRoute(mixnetView)}</span>
             </div>
 
             <Button

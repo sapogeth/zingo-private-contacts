@@ -6866,6 +6866,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "portpicker"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "be97d76faf1bfab666e1375477b23fde79eccf0276e9b63b92a39d676a889ba9"
+dependencies = [
+ "rand 0.8.7",
+]
+
+[[package]]
 name = "potential_utf"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10817,14 +10826,19 @@ dependencies = [
  "nonempty",
  "orchard",
  "pepper-sync",
+ "portpicker",
+ "prost 0.14.4",
  "rand 0.10.2",
  "sapling-crypto",
  "secrecy",
  "serde",
  "serde_json",
  "shardtree",
+ "tempfile",
  "thiserror 2.0.19",
  "tokio",
+ "tokio-stream",
+ "tonic",
  "tracing",
  "zcash_address",
  "zcash_client_backend",
@@ -10846,9 +10860,13 @@ name = "zingolib-native"
 version = "0.1.0"
 dependencies = [
  "bip0039",
+ "bytes",
  "cc",
  "hex",
  "http",
+ "http-body-util",
+ "hyper-rustls",
+ "hyper-util",
  "json",
  "lazy_static",
  "liblzma",
@@ -10859,9 +10877,12 @@ dependencies = [
  "pepper-sync",
  "reqwest 0.12.28",
  "rusqlite",
+ "rustls 0.23.46",
  "serde_json",
  "thiserror 2.0.19",
  "tokio",
+ "tower",
+ "webpki-roots 1.0.12",
  "windows 0.61.3",
  "zcash_address",
  "zcash_client_backend",
@@ -10874,6 +10895,7 @@ dependencies = [
  "zingo_common_components",
  "zingolib",
  "zip32",
+ "zip321",
  "zl-netutils",
 ]
 

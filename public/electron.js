@@ -933,11 +933,11 @@ ipcMain.handle("servers:fetchList", async (_e, chain) => {
 // session transport setting control when the independent scheduler can run.
 const { randomUUID } = require("crypto");
 const {
-  NAME, MAX_ADDRESS_LENGTH, TESTNET_ENDPOINT, readRegistry, createRegistry, createPaymentGuard,
+  NAME, MAX_ADDRESS_LENGTH, readRegistry, collectRegistry, createRegistry, createPaymentGuard,
 } = require("./privateContacts");
-const directZns = process.env.ZINGO_PRIVATE_CONTACTS_DIRECT_TESTNET === "1";
 const fixtureZns = !!demoRoot && process.env.ZINGO_PRIVATE_CONTACTS_FIXTURE === "1";
 const smokeZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_SMOKE === "1";
+const uiTestZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_UI_TEST === "1";
 let demoExecutorCalls = 0;
 let demoProposals = 0;
 let znsChain;
@@ -945,7 +945,6 @@ let znsWallet;
 let znsGeneration = 0;
 let proposalBusy = false;
 let namedProposalStored = false;
-let znsDirectAllowed = false;
 async function withProposalSlot(operation) {
   if (proposalBusy) throw new Error("The wallet is preparing another proposal.");
   proposalBusy = true;
@@ -959,23 +958,39 @@ async function validZnsAddress(address) {
   const parsed = JSON.parse(await requireNative("parse_address").parse_address(address));
   return parsed.status === "success" && parsed.chain_name === "test";
 }
+function stopZnsNym() {
+  getNative()?.stop_zns_nym?.();
+}
+
+async function readNymRegistry(signal) {
+  signal.addEventListener("abort", stopZnsNym, { once: true });
+  try {
+    const native = requireNative("zns_nym_page");
+    return await collectRegistry((offset) => native.zns_nym_page(offset), signal);
+  } finally {
+    signal.removeEventListener("abort", stopZnsNym);
+  }
+}
+
 const privateRegistry = createRegistry({
-  load: (signal) => readRegistry(
-    fixtureZns
-      ? "http://127.0.0.1:38861/testnet"
-      : TESTNET_ENDPOINT,
-    signal,
-  ),
+  load: (signal) => fixtureZns
+    ? readRegistry("http://127.0.0.1:38861/testnet", signal)
+    : readNymRegistry(signal),
   validateAddress: validZnsAddress,
-  interval: smokeZns ? 8_000 : undefined,
+  interval: smokeZns || uiTestZns ? 8_000 : fixtureZns ? undefined : 90_000,
+  maxAge: fixtureZns ? undefined : 240_000,
+  timeout: fixtureZns ? undefined : 180_000,
 });
+function stopZnsRegistry() {
+  privateRegistry.stop();
+  stopZnsNym();
+}
 function resetZnsTransport() {
   znsGeneration++;
   privatePayments.invalidate();
-  if (znsChain === "test" && znsWallet && (directZns || demoRoot) && znsDirectAllowed && mixnet.intent === "off") {
+  stopZnsRegistry();
+  if (znsChain === "test" && znsWallet && (fixtureZns || mixnet.intent === "on")) {
     void privateRegistry.start();
-  } else {
-    privateRegistry.stop();
   }
 }
 async function changeActiveWallet(chain, operation) {
@@ -983,7 +998,6 @@ async function changeActiveWallet(chain, operation) {
   return withProposalSlot(async () => {
     znsChain = undefined;
     znsWallet = undefined;
-    znsDirectAllowed = false;
     resetZnsTransport();
     const result = await operation();
     if (chain === "test") {
@@ -1054,7 +1068,7 @@ const privatePayments = createPaymentGuard({
   confirm: (payload) => {
     if (demoRoot) {
       console.log(`[private-contacts demo] executor calls: ${++demoExecutorCalls} (dry run)`);
-      return JSON.stringify(smokeZns
+      return JSON.stringify(smokeZns || uiTestZns
         ? { dryRun: true, count: demoExecutorCalls, proposals: demoProposals, outputs: JSON.parse(payload) }
         : { dryRun: true });
     }
@@ -1091,19 +1105,19 @@ ipcMain.handle("zns:verify", (_e, chain, name, address, expected, revision) =>
     return privatePayments.verify(wallet, name, address, validZnsAddress);
   }),
 );
-ipcMain.handle("zns:review", (_e, chain, outputs) =>
-  withProposalSlot(() => privatePayments.review(requireZnsWallet(chain), namedOutputs(outputs))),
+ipcMain.handle("zns:review", (event, chain, outputs) =>
+  withProposalSlot(() => privatePayments.review(requireZnsWallet(chain), namedOutputs(outputs), event.sender.id)),
 );
-ipcMain.handle("zns:cancel", () => privatePayments.invalidate());
-ipcMain.handle("zns:execute", (_e, chain, token, outputs) =>
+ipcMain.handle("zns:cancel", (event, token) => privatePayments.cancel(token, event.sender.id));
+ipcMain.handle("zns:execute", (event, chain, token, outputs) =>
   withProposalSlot(() => {
     const generation = znsGeneration;
     return privatePayments.execute(
-      requireZnsWallet(chain), token, namedOutputs(outputs), () => generation === znsGeneration,
+      requireZnsWallet(chain), token, namedOutputs(outputs), () => generation === znsGeneration, event.sender.id,
     );
   }),
 );
-app.on("before-quit", () => privateRegistry.stop());
+app.on("before-quit", stopZnsRegistry);
 
 ipcMain.handle("loadSettings", async () => {
   const all = settings.getSync("all");
@@ -1843,7 +1857,8 @@ async function refreshMixnet() {
     noteMixnet(level, "nym", `${nymLine(mixnet.nym)} → ${line}`);
   }
   mixnet.nym = nym;
-  const snapshot = snapshotFor(network);
+  const route = snapshotFor(network);
+  const snapshot = fixtureZns ? { ...route, localFixture: true } : route;
   if (JSON.stringify(snapshot) !== JSON.stringify(mixnet.snapshot)) {
     mixnet.snapshot = snapshot;
     const win = BrowserWindow.getAllWindows()[0];
@@ -1870,25 +1885,20 @@ ipcMain.handle("mixnet:get-status", async () => (await refreshMixnet()).snapshot
 
 async function setMixnet(on) {
   mixnet.intent = on ? "on" : "off";
-  const walletGeneration = znsGeneration;
-  if (on) {
-    znsDirectAllowed = false;
-    resetZnsTransport();
-  }
+  const generation = ++znsGeneration;
+  stopZnsRegistry();
+  privatePayments.invalidate();
   noteMixnet("info", "intent", on ? "turned on" : "turned off for this session");
   try {
     await requireNative("set_mixnet").set_mixnet(on);
-    if (!on && mixnet.intent === "off" && znsGeneration === walletGeneration) {
-      znsDirectAllowed = true;
-      resetZnsTransport();
-    }
+    if (znsGeneration === generation && mixnet.intent === (on ? "on" : "off")) resetZnsTransport();
   } catch (e) {
     noteMixnet("error", "wallet", `the wallet refused the change: ${e && e.message ? e.message : e}`);
   }
   return (await refreshMixnet()).snapshot;
 }
-ipcMain.handle("mixnet:enable", () => setMixnet(true));
-ipcMain.handle("mixnet:disable", () => setMixnet(false));
+ipcMain.handle("mixnet:enable", () => withProposalSlot(() => setMixnet(true)));
+ipcMain.handle("mixnet:disable", () => withProposalSlot(() => setMixnet(false)));
 
 ipcMain.handle("mixnet:doctor-state", async () => {
   const { network, snapshot } = await refreshMixnet();
@@ -3362,7 +3372,7 @@ app.whenReady().then(async () => {
 // it no longer has any open windows. This listener is a no-op
 // on macOS due to the operating system's window management behavior.
 app.on("window-all-closed", () => {
-  privateRegistry.stop();
+  stopZnsRegistry();
   privatePayments.invalidate();
   if (process.platform !== "darwin") {
     app.quit();

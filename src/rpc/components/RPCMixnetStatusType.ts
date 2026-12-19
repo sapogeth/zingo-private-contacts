@@ -12,4 +12,5 @@ export type RPCMixnetStatusType = {
   mode: RPCMixnetMode;
   bootstrap_detail?: string;
   retrying?: boolean;
+  localFixture?: boolean;
 };

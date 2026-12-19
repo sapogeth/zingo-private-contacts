@@ -9,3 +9,11 @@ Test Suites: 175 passed, 175 total
 Tests:       2131 passed, 2131 total
 Snapshots:   0 total
 Time:        68.305 s
+
+Follow-up build, complete Jest suite, Node 22.24.0
+Test Suites: 175 passed, 175 total
+Tests:       2131 passed, 2131 total
+Snapshots:   0 total
+Time:        61.031 s
+First run under concurrent native compilation hit three UI-suite timeouts.
+The full rerun completed without a test change.

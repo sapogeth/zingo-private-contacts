@@ -280,3 +280,91 @@ test("payment guard binds outputs, blocks changed or unavailable names and consu
   );
   assert.deepEqual(confirmed, [[{ address: B, amount: 250_000, memo: "fixture" }]]);
 });
+
+test("500, 501 and 10,000 rows use the same name-independent page protocol", async () => {
+  const { collectRegistry } = require("../../public/privateContacts");
+  for (const [count, calls] of [
+    [500, 1],
+    [501, 4],
+    [10_000, 40],
+  ]) {
+    const records = Array.from({ length: count }, (_, i) => ({ ...rows()[0], name: `test${i}` }));
+    const offsets = [];
+    const result = await collectRegistry(async (offset) => {
+      offsets.push(offset);
+      return JSON.stringify(rpcReply(records.slice(offset, offset + 500), count, offset));
+    }, AbortSignal.timeout(5_000));
+    assert.equal(result.entries.size, count);
+    assert.equal(result.requests, calls);
+    if (count === 501) assert.deepEqual(offsets, [0, 500, 500, 0]);
+  }
+});
+
+test("pagination refuses truncation, duplicate pages and observed churn with the same total", async () => {
+  const { collectRegistry } = require("../../public/privateContacts");
+  const records = Array.from({ length: 501 }, (_, i) => ({ ...rows()[0], name: `test${i}` }));
+  for (const failure of ["truncated", "duplicate", "move", "count", "oversize"]) {
+    let calls = 0;
+    await assert.rejects(
+      collectRegistry(async (offset) => {
+        calls++;
+        const page = records.slice(offset, offset + 500);
+        let total = records.length;
+        if (failure === "truncated" && offset) page.pop();
+        if (failure === "duplicate" && offset) page[0] = records[0];
+        if (failure === "move" && calls === 4) page[0] = { ...page[0], address: B };
+        if (failure === "count" && offset) total++;
+        if (failure === "oversize") total = 10_001;
+        return JSON.stringify(rpcReply(page, total, offset));
+      }, AbortSignal.timeout(5_000)),
+      /incomplete/,
+      failure,
+    );
+  }
+});
+
+test("offline recovery cannot resurrect a review; an unobserved A-B-A has no identity claim", async () => {
+  let answer = rows();
+  const { registry, tick } = controlledRegistry((signal) =>
+    readRegistry("https://fixture.invalid", signal, async () => {
+      if (!answer) return new Response(null, { status: 503 });
+      return new Response(JSON.stringify(rpcReply(answer)));
+    }),
+  );
+  await registry.start();
+  const first = registry.lookup("alice");
+  answer = rows(B);
+  answer = rows(A); // Neither transition was observed by the registry client.
+  await tick();
+  assert.equal(registry.lookup("alice").revision, first.revision);
+  answer = undefined;
+  await tick();
+  assert.equal(registry.lookup("alice").reason, "network");
+  answer = rows(A);
+  await tick();
+  assert.notEqual(registry.lookup("alice").revision, first.revision);
+  registry.stop();
+});
+
+test("a second renderer cannot cancel or execute the first renderer's review token", async () => {
+  const calls = [];
+  const guard = createPaymentGuard({
+    registry: { lookup: () => ({ ok: true, address: A, revision: 1 }) },
+    bindings: { get: () => A },
+    propose: async () => 10_000,
+    clear: async () => {},
+    authorize: async () => true,
+    confirm: async (payload) => calls.push(JSON.parse(payload)),
+    id: () => "review",
+  });
+  const outputs = [{ name: "alice", address: A, amount: 250_000 }];
+  const approved = await guard.review("wallet", outputs, 10);
+  guard.cancel(approved.token, 11);
+  await assert.rejects(
+    guard.execute("wallet", approved.token, outputs, () => true, 11),
+    /stale-review/,
+  );
+  assert.equal(calls.length, 0);
+  await guard.execute("wallet", approved.token, outputs, () => true, 10);
+  assert.deepEqual(calls, [[{ address: A, amount: 250_000 }]]);
+});

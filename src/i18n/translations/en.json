@@ -1484,7 +1484,7 @@
     "waiting": "Waiting for the first registry snapshot…",
     "network": "The registry is unavailable. Wait for the next scheduled refresh.",
     "unsupported-chain": "Private name lookup is available on testnet.",
-    "disabled": "Direct testnet lookup is disabled for this wallet or transport.",
+    "disabled": "Testnet name lookup requires the Nym session to be enabled.",
     "stale": "The registry snapshot is stale.",
     "incomplete": "The registry returned an incomplete or invalid snapshot.",
     "expired": "The name registration has expired.",
@@ -1502,10 +1502,11 @@
     "use-verified": "Use verified address",
     "verify-error": "The address could not be verified. Check the full address and registry status.",
     "fixture-source": "Synthetic testnet fixture · {time}",
-    "source": "Testnet ZNS snapshot · {time}",
+    "source": "Testnet ZNS over Nym · {time}",
     "unsaved": "Not in your contacts",
     "pay": "Pay {name}",
     "send-error": "Payment could not be completed. Return to Send and review it again.",
+    "dry-run-route": "Simulation only. No transaction will be sent.",
     "dry-run": "Demo payment checked",
     "dry-run-note": "The test executor was called. No funds were sent."
   }

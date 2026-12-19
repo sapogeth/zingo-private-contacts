@@ -1,0 +1,65 @@
+//! Regtest proposal evidence. The only funding comes from the in-process mock
+//! indexer. The tested wallet never creates, signs, or broadcasts a payment.
+use super::*;
+use zcash_protocol::PoolType;
+use zingolib::testutils::{
+    lightclient::get_base_address, mock_indexer::MockNet,
+    test_vectors::seeds::{CHIMNEY_BETTER_SEED, HOSPITAL_MUSEUM_SEED},
+};
+
+#[test]
+fn funded_private_contact_proposal_matches_exact_payment_and_never_broadcasts() {
+    RT.block_on(async {
+        let mut net = MockNet::launch().await;
+        let mut wallet = net.client(HOSPITAL_MUSEUM_SEED, None).await;
+        let receiver = get_base_address(&wallet, PoolType::ORCHARD).await;
+        net.chain.write().await.mine_empty_blocks(1);
+        let funding = net
+            .funding_transaction(vec![(&receiver, 100_000, None)])
+            .await;
+        {
+            let mut chain = net.chain.write().await;
+            chain.mine_block(vec![funding]);
+            chain.mine_empty_blocks(1);
+        }
+        wallet
+            .sync_and_await()
+            .await
+            .expect("regtest funding must scan");
+
+        let payee = net.client(CHIMNEY_BETTER_SEED, None).await;
+        let recipient = get_base_address(&payee, PoolType::ORCHARD).await;
+        let request = |address: &str, amount, memo: &str| {
+            let mut receivers = Receivers::new();
+            receivers.push(zingolib::data::receivers::Receiver {
+                recipient_address: ZcashAddress::try_from_encoded(address)
+                    .expect("fixture receiver"),
+                amount: Zatoshis::const_from_u64(amount),
+                memo: Some(MemoBytes::from_bytes(memo.as_bytes()).expect("fixture memo")),
+            });
+            transaction_request_from_receivers(receivers).expect("valid ZIP-321 payment")
+        };
+        let reviewed = request(&recipient, 25_000, "verified");
+        let proposal = wallet
+            .propose_send(reviewed.clone(), AccountId::ZERO)
+            .await
+            .expect("funded regtest must create a real proposal");
+        assert!(proposal_matches_payment(&proposal, &reviewed));
+        assert!(!proposal_matches_payment(
+            &proposal,
+            &request(&receiver, 25_000, "verified")
+        ));
+        assert!(!proposal_matches_payment(
+            &proposal,
+            &request(&recipient, 25_001, "verified")
+        ));
+        assert!(!proposal_matches_payment(
+            &proposal,
+            &request(&recipient, 25_000, "different")
+        ));
+        let fee = zingolib::data::proposal::total_fee(&proposal).expect("real ZIP-317 fee");
+        assert_eq!(fee.into_u64(), 10_000);
+        wallet.clear_proposal().await;
+        assert_eq!(net.chain.read().await.mempool_len(), 0);
+    });
+}

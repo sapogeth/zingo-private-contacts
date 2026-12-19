@@ -48,7 +48,7 @@ function prepare() {
   );
   fs.writeFileSync(path.join(root, ".private-contacts-demo"), "");
   fs.writeFileSync(path.join(root, "registry-state"), "A\n");
-  process.stdout.write(`${root}\n`);
+  return root;
 }
 
 function fixture(root) {
@@ -64,15 +64,22 @@ function fixture(root) {
     res.setHeader("Content-Type", "application/json");
     res.end(JSON.stringify(rpcReply(rows(state === "B" ? B : A))));
   });
-  server.listen(38861, "127.0.0.1", () => console.log("Synthetic testnet registry listening on 127.0.0.1:38861"));
+  return server.listen(38861, "127.0.0.1");
 }
 
-try {
-  if (process.argv[2] === "prepare") prepare();
-  else if (process.argv[2] === "resolver") fixture(process.argv[3]);
-  else if (process.argv[2] === "reference") console.log(A, B, C);
-  else throw new Error("Use prepare, resolver <demo-directory>, or reference.");
-} catch (error) {
-  console.error(error.message);
-  process.exitCode = 1;
+module.exports = { prepare, fixture };
+
+if (require.main === module) {
+  try {
+    if (process.argv[2] === "prepare") process.stdout.write(`${prepare()}\n`);
+    else if (process.argv[2] === "resolver") {
+      fixture(process.argv[3]).on("listening", () =>
+        console.log("Synthetic testnet registry listening on 127.0.0.1:38861"),
+      );
+    } else if (process.argv[2] === "reference") console.log(A, B, C);
+    else throw new Error("Use prepare, resolver <demo-directory>, or reference.");
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 }

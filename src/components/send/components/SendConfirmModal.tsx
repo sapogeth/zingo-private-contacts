@@ -489,7 +489,9 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
             label={t("sendscreen.route")}
             value={
               <span className={mixnetView.statusKey === "mixnet.status.ready" ? styles.routeNym : undefined}>
-                {mixnetView.statusKey === "mixnet.status.ready"
+                {namedReview && mixnetView.localFixture
+                  ? t("privateContacts.dry-run-route")
+                  : mixnetView.statusKey === "mixnet.status.ready"
                   ? t("sendscreen.route-nym")
                   : mixnetView.statusKey === "mixnet.status.off"
                     ? t("sendscreen.route-direct")

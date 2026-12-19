@@ -5,10 +5,10 @@ Keep the recording below 2:50. Show testnet and identify each data source on scr
 | Time | Screen and narration |
 | --- | --- |
 | 0:00–0:20 | In Send, show Alice and the saved address A. “You paid Alice last month. Today the name still works. Should your wallet trust the new address?” |
-| 0:20–0:55 | Show the single live testnet read and its two distinct local results. Show the Send lookup only if it was exercised live. Switch to the synthetic fixture and label the change. Show the resolver terminal and its fixed POST payload while selecting Alice and Bob. |
+| 0:20–0:55 | Show the live testnet snapshot received over Nym and its two distinct local results. Switch to the synthetic fixture in Send and label the change. Show the resolver terminal and its fixed POST payload while selecting Alice and Bob. |
 | 0:55–1:40 | In the fixture profile, change Alice's registry binding to B. Open review, show the full addresses, and cancel. Point out executor count zero. Open review again, paste independent B, save the verification, and review the exact amount. Confirm once. “The test executor received the checked payment. No funds were sent.” |
 | 1:40–2:10 | Set the fixture to offline or change the entry while review is open. Wait for the next refresh. Show that the payment must be reviewed again after a successful refresh. |
-| 2:10–2:50 | Show the measured request body and response sizes, local lookup timing and reproduction commands. “A direct update reveals when this device contacts the resolver. We compare addresses from snapshots. An intermediate change can happen between downloads.” Finish on the accessible repository link and reviewed commit. |
+| 2:10–2:50 | Show the measured request body and response sizes, local lookup timing and reproduction commands. “The resolver receives a shared listing request through a Nym exit. We compare addresses from snapshots. An intermediate change can happen between downloads.” Finish on the accessible repository link and reviewed commit. |
 
 Use only observed results in the recording. Omit any screen that cannot be reproduced when recording.
 

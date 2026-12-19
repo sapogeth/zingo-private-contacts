@@ -25,7 +25,11 @@ async function main() {
     const payload = JSON.parse(request);
     const response =
       payload.method === "list_names"
-        ? rpcReply(entries)
+        ? rpcReply(
+            entries.slice(payload.params.offset, payload.params.offset + payload.params.limit),
+            entries.length,
+            payload.params.offset,
+          )
         : {
             jsonrpc: "2.0",
             id: payload.id,
@@ -44,8 +48,13 @@ async function main() {
   await once(server, "listening");
   const url = `http://127.0.0.1:${server.address().port}/testnet`;
   const results = [];
+  const stage = (calls) => ({
+    requests: calls.length,
+    requestBodyBytes: calls.reduce((sum, call) => sum + call.requestBodyBytes, 0),
+    responseBodyBytes: calls.reduce((sum, call) => sum + call.responseBodyBytes, 0),
+  });
   try {
-    for (const size of [10, 100, 500]) {
+    for (const size of [10, 100, 500, 501, 1000, 10000]) {
       entries = Array.from({ length: size }, (_, i) => ({
         name: `demo${i}`,
         address: testReceiver(i % 256),
@@ -57,16 +66,18 @@ async function main() {
       };
       for (const [clientName, request] of Object.entries(mode)) {
         const samples = [];
+        let sampledHeapHighWaterBytes = 0;
         calls = [];
         for (let run = 0; run < repeats; run++) {
           const baseline = new ZNS({ network: "testnet", url });
           const before = process.memoryUsage().heapUsed;
+          const startIndex = calls.length;
           const initial = performance.now();
           const snapshot = await request(baseline, "demo0");
           const first = performance.now();
           if (clientName === "registry" && !snapshot.entries.get("demo0"))
             throw new Error("Synthetic name unavailable");
-          const start = calls.at(-1);
+          const start = stage(calls.slice(startIndex));
           const lookupStart = performance.now();
           if (clientName === "registry") {
             for (let i = 0; i < 1000; i++) {
@@ -74,16 +85,19 @@ async function main() {
             }
           }
           const lookup = clientName === "registry" ? (performance.now() - lookupStart) / 1000 : null;
+          const updateIndex = calls.length;
           const updateStart = performance.now();
           await request(baseline, "demo0");
-          const update = calls.at(-1);
+          const update = stage(calls.slice(updateIndex));
+          const heapAtEnd = process.memoryUsage().heapUsed;
+          sampledHeapHighWaterBytes = Math.max(sampledHeapHighWaterBytes, before, heapAtEnd);
           samples.push({
             firstMs: first - initial,
             localLookupMs: lookup,
             updateMs: performance.now() - updateStart,
             start,
             update,
-            heapDeltaAtEndBytes: process.memoryUsage().heapUsed - before,
+            heapDeltaAtEndBytes: heapAtEnd - before,
           });
         }
         const beforeIdle = calls.length;
@@ -94,6 +108,7 @@ async function main() {
           firstMs: stats(samples.map((s) => s.firstMs)),
           updateMs: stats(samples.map((s) => s.updateMs)),
           localLookupMs: clientName === "registry" ? stats(samples.map((s) => s.localLookupMs)) : null,
+          sampledHeapHighWaterBytes,
           requestCount: calls.length,
           nameDependentRequests: calls.filter((c) => c.dependsOnName).length,
           idle: { ms: 250, requests: calls.length - beforeIdle },

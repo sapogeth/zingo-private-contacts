@@ -13,6 +13,7 @@ export type MixnetView = {
   readonly statusKey: string;
   readonly narration: string | null;
   readonly sendBlocked: boolean;
+  readonly localFixture?: boolean;
   readonly recovery: MixnetRecoveryAction;
 };
 
@@ -32,6 +33,11 @@ export const UNKNOWN_MIXNET_VIEW: MixnetView = {
 // `bootstrapping`, and `died` all refuse, because absence or loss of the
 // transport is never consent to clearnet.
 export function deriveMixnetView(status: RPCMixnetStatusType): MixnetView {
+  const route = mixnetRoute(status);
+  return status.localFixture ? { ...route, localFixture: true } : route;
+}
+
+function mixnetRoute(status: RPCMixnetStatusType): MixnetView {
   switch (status.mode) {
     case "unattached":
       return {
