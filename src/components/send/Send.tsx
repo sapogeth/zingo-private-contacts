@@ -1,3 +1,5 @@
+import PrivateContactModal from "./components/PrivateContactModal";
+import type { PrivateContactIntent } from "./privateContactIntent";
 import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 import styles from "./Send.module.css";
 import {
@@ -41,7 +43,7 @@ import { useDiscreet } from "../common/useDiscreet";
 const MARGINAL_FEE_ZATS: number = 5_000;
 
 type SendProps = {
-  sendTransaction: (sendJson: SendManyJsonType[]) => Promise<string>;
+  sendTransaction: (sendJson: SendManyJsonType[], intent?: PrivateContactIntent) => Promise<string>;
   setSendPageState: (sendPageState: SendPageStateClass) => void;
   /** Files the recipient under a name, without leaving the screen. */
   addAddressBookEntry: (
@@ -51,11 +53,9 @@ type SendProps = {
     swapChain?: string,
     znsAlias?: string,
   ) => void;
-  /** Moves the contacts saved from a ZNS name to where the name points now. */
-  followZnsAlias: (chain: ServerChainNameEnum, alias: string, address: string) => void;
 };
 
-const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddressBookEntry, followZnsAlias }) => {
+const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddressBookEntry }) => {
   const context = useContext(ContextApp);
   const {
     addressesUnified,
@@ -85,6 +85,9 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
   const [activeId, setActiveId] = useState<number | null>(null);
 
   const rows: ToAddrClass[] = sendPageState.toaddrs;
+  const latestRows = useRef(rows);
+  latestRows.current = rows;
+  const addressEdits = useRef(new WeakMap<ToAddrClass, symbol>());
 
   const replaceRows = (toaddrs: ToAddrClass[]) => {
     const newState = new SendPageStateClass();
@@ -92,7 +95,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
     setSendPageState(newState);
   };
 
-  const flow = useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, followZnsAlias });
+  const flow = useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction });
   const {
     serverChainName,
     totalAmountAvailable,
@@ -179,7 +182,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
   // recipient and adds the rest straight after it, in the request's order.
   const fillFromTargets = (id: number, targets: ZcashURITarget[]) => {
     const toaddrs: ToAddrClass[] = [];
-    sendPageState.toaddrs.forEach((t: ToAddrClass) => {
+    latestRows.current.forEach((t: ToAddrClass) => {
       if (t.id !== id) {
         toaddrs.push(t);
         return;
@@ -263,11 +266,13 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
     const toAddr: ToAddrClass | undefined = sendPageState.toaddrs.find((t: ToAddrClass) => t.id === id);
     if (!toAddr) return;
     if (address !== null) {
-      // First, check if this is a URI
-      const parsedUri: string | ZcashURITarget[] = await parseZcashURITargets(
-        address.replace(/ /g, ""),
-        serverChainName,
-      );
+      const input = address.replace(/ /g, "");
+      const edit = Symbol();
+      addressEdits.current.set(toAddr, edit);
+      // Recipient validation already handles plain addresses. A URI parse can
+      // finish after a later name selection or after the wallet clears the form.
+      const parsedUri = /^zcash:/i.test(input) ? await parseZcashURITargets(input, serverChainName) : input;
+      if (addressEdits.current.get(toAddr) !== edit || !latestRows.current.includes(toAddr)) return;
       if (typeof parsedUri === "string") {
         const previous: string = toAddr.to;
         if (!parsedUri || parsedUri.toLowerCase().startsWith("error")) {
@@ -301,7 +306,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
       toAddr.memo = memo;
     }
 
-    replaceRows(sendPageState.toaddrs.slice());
+    replaceRows(latestRows.current.slice());
   };
 
   const updateZnsAlias = (id: number, znsAlias: string) => {
@@ -390,14 +395,20 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
 
   return (
     <Screen title={t("send.title")}>
+      {flow.contactIssue && (
+        <PrivateContactModal
+          {...flow.contactIssue}
+          close={flow.closeModal}
+          verify={flow.verifyContact}
+        />
+      )}
       <SendConfirmModal
         sendPageState={sendPageState}
         totalBalance={totalBalance}
         info={info}
-        sendTransaction={flow.sendAndFollowNames}
+        sendTransaction={flow.sendReviewedPayment}
         closeModal={flow.closeModal}
-        znsChecks={flow.znsChecks}
-        goneNames={flow.goneNames}
+        namedReview={flow.namedReview}
         modalIsOpen={modalIsOpen}
         clearToAddrs={clearToAddrs}
         sendFee={sendFee}

@@ -1,3 +1,4 @@
+import type { PrivateContactIntent } from "../send/privateContactIntent";
 import React, { useContext, useEffect, useState } from "react";
 import { ContextApp } from "../../context/ContextAppState";
 import { useI18n } from "../../i18n/i18n";
@@ -16,14 +17,12 @@ import { effectiveSlot, QuickReceive, QuickSend, QuickSwap } from "./components/
 import { useDashboardLayout } from "./dashboardLayout";
 import { NoWallet, WalletOpenError } from "./components/WalletUnavailable";
 import styles from "./Dashboard.module.css";
-import { ServerChainNameEnum } from "../appstate";
 import type { SendManyJsonType } from "../send";
 
 type DashboardProps = {
   navigateToHistory: () => void;
   /** Quick send goes out the way Send does. */
-  sendTransaction: (sendJson: SendManyJsonType[]) => Promise<string>;
-  followZnsAlias: (chain: ServerChainNameEnum, alias: string, address: string) => void;
+  sendTransaction: (sendJson: SendManyJsonType[], intent?: PrivateContactIntent) => Promise<string>;
   doRescan: () => void;
   resumeSwapDeposit?: (opReturnTxId?: string) => Promise<string[]>;
 };
@@ -31,7 +30,6 @@ type DashboardProps = {
 const Dashboard: React.FC<DashboardProps> = ({
   navigateToHistory,
   sendTransaction,
-  followZnsAlias,
   doRescan,
   resumeSwapDeposit,
 }) => {
@@ -90,7 +88,7 @@ const Dashboard: React.FC<DashboardProps> = ({
     ) : slot === "receive" ? (
       <QuickReceive />
     ) : slot === "send" ? (
-      <QuickSend sendTransaction={sendTransaction} followZnsAlias={followZnsAlias} />
+      <QuickSend sendTransaction={sendTransaction} />
     ) : slot === "swap" ? (
       <QuickSwap />
     ) : null;

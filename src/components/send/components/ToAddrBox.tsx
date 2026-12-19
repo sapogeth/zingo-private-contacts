@@ -3,8 +3,7 @@ import styles from "../Send.module.css";
 import { AddressBookEntryClass, AddressKindEnum, ServerChainNameEnum, ToAddrClass } from "../../appstate";
 import Utils from "../../../utils/utils";
 import { ContextApp } from "../../../context/ContextAppState";
-import { isSameZnsAlias, isZnsAlias, extractZnsName } from "../../../utils/zns";
-import { shell } from "../../../electronBridge";
+import { isSameZnsAlias, isZnsAlias } from "../../../utils/zns";
 import ContactPicker from "../../common/ContactPicker";
 import ScanQrModal from "../../common/ScanQrModal";
 import { useUsdAmount } from "../../common/useUsdAmount";
@@ -21,7 +20,6 @@ import {
   ChevronDownIcon,
   MailIcon,
   ScanLineIcon,
-  SquareArrowOutUpRightIcon,
   Trash2Icon,
   TriangleAlertIcon,
   UserPlusIcon,
@@ -470,17 +468,6 @@ const ToAddrBox = ({
         }}
         trailing={
           <>
-            {showZns && (
-              <IconButton
-                icon={SquareArrowOutUpRightIcon}
-                label="View on zcashnames.com"
-                onClick={() => {
-                  const name = encodeURIComponent(extractZnsName(znsAlias) ?? "");
-                  const env = serverChainName === ServerChainNameEnum.testChainName ? "&env=testnet" : "";
-                  shell.openExternal(`https://www.zcashnames.com/explorer?name=${name}${env}`);
-                }}
-              />
-            )}
             {toLocal.length > 0 && (
               <IconButton icon={XIcon} label={t("sendscreen.clear-recipient")} onClick={clearToAddress} />
             )}
@@ -549,11 +536,13 @@ const ToAddrBox = ({
           chainLabel={zcashChainLabel}
           modalIsOpen={contactsOpen}
           closeModal={() => setContactsOpen(false)}
-          onSelect={(address) => {
-            // Straight into the field, so the same validation, ZNS check and
-            // contact badge run as if it had been typed.
-            setToLocal(address);
-            updateToField(address, null, null);
+          onSelect={(address, alias) => {
+            if (alias) pickName(alias, address);
+            else {
+              setZnsAlias("");
+              setToLocal(address);
+              updateToField(address, null, null);
+            }
           }}
         />
       )}

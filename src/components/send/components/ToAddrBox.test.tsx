@@ -192,7 +192,7 @@ describe("ToAddrBox", () => {
     mockResolveImpl = () => new Promise((res) => (releaseResolve = res));
     render(<ToAddrBox {...makeProps()} />);
     typeName("alice.zcash");
-    expect(await screen.findByText(/Looking it up/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Waiting for the first registry snapshot/i)).toBeInTheDocument();
     releaseResolve({ ok: false, reason: "not-found" });
   });
 
@@ -200,7 +200,7 @@ describe("ToAddrBox", () => {
     mockResolveImpl = async () => ({ ok: false, reason: "not-found" });
     render(<ToAddrBox {...makeProps()} />);
     typeName("ghost.zcash");
-    expect(await screen.findByText(/No one has this name yet/i, {}, { timeout: 2000 })).toBeInTheDocument();
+    expect(await screen.findByText(/This name is absent from the registry snapshot/i, {}, { timeout: 2000 })).toBeInTheDocument();
     expect(screen.queryByText(/isn’t a Zcash address/)).not.toBeInTheDocument();
   });
 
@@ -208,7 +208,7 @@ describe("ToAddrBox", () => {
     mockResolveImpl = async () => ({ ok: false, reason: "network" });
     render(<ToAddrBox {...makeProps()} />);
     typeName("down.zcash");
-    expect(await screen.findByText(/Could not look the name up/i, {}, { timeout: 2000 })).toBeInTheDocument();
+    expect(await screen.findByText(/The registry is unavailable/i, {}, { timeout: 2000 })).toBeInTheDocument();
   });
 
   it("Tests that a found name goes into the field only when the user picks it", async () => {
@@ -224,18 +224,11 @@ describe("ToAddrBox", () => {
     expect(updateZnsAlias).toHaveBeenCalledWith("alice.zcash");
   });
 
-  it("opens zcashnames.com explorer when the external-link button is clicked (mainnet)", async () => {
-    const toaddr = Object.assign(new ToAddrClass(), { to: "u1resolved", znsAlias: "alice.zcash" });
-    render(<ToAddrBox {...makeProps({ toaddr })} />);
-    fireEvent.click(screen.getByLabelText(/View on zcashnames\.com/i));
-    expect(shell.openExternal).toHaveBeenCalledWith("https://www.zcashnames.com/explorer?name=alice");
-  });
-
-  it("opens the testnet explorer with env=testnet", async () => {
-    const toaddr = Object.assign(new ToAddrClass(), { to: "u1resolved", znsAlias: "alice.zcash" });
+  it("does not offer to send the chosen name to an external explorer", () => {
+    const toaddr = Object.assign(new ToAddrClass(), { to: "utest1resolved", znsAlias: "alice.zcash" });
     render(<ToAddrBox {...makeProps({ toaddr, serverChainName: ServerChainNameEnum.testChainName })} />);
-    fireEvent.click(screen.getByLabelText(/View on zcashnames\.com/i));
-    expect(shell.openExternal).toHaveBeenCalledWith("https://www.zcashnames.com/explorer?name=alice&env=testnet");
+    expect(screen.queryByLabelText(/View on zcashnames\.com/i)).not.toBeInTheDocument();
+    expect(shell.openExternal).not.toHaveBeenCalled();
   });
 
   it("clears a ZNS alias through the same button that clears an address", async () => {

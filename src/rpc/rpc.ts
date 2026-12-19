@@ -1,3 +1,4 @@
+import { PRIVATE_CONTACT_DRY_RUN, type PrivateContactIntent } from "../components/send/privateContactIntent";
 import {
   TotalBalanceClass,
   ValueTransferClass,
@@ -1161,7 +1162,21 @@ export default class RPC {
   }
 
   // Send a transaction using the already constructed sendJson structure
-  async sendTransaction(sendJson: Array<SendJsonToTypeType>): Promise<string> {
+  async sendTransaction(sendJson: Array<SendJsonToTypeType>, intent?: PrivateContactIntent): Promise<string> {
+    if (intent) {
+      let txids = "";
+      await this.withSyncStopped(async () => {
+        const raw: string = await ipcRenderer.invoke("zns:execute", intent.chain, intent.token, intent.outputs);
+        const answer: SendType & { dryRun?: boolean } = JSON.parse(raw);
+        if (answer.dryRun) {
+          txids = PRIVATE_CONTACT_DRY_RUN;
+          return;
+        }
+        if (answer.error || !answer.txids?.length) throw new Error("Named payment could not be completed.");
+        txids = answer.txids.join(", ");
+      });
+      return txids;
+    }
     // sending
     let sendError: string = "";
     let sendTxids: string = "";

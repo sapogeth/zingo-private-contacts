@@ -1,3 +1,84 @@
+# Zingo Private Contacts
+
+Zcash Build Weekend Kazakhstan · Category II · Identity, Access & Communication · Integrating Zcash Names into Zingo
+
+## 1. Team
+
+- Name: To be supplied by the submitter.
+- Role: Wallet integration, privacy testing, and demo preparation.
+
+## 2. Project Description
+
+A saved Zcash Name can point to a new address between recurring payments. Zingo PC downloads a common testnet registry snapshot on a schedule and looks up each name locally. The Send screen compares the current full address with the last address the user independently checked. A move from A to B stops the payment. To use B, the user pastes the full address from a separate channel, saves the verification, then opens a new payment review.
+
+## 3. Zcash Integration
+
+The change uses the existing Zingo PC Send and Quick Send screens, the native Zcash address decoder and Zingolib's transaction proposal path. The narrow ZNS adapter implements the testnet `list_names` RPC published in zcashname-sdk 0.19.0. The repository still locks the upstream dependency at 0.12.0. A public resolver can see the source IP and refresh timing for direct testnet updates. The request contains pagination parameters. The selected alias, saved verification and payment outputs stay on the device until the user sends. Direct discovery requires explicit testnet opt-in and the existing session-level **Turn off for this session** action. An unavailable Nym route leaves direct lookup disabled.
+
+The original desktop wallet, native engine, transaction flow and address book are from Zingo Labs. The registry protocol and testnet resolver are from the Zcash Names team. This contribution adds the snapshot scheduler, wallet-scoped encrypted verification records, Send integration, proposal binding, opt-in dry-run profile, localization and test evidence. Upstream license is MIT. Codex materially contributed to design analysis, implementation, tests and submission materials. See the [license](LICENSE) and [implementation audit](docs/private-contacts.md).
+
+## 4. Installation
+
+Use Node 22.12 or newer, Yarn Classic, stable Rust, and CMake. The tested Node version is 22.24.0.
+
+```sh
+yarn setup
+yarn neon
+```
+
+Setup uses the frozen dependency lock and upstream dependency-script allowlist. The production renderer uses SES and LavaMoat.
+
+## 5. Running the Project
+
+Use an isolated testnet profile. The helper creates a synthetic wallet in a fresh temporary directory. It prints the profile path and never reads the recovery phrase. The demo replaces the fees and final executor with test values. Its fixture and live reads both use the wallet's native address decoder.
+
+```sh
+demo_dir="$(node scripts/private-contacts/demo.js prepare)"
+ZINGO_PRIVATE_CONTACTS_DEMO_DIR="$demo_dir" yarn start:prod
+```
+
+Choose **Turn off for this session** in the wallet's Nym panel. In Send, type two different names from the current live testnet snapshot when approved demo names are available. The standalone live command below can prove two distinct local results without printing public registry rows.
+
+To show the synthetic A → B case, start the fixture resolver in a second terminal, then launch the same wallet profile with the fixture flag. Replace `<demo-dir>` with the absolute directory printed above.
+
+```sh
+node scripts/private-contacts/demo.js resolver '<demo-dir>'
+ZINGO_PRIVATE_CONTACTS_DEMO_DIR='<demo-dir>' ZINGO_PRIVATE_CONTACTS_FIXTURE=1 yarn start:prod
+```
+
+The profile includes Alice and Bob. Use the saved Alice contact, enter an amount such as `0.0025`, and choose **Review & send**. The first review shows **Not verified**. Use the first value printed by the independent reference command below as address A. Return to review and cancel after checking that the saved verification matches.
+
+```sh
+node scripts/private-contacts/demo.js reference
+printf 'B\n' > '<demo-dir>/registry-state'
+```
+
+Wait for the next scheduled refresh and reopen Alice's review. The dialog shows both complete addresses and offers separate verification. The executor count stays at zero. Paste the second reference value, save it, and open a fresh review. A single confirmation should show **Demo payment checked**. The fixture resolver terminal shows the exact request contents. Set the fixture state to `offline` to exercise an HTTP 503 at the next refresh.
+
+The same isolated profile can run an automated Electron IPC smoke test. Stop other instances using the profile and keep the local fixture resolver running. This variant exercises the normal preload, main-process guard, native decoder and encrypted verification store. It exits automatically after the simulated payment and offline check. The test changes the fixture state file.
+
+```sh
+ZINGO_PRIVATE_CONTACTS_DEMO_DIR='<demo-dir>' ZINGO_PRIVATE_CONTACTS_FIXTURE=1 ZINGO_PRIVATE_CONTACTS_SMOKE=1 yarn start:prod
+```
+
+## 6. Testing
+
+```sh
+yarn private-contacts:verify
+node scripts/private-contacts-live.js --native
+node scripts/private-contacts/benchmark.js
+```
+
+The local checks expect identical HTTP requests across five input schedules, a differing named positive control, zero calls for blocked cases, and one dry-run call to B after a new verification. The live command makes a single HTTPS testnet request and emits only aggregates. See [checks and limitations](docs/private-contacts.md), [request evidence](docs/private-contacts-tests.tap) and the [demo script](docs/private-contacts-demo.md).
+
+## 7. Project Limitations
+
+- Testnet direct updates are opt-in. The feature does not send ZNS requests over Nym. Named payments on other networks are unavailable in this implementation. Explicit-address payments follow the existing wallet path.
+- Each typed RPC snapshot must fit one response of up to 500 entries and 2 MiB. Larger, invalid or incomplete responses stop named payments. An accepted response is trusted to represent the current resolver registry. Refresh is scheduled every minute with a two-minute freshness limit and a ten-second download deadline.
+- Saved verification means the addresses match. The app cannot identify a person, prove control of a destination, or detect A → B → A between snapshots. The user chooses and trusts the independent address channel.
+- The named payment requires the native single-step proposal to match the reviewed ZIP-321 request. The isolated dry-run uses a fixed fee and synthetic executor. See the evidence table for the current build, network and submission status.
+
+## Upstream Zingo PC
 ## Zingo PC
 
 Zingo PC is a shielded Zcash light-client wallet for desktop (Windows, macOS, Linux), built with Electron and powered by the [Zingolib](https://github.com/zingolabs/zingolib) Rust SDK.

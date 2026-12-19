@@ -6,6 +6,8 @@ import Utils from "./utils";
 import { AddressKindEnum, ServerChainNameEnum } from "../components/appstate";
 
 export class ZcashURITarget {
+  /** Local contact provenance, never parsed from a payment URI. */
+  znsAlias?: string;
   address?: string;
   amount?: number;
   label?: string;

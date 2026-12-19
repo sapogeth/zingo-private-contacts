@@ -1,0 +1,78 @@
+const fs = require("node:fs");
+const http = require("node:http");
+const os = require("node:os");
+const path = require("node:path");
+const { A, B, C, rows, rpcReply } = require("./fixtures");
+
+const SERVER = "https://testnet.zec.rocks:443";
+
+function prepare() {
+  const native = require("../../src/native.node");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "zingo-private-contacts-"));
+  const walletDir = path.join(root, "wallets");
+  const profile = path.join(root, "Zingo PC");
+  const storage = path.join(profile, "storage");
+  fs.mkdirSync(walletDir, { mode: 0o700 });
+  fs.mkdirSync(storage, { recursive: true, mode: 0o700 });
+  if (!native.set_wallet_base_dir(walletDir)) throw new Error("Could not isolate the demo wallet");
+  const fileName = "private-contacts-test.dat";
+  native.init_new(SERVER, "test", "High", 3, fileName);
+  native.deinitialize();
+  fs.writeFileSync(
+    path.join(storage, "wallets.json"),
+    JSON.stringify([
+      {
+        id: 1,
+        fileName,
+        alias: "Private Contacts demo",
+        chain_name: "test",
+        creationType: "Seed",
+        uri: SERVER,
+        selection: "list",
+        performanceLevel: "High",
+      },
+    ]),
+  );
+  fs.writeFileSync(
+    path.join(profile, "settings.json"),
+    JSON.stringify({
+      all: { currentwalletid: 1, serveruri: SERVER, serverchain_name: "test", serverselection: "list" },
+    }),
+  );
+  fs.writeFileSync(
+    path.join(profile, "AddressBook.json"),
+    JSON.stringify([
+      { label: "Alice", address: A, chain: "test", swapChain: "ZEC", znsAlias: "alice.zec" },
+      { label: "Bob", address: C, chain: "test", swapChain: "ZEC", znsAlias: "bob.zec" },
+    ]),
+  );
+  fs.writeFileSync(path.join(root, ".private-contacts-demo"), "");
+  fs.writeFileSync(path.join(root, "registry-state"), "A\n");
+  process.stdout.write(`${root}\n`);
+}
+
+function fixture(root) {
+  if (!root || !fs.existsSync(path.join(root, ".private-contacts-demo")))
+    throw new Error("Use a prepared demo directory.");
+  const server = http.createServer(async (req, res) => {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    console.log(JSON.stringify({ destination: req.headers.host, method: req.method, url: req.url, body }));
+    if (req.method !== "POST" || req.url !== "/testnet") return res.writeHead(404).end();
+    const state = fs.readFileSync(path.join(root, "registry-state"), "utf8").trim();
+    if (state === "offline") return res.writeHead(503).end();
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify(rpcReply(rows(state === "B" ? B : A))));
+  });
+  server.listen(38861, "127.0.0.1", () => console.log("Synthetic testnet registry listening on 127.0.0.1:38861"));
+}
+
+try {
+  if (process.argv[2] === "prepare") prepare();
+  else if (process.argv[2] === "resolver") fixture(process.argv[3]);
+  else if (process.argv[2] === "reference") console.log(A, B, C);
+  else throw new Error("Use prepare, resolver <demo-directory>, or reference.");
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}

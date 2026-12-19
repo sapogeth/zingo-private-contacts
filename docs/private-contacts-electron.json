@@ -1,0 +1,47 @@
+{
+  "status": "PASS",
+  "distinctLocalResults": 2,
+  "startupBinding": "B",
+  "staleReviewRejected": true,
+  "proposals": 3,
+  "dryRunExecutorCalls": 1,
+  "amountZats": 250000,
+  "offlineBlocked": true,
+  "testResolverRequests": [
+    {
+      "destination": "127.0.0.1:38861",
+      "method": "POST",
+      "url": "/testnet",
+      "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"list_names\",\"params\":{\"limit\":500,\"offset\":0}}"
+    },
+    {
+      "destination": "127.0.0.1:38861",
+      "method": "POST",
+      "url": "/testnet",
+      "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"list_names\",\"params\":{\"limit\":500,\"offset\":0}}"
+    },
+    {
+      "destination": "127.0.0.1:38861",
+      "method": "POST",
+      "url": "/testnet",
+      "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"list_names\",\"params\":{\"limit\":500,\"offset\":0}}"
+    }
+  ],
+  "sockets": {
+    "samples": 20,
+    "destinationsByProcessName": {
+      "Electron": [
+        "1.0.0.1:853",
+        "127.0.0.1:38861",
+        "149.112.112.112:443",
+        "66.241.124.102:443",
+        "9.9.9.9:853",
+        "92.39.63.14:443"
+      ],
+      "Electron Helper": [
+        "127.0.0.1:3000"
+      ]
+    },
+    "coverage": "Point-in-time TCP/UDP socket observations during the restart smoke run. Native transport shares the main process; short-lived sockets and encrypted bytes are outside this observation."
+  }
+}

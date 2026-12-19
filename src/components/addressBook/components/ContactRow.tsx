@@ -130,7 +130,9 @@ const ContactRow: React.FC<ContactRowProps> = ({ item, showNetwork, onShowQr, on
             icon={SendIcon}
             aria-label={t("addressbook.send-to", { name: item.label })}
             onClick={() => {
-              setSendTo(new ZcashURITarget(item.address, undefined, undefined));
+              const target = new ZcashURITarget(item.address, undefined, undefined);
+              target.znsAlias = item.znsAlias ?? (isZnsAlias(item.address) ? item.address : undefined);
+              setSendTo(target);
               navigate(routes.SEND);
             }}
           >

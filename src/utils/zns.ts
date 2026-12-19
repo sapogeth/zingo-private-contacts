@@ -7,9 +7,6 @@
 //   - cross-origin fetch from `file://` is blocked by CORS
 //   - MAS / Flatpak sandboxes grant network at the app level (main process)
 //
-// This module keeps the public API stable (callers don't know about IPC) and
-// adds an in-memory cache so a debounced UI doesn't hammer the indexer.
-
 import { ServerChainNameEnum } from "../components/appstate";
 import { ipcRenderer } from "../electronBridge";
 
@@ -30,13 +27,21 @@ const ZNS_NAME_RE = /^[a-z0-9]{1,62}$/;
 // so someone typing one is asking for a name. Nothing else is.
 const ZNS_ALIAS_RE = /^([a-z0-9]{1,62})\.(?:zcash|zec)$/i;
 
-const CACHE_TTL_MS = 5 * 60 * 1000;
-type CacheEntry = { address: string | null; expiresAt: number };
-const cache: Map<string, CacheEntry> = new Map();
-
 export type ZnsResolveResult =
-  | { ok: true; address: string }
-  | { ok: false; reason: "not-found" | "network" | "unsupported-chain" | "invalid-name" };
+  | { ok: true; address: string; syncedAt?: number; fixture?: boolean }
+  | {
+      ok: false;
+      reason:
+        | "not-found"
+        | "network"
+        | "unsupported-chain"
+        | "invalid-name"
+        | "waiting"
+        | "disabled"
+        | "stale"
+        | "incomplete"
+        | "expired";
+    };
 
 /** True if `s` looks like a ZNS alias (e.g. "alice.zcash" or "alice.zec"). */
 export function isZnsAlias(s: string): boolean {
@@ -87,39 +92,13 @@ export function znsAliasInLabel(label: string): string | null {
   return found[0][1].toLowerCase();
 }
 
-/**
- * Resolve a name (or a full alias like "alice.zcash") to a UA via the
- * main-process IPC. `fresh` skips the cache: the lookup right before a payment
- * must see a change made a minute ago.
- */
-export async function resolveZnsAlias(
-  aliasOrName: string,
-  chain: ServerChainNameEnum | "",
-  { fresh = false }: { fresh?: boolean } = {},
-): Promise<ZnsResolveResult> {
+/** Read the main process snapshot without scheduling any network work. */
+export async function resolveZnsAlias(aliasOrName: string, chain: ServerChainNameEnum | ""): Promise<ZnsResolveResult> {
   const bare = aliasOrName.includes(".") ? extractZnsName(aliasOrName) : aliasOrName.trim().toLowerCase();
   if (!bare || !ZNS_NAME_RE.test(bare)) return { ok: false, reason: "invalid-name" };
-
-  const cacheKey = `${chain}:${bare}`;
-  const cached = cache.get(cacheKey);
-  if (!fresh && cached && cached.expiresAt > Date.now()) {
-    return cached.address ? { ok: true, address: cached.address } : { ok: false, reason: "not-found" };
+  try {
+    return await ipcRenderer.invoke("zns:resolve", bare, chain);
+  } catch {
+    return { ok: false, reason: "network" };
   }
-
-  const result: ZnsResolveResult = await ipcRenderer.invoke("zns:resolve", bare, chain);
-
-  // Cache successful resolutions and not-found (negative caching), but NOT
-  // network / unsupported-chain errors — those should retry next call.
-  if (result?.ok) {
-    cache.set(cacheKey, { address: result.address, expiresAt: Date.now() + CACHE_TTL_MS });
-  } else if (result?.reason === "not-found") {
-    cache.set(cacheKey, { address: null, expiresAt: Date.now() + CACHE_TTL_MS });
-  }
-
-  return result;
-}
-
-/** Test-only: drop all cached entries. */
-export function _clearZnsCacheForTests(): void {
-  cache.clear();
 }

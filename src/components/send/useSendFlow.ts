@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { AddressKindEnum, ServerChainNameEnum, ToAddrClass } from "../appstate";
 import { MAX_RECIPIENTS } from "../appstate/classes/SendPageStateClass";
 import { ContextApp } from "../../context/ContextAppState";
-import { native } from "../../electronBridge";
+import { ipcRenderer, native } from "../../electronBridge";
 import { useI18n } from "../../i18n/i18n";
 import Utils from "../../utils/utils";
 import { userFacingError } from "../../utils/userFacingError";
@@ -10,7 +10,13 @@ import { scanPending } from "../../utils/scanPending";
 import SendManyJsonType from "./components/SendManyJSONType";
 import RecipientStatusType from "./components/RecipientStatusType";
 import { recipientsToSendManyJSON } from "./components/getSendManyJSON";
-import { recheckZnsContacts, ZnsCheckType } from "./recheckZnsContacts";
+import {
+  namedPaymentOutputs,
+  PrivateContactIntent,
+  PrivateContactReview,
+  PrivateContactStatus,
+} from "./privateContactIntent";
+import { extractZnsName } from "../../utils/zns";
 
 export const ZATS_PER_ZEC: number = 10 ** 8;
 
@@ -61,6 +67,7 @@ async function calculateSpendable(
 
 /** The fee of the one transaction that pays every recipient. */
 async function calculateSendFee(toaddrs: ToAddrClass[]): Promise<{ fee: number; error: string }> {
+  if (toaddrs.some((row) => !!row.znsAlias)) return { fee: 0, error: "" };
   try {
     const sendJson: SendManyJsonType[] = recipientsToSendManyJSON(toaddrs);
     // Proposing is how the fee is asked for, and zingolib stores the proposal
@@ -98,21 +105,19 @@ type SendFlowArgs = {
   rows: ToAddrClass[];
   /** Each row's own verdict, keyed by the row's id. */
   rowStatuses: { [id: number]: RecipientStatusType };
-  /** Hands back the rows a ZNS name moved. */
+  /** Updates the form after the user explicitly verifies an address. */
   replaceRows: (rows: ToAddrClass[]) => void;
-  sendTransaction: (sendJson: SendManyJsonType[]) => Promise<string>;
-  followZnsAlias: (chain: ServerChainNameEnum, alias: string, address: string) => void;
+  sendTransaction: (sendJson: SendManyJsonType[], intent?: PrivateContactIntent) => Promise<string>;
 };
 
 /**
  * Everything about a send that is not its form: what can be spent, the fee of
- * the batch, what stops it, the ZNS names asked again on the way to the
- * confirmation, and the send itself. The Send screen and the Dashboard's Quick
+ * the batch, what stops it, the local address verification, and the send itself. The Send screen and the Dashboard's Quick
  * send both run through it, with the same confirmation.
  */
-export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, followZnsAlias }: SendFlowArgs) {
+export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction }: SendFlowArgs) {
   const { t } = useI18n();
-  const { totalBalance, currentWallet, addressBook, mixnetView } = useContext(ContextApp);
+  const { totalBalance, currentWallet, mixnetView } = useContext(ContextApp);
   const serverChainName: ServerChainNameEnum = currentWallet
     ? currentWallet.chain_name
     : ServerChainNameEnum.mainChainName;
@@ -122,18 +127,21 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
   const [spendableError, setSpendableError] = useState<string>("");
   const [totalAmountAvailable, setTotalAmountAvailable] = useState<number>(0);
   const [modalIsOpen, setModalIsOpen] = useState<boolean>(false);
-  // The ZNS names of the recipients, looked up again on the way to the
-  // confirmation, and what that lookup found.
-  const [checkingNames, setCheckingNames] = useState<boolean>(false);
-  const [znsChecks, setZnsChecks] = useState<{ [id: number]: ZnsCheckType }>({});
-  const [goneNames, setGoneNames] = useState<string[]>([]);
+  const [checkingNames, setCheckingNames] = useState(false);
+  const [contactIssue, setContactIssue] = useState<{ status: PrivateContactStatus; name?: string; form: string }>();
+  const [namedReview, setNamedReview] = useState<{ intent: PrivateContactIntent; fee: number; form: string }>();
+  const reviewBusy = useRef(false);
+  const hasNames = rows.some((row) => !!row.znsAlias);
+  const form = JSON.stringify([currentWallet?.id, serverChainName, rows]);
+  const latestForm = useRef(form);
+  latestForm.current = form;
 
   // Asked about the first recipient whose address the wallet recognises: what
   // can be sent depends on where it goes, since a transparent destination
   // prices its fee differently. Keyed on that address alone, so typing amounts
   // does not refetch it.
   const spendableAddress: string =
-    rows.find((r: ToAddrClass) => rowStatuses[r.id]?.addressKind !== undefined)?.to ?? "";
+    rows.find((r: ToAddrClass) => !r.znsAlias && rowStatuses[r.id]?.addressKind !== undefined)?.to ?? "";
 
   /** The last maximum read for an address while zingolib had nothing left to scan. */
   const spendableAtTip = useRef<{ address: string; spendable: number }>({ address: "", spendable: 0 });
@@ -185,7 +193,7 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
   const overCap: boolean = rows.length > MAX_RECIPIENTS;
   const batchOverSpendable: boolean = totalZats > toZats(totalAmountAvailable);
   const quotable: boolean =
-    allRowsValid && rows.every(rowQuotable) && !overCap && !batchOverSpendable && !spendableError;
+    !hasNames && allRowsValid && rows.every(rowQuotable) && !overCap && !batchOverSpendable && !spendableError;
 
   // One quote for the whole batch, because the fee belongs to the transaction
   // rather than to any recipient. Cleared before the wait, so the Send button
@@ -242,54 +250,91 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
   const pricing: boolean = quotable && !priced && !sendFeeError;
   const totalWithFee: number = (totalZats + toZats(sendFee)) / ZATS_PER_ZEC;
   const canSend: boolean = quotable && sendFee > 0 && !sendFeeError && rows.every(rowCarriesSomething);
-  /** Ready, and the mixnet does not hold sends back. */
-  const canReview: boolean = canSend && !mixnetView.sendBlocked;
+  const namedReady =
+    hasNames &&
+    !overCap &&
+    rows.every((r) => rowCarriesSomething(r) && (!!r.znsAlias || rowStatuses[r.id]?.valid === true));
+  const canReview = (canSend || namedReady) && !mixnetView.sendBlocked && !checkingNames;
 
-  // A contact saved from a ZNS name holds where the name pointed then. The
-  // name is asked again here, so a payment follows the owner to a new address
-  // and the confirmation says it did; a name nobody holds any more stops it.
   const openModal = async () => {
-    setCheckingNames(true);
-    const { checks, moved, gone } = await recheckZnsContacts(rows, addressBook, serverChainName);
-    setCheckingNames(false);
-    // The confirmation says so in place of the review, and offers no send.
-    setGoneNames(gone);
-    if (gone.length > 0) {
+    if (reviewBusy.current) return;
+    if (!hasNames) {
       setModalIsOpen(true);
       return;
     }
-    if (moved.length > 0) {
-      moved.forEach(({ id, alias, address }) => {
-        const toAddr: ToAddrClass | undefined = rows.find((r: ToAddrClass) => r.id === id);
-        if (!toAddr) return;
-        toAddr.to = address;
-        toAddr.znsAlias = alias;
-      });
-      replaceRows(rows.slice());
+    reviewBusy.current = true;
+    setCheckingNames(true);
+    try {
+      const outputs = namedPaymentOutputs(rows);
+      const answer: PrivateContactReview = await ipcRenderer.invoke("zns:review", serverChainName, outputs);
+      if (latestForm.current !== form) return;
+      if (!answer.ok) {
+        setContactIssue({ status: answer.status, name: answer.name, form });
+        return;
+      }
+      setNamedReview({ intent: { chain: serverChainName, token: answer.token, outputs }, form, fee: answer.fee });
+      setModalIsOpen(true);
+    } catch (error) {
+      if (latestForm.current === form) {
+        const message = error instanceof Error ? error.message : "";
+        const kind = ["disabled", "storage"].find((key) => message.endsWith(key)) ?? "proposal";
+        setContactIssue({ status: { kind }, form });
+      }
+    } finally {
+      reviewBusy.current = false;
+      setCheckingNames(false);
     }
-    setZnsChecks(checks);
-    setModalIsOpen(true);
   };
 
   const closeModal = () => {
+    if (namedReview) void ipcRenderer.invoke("zns:cancel").catch(() => {});
+    setNamedReview(undefined);
+    setContactIssue(undefined);
     setModalIsOpen(false);
   };
 
-  // Once the payment went out, the contacts follow their names to where it went.
-  const sendAndFollowNames = async (sendJson: SendManyJsonType[]): Promise<string> => {
-    const followed = rows.flatMap((toaddr: ToAddrClass) => {
-      const check = znsChecks[toaddr.id];
-      return check?.kind === "changed" ? [{ alias: check.alias, address: toaddr.to }] : [];
-    });
-    const txids = await sendTransaction(sendJson);
-    if (txids) followed.forEach(({ alias, address }) => followZnsAlias(serverChainName, alias, address));
-    return txids;
+  const verifyContact = async (address: string): Promise<boolean> => {
+    const name = contactIssue?.name;
+    if (!name || !contactIssue || latestForm.current !== contactIssue.form) return false;
+    const accepted =
+      contactIssue.status.kind === "recipient-changed" ||
+      (await ipcRenderer.invoke(
+        "zns:verify",
+        serverChainName,
+        name,
+        address,
+        contactIssue.status.current,
+        contactIssue.status.revision,
+      ));
+    if (!accepted || latestForm.current !== form) return false;
+    replaceRows(rows.map((row) => (extractZnsName(row.znsAlias) === name ? { ...row, to: address } : row)));
+    closeModal();
+    return true;
+  };
+
+  const sendReviewedPayment = async (sendJson: SendManyJsonType[]): Promise<string> => {
+    if (!hasNames && !namedReview) return sendTransaction(sendJson);
+    if (
+      !namedReview ||
+      namedReview.form !== latestForm.current ||
+      JSON.stringify(sendJson) !== JSON.stringify(namedReview.intent.outputs.map(({ name, ...output }) => output))
+    ) {
+      throw new Error(t("privateContacts.stale-review"));
+    }
+    try {
+      return await sendTransaction(sendJson, namedReview.intent);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (message.endsWith("stale-review")) throw new Error(t("privateContacts.stale-review"));
+      if (message.endsWith("not-authorized")) throw new Error(t("send.not-authorized"));
+      throw new Error(t("privateContacts.send-error"));
+    }
   };
 
   return {
     serverChainName,
     totalAmountAvailable,
-    sendFee,
+    sendFee: namedReview ? namedReview.fee / ZATS_PER_ZEC : sendFee,
     totalZats,
     totalAmount,
     totalWithFee,
@@ -307,8 +352,9 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
     modalIsOpen,
     openModal,
     closeModal,
-    znsChecks,
-    goneNames,
-    sendAndFollowNames,
+    contactIssue: contactIssue?.form === form ? contactIssue : undefined,
+    verifyContact,
+    namedReview: !!namedReview,
+    sendReviewedPayment,
   };
 }

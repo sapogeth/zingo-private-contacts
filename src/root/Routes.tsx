@@ -1,3 +1,4 @@
+import type { PrivateContactIntent } from "../components/send/privateContactIntent";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReactModal from "react-modal";
 import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
@@ -310,25 +311,6 @@ const AppRoutes: React.FC = () => {
       const book = await AddressbookImpl.readAddressBook();
       if (book && book.length > 0) setAddressBookState(book);
 
-      // Contacts saved as a ZNS alias move to the address it resolves to, so
-      // the screens that label transactions by address recognise them. Not
-      // awaited: startup must not wait on a resolver over the network. The
-      // result is applied to the book as it is by then, so a contact added in
-      // the meantime is kept; a name that does not resolve is tried next start.
-      AddressbookImpl.resolveStoredZnsAliases(book)
-        .then((resolved) => {
-          if (resolved.size === 0) return;
-          setAddressBookState((prev) => {
-            const { migrated, changed } = AddressbookImpl.migrateZnsAliases(prev, resolved);
-            if (!changed) return prev;
-            AddressbookImpl.writeAddressBook(migrated).catch((err) =>
-              console.error("address book ZNS migration write failed", err),
-            );
-            return migrated;
-          });
-        })
-        .catch((err) => console.log("address book ZNS migration failed", err));
-
       const [allSettings, authAvailability] = await Promise.all([
         ipcRenderer.invoke("loadSettings"),
         ipcRenderer.invoke("auth:check"),
@@ -615,9 +597,7 @@ const AppRoutes: React.FC = () => {
     [],
   );
 
-  const followZnsAlias = useCallback((chain: ServerChainNameEnum, alias: string, address: string) => {
-    setAddressBookState((prev) => AddressbookImpl.followZnsAlias(prev, chain, alias, address));
-  }, []);
+
 
   const removeAddresses = useCallback((addresses: string[]) => {
     setAddressBookState((prev) => AddressbookImpl.removeAddresses(prev, addresses));
@@ -727,6 +707,7 @@ const AppRoutes: React.FC = () => {
       if (t.address) to.to = t.address;
       if (t.amount) to.amount = t.amount;
       if (t.memoString) to.memo = t.memoString;
+      if (t.znsAlias) to.znsAlias = t.znsAlias;
       if (t.label) to.label = t.label;
       if (t.message) to.message = t.message;
       return to;
@@ -831,9 +812,9 @@ const AppRoutes: React.FC = () => {
     );
   }, [openConfirmModal]);
 
-  const runRPCSendTransaction = useCallback(async (sendJson: SendManyJsonType[]): Promise<string> => {
+  const runRPCSendTransaction = useCallback(async (sendJson: SendManyJsonType[], intent?: PrivateContactIntent): Promise<string> => {
     try {
-      const result: string = await rpcRef.current!.sendTransaction(sendJson);
+      const result: string = await rpcRef.current!.sendTransaction(sendJson, intent);
       if (!result) throw result;
       return result;
     } catch (err) {
@@ -1035,7 +1016,6 @@ const AppRoutes: React.FC = () => {
                         sendTransaction={runRPCSendTransaction}
                         setSendPageState={setSendPageState}
                         addAddressBookEntry={addAddressBookEntry}
-                        followZnsAlias={followZnsAlias}
                       />
                     }
                   />
@@ -1056,7 +1036,6 @@ const AppRoutes: React.FC = () => {
                       <Dashboard
                         navigateToHistory={navigateToHistory}
                         sendTransaction={runRPCSendTransaction}
-                        followZnsAlias={followZnsAlias}
                         doRescan={runRPCRescan}
                         resumeSwapDeposit={runRPCResumeSwapDeposit}
                       />

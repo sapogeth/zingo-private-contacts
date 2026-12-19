@@ -531,7 +531,6 @@ describe("SendConfirmModal review", () => {
     it("Tests that the alias names the recipient", () => {
       render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "pepe.zec" } })} />);
       expect(screen.getByText("pepe.zec")).toBeInTheDocument();
-      expect(screen.getByText(/ZNS re-check/)).toBeInTheDocument();
     });
 
     it("Tests that only the contact name shows when the address is a contact", () => {
@@ -551,35 +550,10 @@ describe("SendConfirmModal review", () => {
       expect(screen.getByText("Pepe")).toBeInTheDocument();
     });
 
-    it("Tests that a name pointing somewhere new shows both addresses and sends to the new one", () => {
-      const contact = new AddressBookEntryClass("Pepe", "u1old", ServerChainNameEnum.mainChainName, "ZEC", "pepe.zec");
-      const props = makeProps({ toaddr: { to, znsAlias: "pepe.zec" } });
-      const id = props.sendPageState.toaddrs[0].id;
-      render(
-        <SendConfirmModal
-          {...props}
-          znsChecks={{ [id]: { kind: "changed", alias: "pepe.zec", previous: "u1oldaddress000000000000" } }}
-        />,
-        { contextOverrides: { addressBook: [contact] } },
-      );
-      expect(screen.getByText("pepe.zec points to a new address")).toBeInTheDocument();
-      expect(screen.getByText("Saved in contacts")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Send to the new address" })).toBeInTheDocument();
-    });
-
-    it("Tests that a name that could not be checked says so and keeps the plain send", () => {
-      const props = makeProps({ toaddr: { to } });
-      const id = props.sendPageState.toaddrs[0].id;
-      render(<SendConfirmModal {...props} znsChecks={{ [id]: { kind: "unchecked", alias: "pepe.zec" } }} />);
-      expect(screen.getByText(/Could not check pepe\.zec right now/)).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /Confirm & send/ })).toBeInTheDocument();
-    });
-
-    it("Tests that a name nobody holds any more offers no send", () => {
-      render(<SendConfirmModal {...makeProps()} goneNames={["gone.zec"]} />);
-      expect(screen.getByText("ZNS name no longer registered")).toBeInTheDocument();
-      expect(screen.getByText(/gone\.zec no longer points to any address/)).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: /Confirm & send/ })).not.toBeInTheDocument();
+    it("describes address matching without asserting the owner's identity", () => {
+      render(<SendConfirmModal {...makeProps({ toaddr: { to, znsAlias: "pepe.zec" } })} namedReview />);
+      expect(screen.getByText("Address matches your saved verification")).toBeInTheDocument();
+      expect(screen.queryByText(/verified owner|identity verified|same owner/i)).not.toBeInTheDocument();
     });
   });
 

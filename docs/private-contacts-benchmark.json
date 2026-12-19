@@ -1,0 +1,2562 @@
+{
+  "environment": {
+    "os": "23.1.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M1",
+    "node": "v22.24.0"
+  },
+  "scope": "Local Node HTTP, body bytes only; SDK 0.12.0 resolver model; no native validation or wallet sync",
+  "results": [
+    {
+      "client": "registry",
+      "rows": 10,
+      "firstMs": {
+        "n": 25,
+        "median": 2.0509579999999232,
+        "p95": 26.067000000000007
+      },
+      "updateMs": {
+        "n": 25,
+        "median": 1.9670830000000024,
+        "p95": 11.668249999999944
+      },
+      "localLookupMs": {
+        "n": 25,
+        "median": 0.00014233300000000783,
+        "p95": 0.00024149999999997362
+      },
+      "requestCount": 50,
+      "nameDependentRequests": 0,
+      "idle": {
+        "ms": 250,
+        "requests": 0
+      },
+      "samples": [
+        {
+          "firstMs": 165.56441700000005,
+          "localLookupMs": 0.0006290830000000369,
+          "updateMs": 11.668249999999944,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 3571488
+        },
+        {
+          "firstMs": 6.995875000000069,
+          "localLookupMs": 0.00019837500000005547,
+          "updateMs": 3.9372079999999414,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 399104
+        },
+        {
+          "firstMs": 7.456584000000021,
+          "localLookupMs": 0.00014170799999999416,
+          "updateMs": 3.4030840000000353,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": -377928
+        },
+        {
+          "firstMs": 3.6057080000000497,
+          "localLookupMs": 0.0001394999999999982,
+          "updateMs": 11.204375000000027,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 297008
+        },
+        {
+          "firstMs": 22.99229200000002,
+          "localLookupMs": 0.00014112499999998818,
+          "updateMs": 4.119333999999981,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 562872
+        },
+        {
+          "firstMs": 2.0509579999999232,
+          "localLookupMs": 0.00019695899999999257,
+          "updateMs": 1.670833000000016,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 257824
+        },
+        {
+          "firstMs": 1.3552499999999554,
+          "localLookupMs": 0.00020154200000001765,
+          "updateMs": 1.3460410000000138,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 235296
+        },
+        {
+          "firstMs": 16.85749999999996,
+          "localLookupMs": 0.0001527920000000904,
+          "updateMs": 1.8829159999999092,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": -765128
+        },
+        {
+          "firstMs": 1.6156670000000304,
+          "localLookupMs": 0.0001410000000000764,
+          "updateMs": 1.5793750000000273,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 235800
+        },
+        {
+          "firstMs": 1.5389169999999694,
+          "localLookupMs": 0.00020104199999991578,
+          "updateMs": 10.234208999999964,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 234080
+        },
+        {
+          "firstMs": 1.792416000000003,
+          "localLookupMs": 0.00013899999999989631,
+          "updateMs": 1.9670830000000024,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 245520
+        },
+        {
+          "firstMs": 1.569250000000011,
+          "localLookupMs": 0.00024149999999997362,
+          "updateMs": 1.6704579999999396,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 233752
+        },
+        {
+          "firstMs": 1.36912499999994,
+          "localLookupMs": 0.00013904200000001765,
+          "updateMs": 2.0223340000000007,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 234696
+        },
+        {
+          "firstMs": 1.90137500000003,
+          "localLookupMs": 0.00020708300000001146,
+          "updateMs": 9.025332999999932,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": -1012728
+        },
+        {
+          "firstMs": 1.535333000000037,
+          "localLookupMs": 0.00019333399999993617,
+          "updateMs": 1.6161670000000186,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 234016
+        },
+        {
+          "firstMs": 1.2642080000000533,
+          "localLookupMs": 0.0001366250000000946,
+          "updateMs": 1.3914579999999432,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 233536
+        },
+        {
+          "firstMs": 2.8568749999999454,
+          "localLookupMs": 0.0001380829999999378,
+          "updateMs": 17.75999999999999,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 244856
+        },
+        {
+          "firstMs": 6.743249999999989,
+          "localLookupMs": 0.00013816700000006675,
+          "updateMs": 3.8427920000000313,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 242712
+        },
+        {
+          "firstMs": 2.8641249999999445,
+          "localLookupMs": 0.00019716699999992215,
+          "updateMs": 6.662625000000048,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 236328
+        },
+        {
+          "firstMs": 26.067000000000007,
+          "localLookupMs": 0.00014054199999998218,
+          "updateMs": 1.7521669999999858,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 233680
+        },
+        {
+          "firstMs": 1.529333999999949,
+          "localLookupMs": 0.00013754199999993944,
+          "updateMs": 1.38312499999995,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 234640
+        },
+        {
+          "firstMs": 1.3880409999999301,
+          "localLookupMs": 0.00014233300000000783,
+          "updateMs": 1.39712499999996,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 236376
+        },
+        {
+          "firstMs": 2.5422499999999673,
+          "localLookupMs": 0.00014829199999996943,
+          "updateMs": 1.6713330000000042,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 234472
+        },
+        {
+          "firstMs": 1.306791999999973,
+          "localLookupMs": 0.00013916600000004565,
+          "updateMs": 1.3400830000000497,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 233736
+        },
+        {
+          "firstMs": 2.163167000000044,
+          "localLookupMs": 0.00019899999999995542,
+          "updateMs": 2.1429999999999154,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 989,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 233592
+        }
+      ]
+    },
+    {
+      "client": "baseline",
+      "rows": 10,
+      "firstMs": {
+        "n": 25,
+        "median": 1.3376670000000104,
+        "p95": 6.016917000000149
+      },
+      "updateMs": {
+        "n": 25,
+        "median": 1.4329589999999826,
+        "p95": 2.5349579999999605
+      },
+      "localLookupMs": null,
+      "requestCount": 50,
+      "nameDependentRequests": 50,
+      "idle": {
+        "ms": 250,
+        "requests": 0
+      },
+      "samples": [
+        {
+          "firstMs": 13.767166999999972,
+          "localLookupMs": null,
+          "updateMs": 2.0519999999999072,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 260136
+        },
+        {
+          "firstMs": 2.4249170000000504,
+          "localLookupMs": null,
+          "updateMs": 1.9255410000000666,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 229800
+        },
+        {
+          "firstMs": 6.016917000000149,
+          "localLookupMs": null,
+          "updateMs": 1.804208000000017,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": -2503344
+        },
+        {
+          "firstMs": 1.7020410000000084,
+          "localLookupMs": null,
+          "updateMs": 1.46550000000002,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 230304
+        },
+        {
+          "firstMs": 3.2127499999999145,
+          "localLookupMs": null,
+          "updateMs": 10.671917000000121,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 257000
+        },
+        {
+          "firstMs": 3.7434999999998126,
+          "localLookupMs": null,
+          "updateMs": 1.908584000000019,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 229328
+        },
+        {
+          "firstMs": 5.688999999999851,
+          "localLookupMs": null,
+          "updateMs": 1.5355409999999665,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 222728
+        },
+        {
+          "firstMs": 1.6844589999998334,
+          "localLookupMs": null,
+          "updateMs": 2.1369580000000497,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 228048
+        },
+        {
+          "firstMs": 1.6763750000000073,
+          "localLookupMs": null,
+          "updateMs": 1.2967499999999745,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 219760
+        },
+        {
+          "firstMs": 1.1331249999998363,
+          "localLookupMs": null,
+          "updateMs": 1.0894160000000284,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 216712
+        },
+        {
+          "firstMs": 1.3279589999999644,
+          "localLookupMs": null,
+          "updateMs": 1.4329589999999826,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 216664
+        },
+        {
+          "firstMs": 1.2068749999998545,
+          "localLookupMs": null,
+          "updateMs": 1.6824169999999867,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 216656
+        },
+        {
+          "firstMs": 1.4289590000000771,
+          "localLookupMs": null,
+          "updateMs": 1.2569169999999303,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 216648
+        },
+        {
+          "firstMs": 1.2039999999999509,
+          "localLookupMs": null,
+          "updateMs": 1.1645829999999933,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 216744
+        },
+        {
+          "firstMs": 1.1648330000000442,
+          "localLookupMs": null,
+          "updateMs": 1.1359580000000733,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 216648
+        },
+        {
+          "firstMs": 1.1254169999999704,
+          "localLookupMs": null,
+          "updateMs": 2.5349579999999605,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": -2066216
+        },
+        {
+          "firstMs": 1.3376670000000104,
+          "localLookupMs": null,
+          "updateMs": 1.3690409999999247,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 219768
+        },
+        {
+          "firstMs": 1.2910420000000613,
+          "localLookupMs": null,
+          "updateMs": 1.2171670000000177,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 209512
+        },
+        {
+          "firstMs": 1.4285420000001068,
+          "localLookupMs": null,
+          "updateMs": 1.2398749999999836,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 206320
+        },
+        {
+          "firstMs": 1.5202500000000327,
+          "localLookupMs": null,
+          "updateMs": 1.6264579999999569,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 206712
+        },
+        {
+          "firstMs": 1.1065830000000005,
+          "localLookupMs": null,
+          "updateMs": 0.9618330000000697,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 205088
+        },
+        {
+          "firstMs": 0.9082499999999527,
+          "localLookupMs": null,
+          "updateMs": 0.8685420000001614,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 206400
+        },
+        {
+          "firstMs": 1.0513750000000073,
+          "localLookupMs": null,
+          "updateMs": 1.214666999999963,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 204960
+        },
+        {
+          "firstMs": 1.1305830000001151,
+          "localLookupMs": null,
+          "updateMs": 1.8671669999998812,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 205760
+        },
+        {
+          "firstMs": 1.2874589999998989,
+          "localLookupMs": null,
+          "updateMs": 1.1717920000000959,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 204944
+        }
+      ]
+    },
+    {
+      "client": "registry",
+      "rows": 100,
+      "firstMs": {
+        "n": 25,
+        "median": 1.634958000000097,
+        "p95": 10.210833000000093
+      },
+      "updateMs": {
+        "n": 25,
+        "median": 1.599375000000009,
+        "p95": 2.984625000000051
+      },
+      "localLookupMs": {
+        "n": 25,
+        "median": 0.00021479199999998856,
+        "p95": 0.0002216249999999036
+      },
+      "requestCount": 50,
+      "nameDependentRequests": 0,
+      "idle": {
+        "ms": 250,
+        "requests": 0
+      },
+      "samples": [
+        {
+          "firstMs": 14.791208000000097,
+          "localLookupMs": 0.00022091699999987214,
+          "updateMs": 1.8767080000000078,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 343864
+        },
+        {
+          "firstMs": 10.210833000000093,
+          "localLookupMs": 0.00014541699999995217,
+          "updateMs": 1.8792920000000777,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": -2105216
+        },
+        {
+          "firstMs": 1.6121250000001055,
+          "localLookupMs": 0.00014595799999983684,
+          "updateMs": 1.3852079999999205,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 339168
+        },
+        {
+          "firstMs": 1.248582999999826,
+          "localLookupMs": 0.0001449159999999665,
+          "updateMs": 11.390084000000115,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 339176
+        },
+        {
+          "firstMs": 5.384083000000146,
+          "localLookupMs": 0.00014420900000004623,
+          "updateMs": 1.6990410000000793,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 340520
+        },
+        {
+          "firstMs": 3.6682089999999334,
+          "localLookupMs": 0.00014808300000004236,
+          "updateMs": 1.5204160000000684,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 339200
+        },
+        {
+          "firstMs": 1.58987500000012,
+          "localLookupMs": 0.00014695800000004056,
+          "updateMs": 2.0089170000001104,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 339152
+        },
+        {
+          "firstMs": 1.6698750000000473,
+          "localLookupMs": 0.00021720800000002782,
+          "updateMs": 1.518041999999923,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 341744
+        },
+        {
+          "firstMs": 1.466666000000032,
+          "localLookupMs": 0.00021933300000000599,
+          "updateMs": 1.8802080000000387,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 349104
+        },
+        {
+          "firstMs": 4.976333999999952,
+          "localLookupMs": 0.0002216249999999036,
+          "updateMs": 2.984625000000051,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": -2227536
+        },
+        {
+          "firstMs": 2.1245830000000296,
+          "localLookupMs": 0.00021662499999979446,
+          "updateMs": 1.599375000000009,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 326272
+        },
+        {
+          "firstMs": 1.3669580000000678,
+          "localLookupMs": 0.00021329199999991033,
+          "updateMs": 1.295458999999937,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 329104
+        },
+        {
+          "firstMs": 1.3654590000001008,
+          "localLookupMs": 0.00021649999999999637,
+          "updateMs": 1.474333999999999,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 327288
+        },
+        {
+          "firstMs": 1.3412080000000515,
+          "localLookupMs": 0.0002176670000001195,
+          "updateMs": 1.2481669999999667,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 328272
+        },
+        {
+          "firstMs": 1.2052909999999883,
+          "localLookupMs": 0.0002174999999999727,
+          "updateMs": 1.2047090000000935,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 326176
+        },
+        {
+          "firstMs": 1.2133340000000317,
+          "localLookupMs": 0.00021854199999984302,
+          "updateMs": 1.2862910000001193,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 327376
+        },
+        {
+          "firstMs": 1.2011250000000473,
+          "localLookupMs": 0.00021762499999999817,
+          "updateMs": 1.2156669999999394,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 327328
+        },
+        {
+          "firstMs": 1.1913339999998698,
+          "localLookupMs": 0.00021554199999991396,
+          "updateMs": 1.2148340000001099,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 330856
+        },
+        {
+          "firstMs": 1.5922499999999218,
+          "localLookupMs": 0.0001458340000001499,
+          "updateMs": 1.694250000000011,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 326288
+        },
+        {
+          "firstMs": 2.684583999999859,
+          "localLookupMs": 0.00014612499999998362,
+          "updateMs": 1.4457910000000993,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": -2364520
+        },
+        {
+          "firstMs": 1.659832999999935,
+          "localLookupMs": 0.00014695800000004056,
+          "updateMs": 1.5393340000000535,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 327928
+        },
+        {
+          "firstMs": 1.671875,
+          "localLookupMs": 0.00014866600000004837,
+          "updateMs": 1.8786250000000564,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 326912
+        },
+        {
+          "firstMs": 2.026542000000063,
+          "localLookupMs": 0.00021475000000009459,
+          "updateMs": 2.1984999999999673,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 327256
+        },
+        {
+          "firstMs": 1.8141669999999976,
+          "localLookupMs": 0.00021479199999998856,
+          "updateMs": 2.1481659999999465,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 326256
+        },
+        {
+          "firstMs": 1.634958000000097,
+          "localLookupMs": 0.0002239999999999327,
+          "updateMs": 2.1410000000000764,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 9270,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 325168
+        }
+      ]
+    },
+    {
+      "client": "baseline",
+      "rows": 100,
+      "firstMs": {
+        "n": 25,
+        "median": 1.452708000000257,
+        "p95": 3.3447919999998703
+      },
+      "updateMs": {
+        "n": 25,
+        "median": 1.4411669999999503,
+        "p95": 7.7112090000000535
+      },
+      "localLookupMs": null,
+      "requestCount": 50,
+      "nameDependentRequests": 50,
+      "idle": {
+        "ms": 250,
+        "requests": 0
+      },
+      "samples": [
+        {
+          "firstMs": 2.0889159999999265,
+          "localLookupMs": null,
+          "updateMs": 1.3768330000000333,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 187744
+        },
+        {
+          "firstMs": 1.2862500000001091,
+          "localLookupMs": null,
+          "updateMs": 1.7569169999999303,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 188584
+        },
+        {
+          "firstMs": 1.4369580000000042,
+          "localLookupMs": null,
+          "updateMs": 1.2553330000000642,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 190696
+        },
+        {
+          "firstMs": 1.1262919999999212,
+          "localLookupMs": null,
+          "updateMs": 2.1006670000001577,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 188512
+        },
+        {
+          "firstMs": 1.7932080000000497,
+          "localLookupMs": null,
+          "updateMs": 1.5408330000000205,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 188520
+        },
+        {
+          "firstMs": 2.3598340000000917,
+          "localLookupMs": null,
+          "updateMs": 9.521833000000015,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": -2437536
+        },
+        {
+          "firstMs": 3.749458000000004,
+          "localLookupMs": null,
+          "updateMs": 5.024124999999913,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 188840
+        },
+        {
+          "firstMs": 2.730874999999969,
+          "localLookupMs": null,
+          "updateMs": 7.7112090000000535,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": -3565432
+        },
+        {
+          "firstMs": 2.558541999999761,
+          "localLookupMs": null,
+          "updateMs": 2.0494579999999587,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 225792
+        },
+        {
+          "firstMs": 1.452708000000257,
+          "localLookupMs": null,
+          "updateMs": 1.9769580000001952,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 188528
+        },
+        {
+          "firstMs": 2.6382079999998496,
+          "localLookupMs": null,
+          "updateMs": 1.8590829999998277,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 188528
+        },
+        {
+          "firstMs": 1.3538750000002437,
+          "localLookupMs": null,
+          "updateMs": 1.5737079999998969,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 188552
+        },
+        {
+          "firstMs": 3.3447919999998703,
+          "localLookupMs": null,
+          "updateMs": 1.4349170000000413,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 197848
+        },
+        {
+          "firstMs": 1.9814160000000811,
+          "localLookupMs": null,
+          "updateMs": 1.4153329999999187,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 193528
+        },
+        {
+          "firstMs": 2.760667000000012,
+          "localLookupMs": null,
+          "updateMs": 2.0687090000001263,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 194640
+        },
+        {
+          "firstMs": 1.3602919999998448,
+          "localLookupMs": null,
+          "updateMs": 1.1448340000001735,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 185104
+        },
+        {
+          "firstMs": 2.4200000000000728,
+          "localLookupMs": null,
+          "updateMs": 1.425166999999874,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 185120
+        },
+        {
+          "firstMs": 1.2152500000001965,
+          "localLookupMs": null,
+          "updateMs": 1.0987919999997757,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 185256
+        },
+        {
+          "firstMs": 1.0517089999998461,
+          "localLookupMs": null,
+          "updateMs": 1.1326669999998558,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 185184
+        },
+        {
+          "firstMs": 1.9444579999999405,
+          "localLookupMs": null,
+          "updateMs": 1.4411669999999503,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 186192
+        },
+        {
+          "firstMs": 1.4317909999999756,
+          "localLookupMs": null,
+          "updateMs": 1.2000000000002728,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 187272
+        },
+        {
+          "firstMs": 1.0559170000001359,
+          "localLookupMs": null,
+          "updateMs": 0.9845839999998134,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 186496
+        },
+        {
+          "firstMs": 0.9783749999996871,
+          "localLookupMs": null,
+          "updateMs": 0.9740830000000642,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 185520
+        },
+        {
+          "firstMs": 0.9736659999998665,
+          "localLookupMs": null,
+          "updateMs": 0.965291999999863,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 185104
+        },
+        {
+          "firstMs": 1.0375410000001466,
+          "localLookupMs": null,
+          "updateMs": 2.102624999999989,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 185160
+        }
+      ]
+    },
+    {
+      "client": "registry",
+      "rows": 500,
+      "firstMs": {
+        "n": 25,
+        "median": 3.1669999999999163,
+        "p95": 11.343457999999828
+      },
+      "updateMs": {
+        "n": 25,
+        "median": 3.0529999999998836,
+        "p95": 11.596457999999984
+      },
+      "localLookupMs": {
+        "n": 25,
+        "median": 0.0002586660000001757,
+        "p95": 0.001147874999999658
+      },
+      "requestCount": 50,
+      "nameDependentRequests": 0,
+      "idle": {
+        "ms": 250,
+        "requests": 0
+      },
+      "samples": [
+        {
+          "firstMs": 4.625916999999845,
+          "localLookupMs": 0.0002700420000001031,
+          "updateMs": 2.8230419999999867,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 947288
+        },
+        {
+          "firstMs": 5.722000000000207,
+          "localLookupMs": 0.0002497080000002825,
+          "updateMs": 2.627707999999984,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": -4971344
+        },
+        {
+          "firstMs": 2.7856659999997646,
+          "localLookupMs": 0.0002450420000000122,
+          "updateMs": 2.370542000000114,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 923432
+        },
+        {
+          "firstMs": 2.256084000000101,
+          "localLookupMs": 0.0002489579999996749,
+          "updateMs": 2.5295830000000024,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 886504
+        },
+        {
+          "firstMs": 2.7901669999996557,
+          "localLookupMs": 0.00016525000000001456,
+          "updateMs": 2.340625000000273,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 923808
+        },
+        {
+          "firstMs": 2.803791999999703,
+          "localLookupMs": 0.0002586660000001757,
+          "updateMs": 3.0529999999998836,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 886504
+        },
+        {
+          "firstMs": 2.8147500000000036,
+          "localLookupMs": 0.0003461670000001504,
+          "updateMs": 3.0239999999998872,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 923448
+        },
+        {
+          "firstMs": 3.2914999999998145,
+          "localLookupMs": 0.0002594579999999951,
+          "updateMs": 6.693375000000287,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 894008
+        },
+        {
+          "firstMs": 11.343457999999828,
+          "localLookupMs": 0.0008460840000002463,
+          "updateMs": 4.433791999999812,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": -5089736
+        },
+        {
+          "firstMs": 3.1763330000003407,
+          "localLookupMs": 0.000468166999999994,
+          "updateMs": 3.907791999999972,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 923128
+        },
+        {
+          "firstMs": 3.1669999999999163,
+          "localLookupMs": 0.0003327089999997952,
+          "updateMs": 3.683332999999948,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 900096
+        },
+        {
+          "firstMs": 2.2578749999997854,
+          "localLookupMs": 0.00025462500000003277,
+          "updateMs": 2.2333340000000135,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 858456
+        },
+        {
+          "firstMs": 2.5929160000000593,
+          "localLookupMs": 0.0001734999999998763,
+          "updateMs": 2.3257080000003043,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 853328
+        },
+        {
+          "firstMs": 2.3487089999998716,
+          "localLookupMs": 0.00018429099999957543,
+          "updateMs": 19.357874999999694,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 874280
+        },
+        {
+          "firstMs": 2.9311250000000655,
+          "localLookupMs": 0.00025970799999959124,
+          "updateMs": 2.595459000000119,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 858456
+        },
+        {
+          "firstMs": 3.8567920000000413,
+          "localLookupMs": 0.00027154199999995397,
+          "updateMs": 4.519125000000258,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": -5437296
+        },
+        {
+          "firstMs": 3.188832999999704,
+          "localLookupMs": 0.0001853329999999005,
+          "updateMs": 2.1763750000000073,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 863768
+        },
+        {
+          "firstMs": 2.560417000000143,
+          "localLookupMs": 0.004836874999999964,
+          "updateMs": 2.401542000000063,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 874280
+        },
+        {
+          "firstMs": 2.0821249999999054,
+          "localLookupMs": 0.00017745800000011514,
+          "updateMs": 3.8266669999998157,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 858096
+        },
+        {
+          "firstMs": 17.161207999999988,
+          "localLookupMs": 0.001147874999999658,
+          "updateMs": 4.204749999999876,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 853328
+        },
+        {
+          "firstMs": 4.309750000000349,
+          "localLookupMs": 0.0003701249999999163,
+          "updateMs": 4.211959000000206,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 874280
+        },
+        {
+          "firstMs": 10.470291999999972,
+          "localLookupMs": 0.0002052080000003116,
+          "updateMs": 2.6113749999999527,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 858456
+        },
+        {
+          "firstMs": 3.4134170000002086,
+          "localLookupMs": 0.0001782090000001517,
+          "updateMs": 11.596457999999984,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 853328
+        },
+        {
+          "firstMs": 9.421332999999777,
+          "localLookupMs": 0.00028962499999988725,
+          "updateMs": 4.544665999999779,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": -5367192
+        },
+        {
+          "firstMs": 1.9996249999999236,
+          "localLookupMs": 0.0001717079999998532,
+          "updateMs": 3.1651670000001104,
+          "start": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "update": {
+            "requestBodyBytes": 80,
+            "responseBodyBytes": 46470,
+            "dependsOnName": false
+          },
+          "heapDeltaAtEndBytes": 845800
+        }
+      ]
+    },
+    {
+      "client": "baseline",
+      "rows": 500,
+      "firstMs": {
+        "n": 25,
+        "median": 1.9784169999998085,
+        "p95": 5.8457909999997355
+      },
+      "updateMs": {
+        "n": 25,
+        "median": 1.6342079999999441,
+        "p95": 4.4627919999998085
+      },
+      "localLookupMs": null,
+      "requestCount": 50,
+      "nameDependentRequests": 50,
+      "idle": {
+        "ms": 250,
+        "requests": 0
+      },
+      "samples": [
+        {
+          "firstMs": 2.023791000000074,
+          "localLookupMs": null,
+          "updateMs": 2.3456670000000486,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 189472
+        },
+        {
+          "firstMs": 2.286041999999725,
+          "localLookupMs": null,
+          "updateMs": 2.1423329999997804,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 185640
+        },
+        {
+          "firstMs": 1.8938749999997526,
+          "localLookupMs": null,
+          "updateMs": 2.417707999999948,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 187008
+        },
+        {
+          "firstMs": 2.2697080000002643,
+          "localLookupMs": null,
+          "updateMs": 2.1427920000000995,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 186120
+        },
+        {
+          "firstMs": 1.420209000000341,
+          "localLookupMs": null,
+          "updateMs": 4.4627919999998085,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 194512
+        },
+        {
+          "firstMs": 10.080540999999812,
+          "localLookupMs": null,
+          "updateMs": 4.600874999999633,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 199616
+        },
+        {
+          "firstMs": 3.3766249999998763,
+          "localLookupMs": null,
+          "updateMs": 2.0910000000003492,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 185976
+        },
+        {
+          "firstMs": 5.8457909999997355,
+          "localLookupMs": null,
+          "updateMs": 3.207915999999841,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 185512
+        },
+        {
+          "firstMs": 5.008499999999913,
+          "localLookupMs": null,
+          "updateMs": 1.573207999999795,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 185816
+        },
+        {
+          "firstMs": 2.2246250000002874,
+          "localLookupMs": null,
+          "updateMs": 2.159708000000137,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 186232
+        },
+        {
+          "firstMs": 2.2676249999999527,
+          "localLookupMs": null,
+          "updateMs": 1.5913339999997334,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 185464
+        },
+        {
+          "firstMs": 1.9784169999998085,
+          "localLookupMs": null,
+          "updateMs": 1.7222499999998035,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 186536
+        },
+        {
+          "firstMs": 2.1089170000000195,
+          "localLookupMs": null,
+          "updateMs": 1.5329579999997804,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 189296
+        },
+        {
+          "firstMs": 1.904207999999926,
+          "localLookupMs": null,
+          "updateMs": 2.299916999999823,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 185816
+        },
+        {
+          "firstMs": 1.6383749999999964,
+          "localLookupMs": null,
+          "updateMs": 2.477125000000342,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 185144
+        },
+        {
+          "firstMs": 1.223790999999892,
+          "localLookupMs": null,
+          "updateMs": 1.6342079999999441,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 188848
+        },
+        {
+          "firstMs": 2.4535839999998643,
+          "localLookupMs": null,
+          "updateMs": 1.3061250000000655,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 189912
+        },
+        {
+          "firstMs": 1.1355419999999867,
+          "localLookupMs": null,
+          "updateMs": 1.4802500000000691,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 195176
+        },
+        {
+          "firstMs": 1.0290409999997792,
+          "localLookupMs": null,
+          "updateMs": 0.9487079999998969,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 184048
+        },
+        {
+          "firstMs": 0.9220409999998083,
+          "localLookupMs": null,
+          "updateMs": 1.1491249999999127,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 183696
+        },
+        {
+          "firstMs": 2.521708999999646,
+          "localLookupMs": null,
+          "updateMs": 1.3178329999996095,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 185768
+        },
+        {
+          "firstMs": 1.2248749999998836,
+          "localLookupMs": null,
+          "updateMs": 1.1451250000000073,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 184368
+        },
+        {
+          "firstMs": 1.4535839999998643,
+          "localLookupMs": null,
+          "updateMs": 1.3497079999997368,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 185832
+        },
+        {
+          "firstMs": 1.1225420000000668,
+          "localLookupMs": null,
+          "updateMs": 1.0537920000001577,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 183696
+        },
+        {
+          "firstMs": 1.018000000000029,
+          "localLookupMs": null,
+          "updateMs": 0.9798329999998714,
+          "start": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "update": {
+            "requestBodyBytes": 70,
+            "responseBodyBytes": 124,
+            "dependsOnName": true
+          },
+          "heapDeltaAtEndBytes": 183712
+        }
+      ]
+    }
+  ]
+}

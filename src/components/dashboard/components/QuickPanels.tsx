@@ -1,3 +1,6 @@
+import PrivateContactModal from "../../send/components/PrivateContactModal";
+import { isZnsAlias } from "../../../utils/zns";
+import type { PrivateContactIntent } from "../../send/privateContactIntent";
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { QRCodeCanvas } from "qrcode.react";
@@ -86,8 +89,7 @@ export const QuickReceive = () => {
 };
 
 type QuickSendProps = {
-  sendTransaction: (sendJson: SendManyJsonType[]) => Promise<string>;
-  followZnsAlias: (chain: ServerChainNameEnum, alias: string, address: string) => void;
+  sendTransaction: (sendJson: SendManyJsonType[], intent?: PrivateContactIntent) => Promise<string>;
 };
 
 /**
@@ -96,7 +98,7 @@ type QuickSendProps = {
  * confirmation are the Send screen's own (`useSendFlow`, `recipientVerdict`,
  * `SendConfirmModal`); Full Send opens that screen with what is typed.
  */
-export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) => {
+export const QuickSend = ({ sendTransaction }: QuickSendProps) => {
   const { t } = useI18n();
   const navigate = useNavigate();
   const {
@@ -154,7 +156,6 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
     rowStatuses: verdict ? { [row.id]: { valid: verdict.valid, addressKind: verdict.addressKind } } : {},
     replaceRows,
     sendTransaction,
-    followZnsAlias,
   });
 
   useEffect(() => {
@@ -204,6 +205,7 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
     if (row.to) {
       const target = new ZcashURITarget(row.to, row.amount > 0 ? row.amount : undefined, undefined);
       if (row.memo) target.memoString = row.memo;
+      if (row.znsAlias) target.znsAlias = row.znsAlias;
       setSendTo(target);
     }
     navigate(routes.SEND);
@@ -223,14 +225,16 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
 
   return (
     <Card>
+      {flow.contactIssue && (
+        <PrivateContactModal {...flow.contactIssue} close={flow.closeModal} verify={flow.verifyContact} />
+      )}
       <SendConfirmModal
         sendPageState={page}
         totalBalance={totalBalance}
         info={info}
-        sendTransaction={flow.sendAndFollowNames}
+        sendTransaction={flow.sendReviewedPayment}
         closeModal={flow.closeModal}
-        znsChecks={flow.znsChecks}
-        goneNames={flow.goneNames}
+        namedReview={flow.namedReview}
         modalIsOpen={flow.modalIsOpen}
         clearToAddrs={clear}
         sendFee={flow.sendFee}
@@ -246,7 +250,11 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
                 type="button"
                 aria-pressed={c.address === row.to}
                 className={`${styles.miniContact} ${c.address === row.to ? styles.miniContactActive : ""}`}
-                onClick={() => (c.address === row.to ? pick("", "") : pick(c.address, c.znsAlias ?? ""))}
+                onClick={() =>
+                  c.address === row.to
+                    ? pick("", "")
+                    : pick(c.address, c.znsAlias ?? (isZnsAlias(c.address) ? c.address : ""))
+                }
                 title={c.label}
               >
                 <Avatar tone={contactTone(c.label)} name={c.label} />
@@ -266,7 +274,7 @@ export const QuickSend = ({ sendTransaction, followZnsAlias }: QuickSendProps) =
               aria-label={t("dashboard.quick-address")}
               placeholder={t("dashboard.quick-address")}
               mono
-              value={addressText}
+              value={row.znsAlias ? row.to : addressText}
               tone={verdict?.addressIsValid === -1 && lookup.kind === "none" ? "invalid" : "neutral"}
               onChange={(e) => typeAddress(e.target.value)}
             />

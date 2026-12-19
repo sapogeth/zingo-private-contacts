@@ -1,0 +1,41 @@
+TAP version 13
+# Subtest: test resolver sees identical POSTs for five inputs over cold start, refresh and failure
+ok 1 - test resolver sees identical POSTs for five inputs over cold start, refresh and failure
+  ---
+  duration_ms: 409.406083
+  type: 'test'
+  ...
+# {"scheduledTrace":[{"destination":"127.0.0.1:52140","method":"POST","url":"/testnet","contentType":"application/json","body":"{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1,\\"method\\":\\"list_names\\",\\"params\\":{\\"limit\\":500,\\"offset\\":0}}"},{"destination":"127.0.0.1:52140","method":"POST","url":"/testnet","contentType":"application/json","body":"{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1,\\"method\\":\\"list_names\\",\\"params\\":{\\"limit\\":500,\\"offset\\":0}}"},{"destination":"127.0.0.1:52140","method":"POST","url":"/testnet","contentType":"application/json","body":"{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1,\\"method\\":\\"list_names\\",\\"params\\":{\\"limit\\":500,\\"offset\\":0}}"}],"positiveControl":[{"destination":"127.0.0.1:52140","method":"POST","url":"/testnet","contentType":"application/json","body":"{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1,\\"method\\":\\"resolve\\",\\"params\\":{\\"query\\":\\"alice\\"}}"},{"destination":"127.0.0.1:52140","method":"POST","url":"/testnet","contentType":"application/json","body":"{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1,\\"method\\":\\"resolve\\",\\"params\\":{\\"query\\":\\"bob\\"}}"}],"runs":5}
+# Subtest: partial, empty-with-total, wrong-network, format and timeout failures invalidate the snapshot
+ok 2 - partial, empty-with-total, wrong-network, format and timeout failures invalidate the snapshot
+  ---
+  duration_ms: 11.385666
+  type: 'test'
+  ...
+# Subtest: the HTTP transport aborts a pending response without retrying
+ok 3 - the HTTP transport aborts a pending response without retrying
+  ---
+  duration_ms: 33.167084
+  type: 'test'
+  ...
+# Subtest: closing or switching transport discards an older in-flight response
+ok 4 - closing or switching transport discards an older in-flight response
+  ---
+  duration_ms: 1.237292
+  type: 'test'
+  ...
+# Subtest: payment guard binds outputs, blocks changed or unavailable names and consumes review once
+ok 5 - payment guard binds outputs, blocks changed or unavailable names and consumes review once
+  ---
+  duration_ms: 2.999875
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 824.951958

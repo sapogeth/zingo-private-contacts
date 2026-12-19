@@ -1,0 +1,35 @@
+import { ServerChainNameEnum, ToAddrClass } from "../appstate";
+import { extractZnsName } from "../../utils/zns";
+import { recipientsToSendManyJSON } from "./components/getSendManyJSON";
+import SendManyJsonType from "./components/SendManyJSONType";
+
+export const PRIVATE_CONTACT_DRY_RUN = "private-contact-dry-run";
+
+type NamedOutput = SendManyJsonType & { name?: string };
+
+export type PrivateContactIntent = {
+  chain: ServerChainNameEnum;
+  token: string;
+  outputs: NamedOutput[];
+};
+
+export type PrivateContactStatus = {
+  kind: string;
+  previous?: string;
+  current?: string;
+  syncedAt?: number;
+  fixture?: boolean;
+  revision?: number;
+};
+
+export type PrivateContactReview =
+  | { ok: true; token: string; fee: number }
+  | { ok: false; status: PrivateContactStatus; name?: string };
+
+export function namedPaymentOutputs(rows: ToAddrClass[]): NamedOutput[] {
+  return rows.flatMap((row) => {
+    const name = row.znsAlias ? extractZnsName(row.znsAlias) : undefined;
+    if (name === null) throw new Error("Invalid Zcash Name");
+    return recipientsToSendManyJSON([row]).map((output) => ({ ...output, name }));
+  });
+}

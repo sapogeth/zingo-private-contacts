@@ -79,7 +79,6 @@ const Harness = ({ overrides }: { overrides: Record<string, unknown> }) => {
             navigateToHistory={jest.fn()}
             doRescan={jest.fn()}
             sendTransaction={mockSendTransaction}
-            followZnsAlias={jest.fn()}
           />
         </ContextApp.Provider>
       )}
@@ -211,7 +210,7 @@ describe("Dashboard extras", () => {
     expect(await screen.findByText("Network fee 0.0001 ZEC · Total 0.5001 ZEC")).toBeInTheDocument();
     await waitFor(() => expect(review).toBeEnabled());
     fireEvent.click(review);
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Confirm Transaction" })).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalledWith(routes.SEND);
   });
 

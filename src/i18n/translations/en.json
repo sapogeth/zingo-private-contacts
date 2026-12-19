@@ -1475,5 +1475,38 @@
   "seednotice": {
     "button": "Back up"
   },
-  "verify": "Verify"
+  "verify": "Verify",
+  "privateContacts": {
+    "unverified": "Not verified",
+    "changed": "This Zcash Name points to a new address",
+    "matches": "Address matches your saved verification",
+    "recipient-changed": "Use the current verified address",
+    "waiting": "Waiting for the first registry snapshot…",
+    "network": "The registry is unavailable. Wait for the next scheduled refresh.",
+    "unsupported-chain": "Private name lookup is available on testnet.",
+    "disabled": "Direct testnet lookup is disabled for this wallet or transport.",
+    "stale": "The registry snapshot is stale.",
+    "incomplete": "The registry returned an incomplete or invalid snapshot.",
+    "expired": "The name registration has expired.",
+    "not-found": "This name is absent from the registry snapshot.",
+    "invalid-name": "Enter a valid Zcash Name.",
+    "stale-review": "The payment review expired. Review the payment again.",
+    "proposal": "The wallet could not prepare this payment.",
+    "storage": "The wallet could not open protected address verification storage.",
+    "previous": "Last address you verified",
+    "current": "Current registry address",
+    "instructions": "Paste the full address you received through a separate trusted channel.",
+    "independent": "Independent address",
+    "verify": "Verify address separately",
+    "save": "Save verification",
+    "use-verified": "Use verified address",
+    "verify-error": "The address could not be verified. Check the full address and registry status.",
+    "fixture-source": "Synthetic testnet fixture · {time}",
+    "source": "Testnet ZNS snapshot · {time}",
+    "unsaved": "Not in your contacts",
+    "pay": "Pay {name}",
+    "send-error": "Payment could not be completed. Return to Send and review it again.",
+    "dry-run": "Demo payment checked",
+    "dry-run-note": "The test executor was called. No funds were sent."
+  }
 }

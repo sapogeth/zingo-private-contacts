@@ -72,6 +72,15 @@ const { appOriginFor, isTrustedSender: isTrustedSenderFrom, guardIpcHandle } = r
 
 const STORAGE_KEY = "wallets";
 const isDev = !app.isPackaged;
+const demoRoot = isDev ? process.env.ZINGO_PRIVATE_CONTACTS_DEMO_DIR : undefined;
+if (demoRoot) {
+  const isolated = path.resolve(demoRoot);
+  if (!fs.existsSync(path.join(isolated, ".private-contacts-demo"))) throw new Error("Missing isolated demo marker");
+  const profile = path.join(isolated, "Zingo PC");
+  fs.mkdirSync(profile, { recursive: true, mode: 0o700 });
+  app.setPath("appData", isolated);
+  app.setPath("userData", profile);
+}
 
 const APP_ORIGIN = appOriginFor(isDev);
 // Before any handler registers, so none slips past it.
@@ -660,6 +669,7 @@ const AUTH_PROBE_TIMEOUT_MS = 3000;
 const AUTH_VERIFY_TIMEOUT_MS = 60000;
 
 ipcMain.handle("auth:check", async () => {
+  if (demoRoot) return "not_supported";
   const withTimeout = withAuthTimeout;
 
   if (process.platform === "win32") {
@@ -807,6 +817,7 @@ const confirmReveal = () =>
     button: "Show",
   });
 ipcMain.handle("secrets:reveal", async (_e, withSeed) => {
+  if (demoRoot) return { revealed: false };
   if (revealInFlight) throw new Error("A reveal is already waiting for confirmation.");
   revealInFlight = true;
   try {
@@ -838,6 +849,7 @@ const KEYTAR_ACCOUNT = "requireDeviceAuth";
 let _requireAuthCache = null; // null = not loaded yet, true/false = loaded
 
 async function getRequireAuth() {
+  if (demoRoot) return true;
   if (_requireAuthCache !== null) return _requireAuthCache;
   try {
     const keytar = require("keytar");
@@ -852,6 +864,7 @@ async function getRequireAuth() {
 }
 
 async function setRequireAuth(value) {
+  if (demoRoot) throw new Error("Device authentication is fixed in the demo profile.");
   try {
     const keytar = require("keytar");
     await keytar.setPassword(KEYTAR_SERVICE, KEYTAR_ACCOUNT, value ? "true" : "false");
@@ -916,49 +929,181 @@ ipcMain.handle("servers:fetchList", async (_e, chain) => {
   return servers ? { ok: true, servers } : { ok: false };
 });
 
-// Zcash Names Service (ZNS) resolver.
-// Lives in the main process for three reasons that all apply on every platform:
-//   1. The renderer's CSP `connect-src 'self'` blocks fetch() to external hosts.
-//   2. CORS from a file:// origin breaks cross-origin requests.
-//   3. MAS / Flatpak sandboxes grant network access at the app level — main is
-//      the natural place to consume it.
-// The SDK auto-handles endpoint selection and the ZIP-321 protocol details.
-// Clients are cached per chain so we don't reconstruct on every keystroke.
-const ZNS_RESOLVE_TIMEOUT_MS = 5000;
-const znsClients = new Map();
-function getZnsClient(chain) {
-  if (znsClients.has(chain)) return znsClients.get(chain);
-  const network = chain === "main" ? "mainnet" : chain === "test" ? "testnet" : null;
-  if (!network) return null;
-  const { ZNS } = require("zcashname-sdk");
-  const client = new ZNS({ network });
-  znsClients.set(chain, client);
-  return client;
+// Name lookups only read a snapshot. Wallet lifecycle and the user's existing
+// session transport setting control when the independent scheduler can run.
+const { randomUUID } = require("crypto");
+const {
+  NAME, MAX_ADDRESS_LENGTH, TESTNET_ENDPOINT, readRegistry, createRegistry, createPaymentGuard,
+} = require("./privateContacts");
+const directZns = process.env.ZINGO_PRIVATE_CONTACTS_DIRECT_TESTNET === "1";
+const fixtureZns = !!demoRoot && process.env.ZINGO_PRIVATE_CONTACTS_FIXTURE === "1";
+const smokeZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_SMOKE === "1";
+let demoExecutorCalls = 0;
+let demoProposals = 0;
+let znsChain;
+let znsWallet;
+let znsGeneration = 0;
+let proposalBusy = false;
+let namedProposalStored = false;
+let znsDirectAllowed = false;
+async function withProposalSlot(operation) {
+  if (proposalBusy) throw new Error("The wallet is preparing another proposal.");
+  proposalBusy = true;
+  try {
+    return await operation();
+  } finally {
+    proposalBusy = false;
+  }
+}
+async function validZnsAddress(address) {
+  const parsed = JSON.parse(await requireNative("parse_address").parse_address(address));
+  return parsed.status === "success" && parsed.chain_name === "test";
+}
+const privateRegistry = createRegistry({
+  load: (signal) => readRegistry(
+    fixtureZns
+      ? "http://127.0.0.1:38861/testnet"
+      : TESTNET_ENDPOINT,
+    signal,
+  ),
+  validateAddress: validZnsAddress,
+  interval: smokeZns ? 8_000 : undefined,
+});
+function resetZnsTransport() {
+  znsGeneration++;
+  privatePayments.invalidate();
+  if (znsChain === "test" && znsWallet && (directZns || demoRoot) && znsDirectAllowed && mixnet.intent === "off") {
+    void privateRegistry.start();
+  } else {
+    privateRegistry.stop();
+  }
+}
+async function changeActiveWallet(chain, operation) {
+  if (demoRoot && chain !== undefined && chain !== "test") throw new Error("Demo wallet requires testnet.");
+  return withProposalSlot(async () => {
+    znsChain = undefined;
+    znsWallet = undefined;
+    znsDirectAllowed = false;
+    resetZnsTransport();
+    const result = await operation();
+    if (chain === "test") {
+      znsChain = chain;
+      znsWallet = deriveWalletFingerprint(await openWalletUfvk());
+      resetZnsTransport();
+    }
+    return result;
+  });
 }
 
-ipcMain.handle("zns:resolve", async (_e, name, chain) => {
-  if (typeof name !== "string" || !/^[a-z0-9]{1,62}$/.test(name)) {
-    return { ok: false, reason: "invalid-name" };
+function requireZnsWallet(chain) {
+  if (chain !== "test" || znsChain !== chain || !znsWallet) throw new Error("disabled");
+  return znsWallet;
+}
+function verificationKey(wallet) {
+  return `privateContacts.test.${wallet}`;
+}
+function checkEncryption() {
+  if (!safeStorage.isEncryptionAvailable() ||
+      (process.platform === "linux" && safeStorage.getSelectedStorageBackend() === "basic_text")) {
+    throw new Error("storage");
   }
-  const client = getZnsClient(chain);
-  if (!client) return { ok: false, reason: "unsupported-chain" };
-  // The SDK's fetch takes no abort signal: the deadline stops the wait, not the request.
-  let timer;
+}
+function readVerifications(wallet) {
+  const value = settings.getSync(verificationKey(wallet));
+  if (!value) return {};
+  checkEncryption();
   try {
-    const reg = await Promise.race([
-      client.resolveName(name),
-      new Promise((_resolve, reject) => {
-        timer = setTimeout(() => reject(new Error("ZNS resolve timed out")), ZNS_RESOLVE_TIMEOUT_MS);
-      }),
-    ]);
-    if (!reg || typeof reg.address !== "string") return { ok: false, reason: "not-found" };
-    return { ok: true, address: reg.address };
+    return JSON.parse(safeStorage.decryptString(Buffer.from(value, "base64")));
   } catch {
-    return { ok: false, reason: "network" };
-  } finally {
-    clearTimeout(timer);
+    throw new Error("storage");
   }
+}
+function lookupPrivateName(name) {
+  const result = privateRegistry.lookup(name);
+  return result.ok ? { ...result, fixture: fixtureZns } : result;
+}
+const privatePayments = createPaymentGuard({
+  registry: { lookup: lookupPrivateName },
+  bindings: {
+    get(wallet, name) {
+      const records = readVerifications(wallet);
+      return Object.hasOwn(records, name) ? records[name] : undefined;
+    },
+    set(wallet, name, address) {
+      checkEncryption();
+      const records = { ...readVerifications(wallet), [name]: address };
+      const encrypted = safeStorage.encryptString(JSON.stringify(records)).toString("base64");
+      settings.setSync(verificationKey(wallet), encrypted);
+    },
+  },
+  async propose(payload) {
+    if (demoRoot) {
+      demoProposals++;
+      return 10_000;
+    }
+    shieldProposed = false;
+    namedProposalStored = true;
+    const result = JSON.parse(await requireNative("send").send(payload, true));
+    if (!Number.isSafeInteger(result.fee) || result.fee <= 0) throw new Error("proposal");
+    return result.fee;
+  },
+  async clear() {
+    if (!demoRoot) await requireNative("clear_proposal").clear_proposal();
+    namedProposalStored = false;
+  },
+  confirm: (payload) => {
+    if (demoRoot) {
+      console.log(`[private-contacts demo] executor calls: ${++demoExecutorCalls} (dry run)`);
+      return JSON.stringify(smokeZns
+        ? { dryRun: true, count: demoExecutorCalls, proposals: demoProposals, outputs: JSON.parse(payload) }
+        : { dryRun: true });
+    }
+    return requireNative("confirm").confirm();
+  },
+  authorize: () => demoRoot || askSpend("Authorize transaction"),
+  id: randomUUID,
 });
+
+function namedOutputs(outputs) {
+  if (!Array.isArray(outputs) || outputs.length === 0 || outputs.length > 256) throw new Error("proposal");
+  const checked = outputs.map((output) => {
+    const { name, address, amount, memo } = output ?? {};
+    if (
+      (name !== undefined && (typeof name !== "string" || !NAME.test(name))) ||
+      typeof address !== "string" || address.length > MAX_ADDRESS_LENGTH ||
+      !Number.isSafeInteger(amount) || amount < 0 ||
+      (memo !== undefined && (typeof memo !== "string" || memo.length > 512))
+    ) throw new Error("proposal");
+    return { name, address, amount, memo };
+  });
+  if (!checked.some(({ name }) => name)) throw new Error("proposal");
+  return checked;
+}
+
+ipcMain.handle("zns:resolve", (_e, name, chain) =>
+  chain === "test" ? lookupPrivateName(name) : { ok: false, reason: "unsupported-chain" },
+);
+ipcMain.handle("zns:verify", (_e, chain, name, address, expected, revision) =>
+  withProposalSlot(() => {
+    const wallet = requireZnsWallet(chain);
+    const shown = privateRegistry.lookup(name);
+    if (!shown.ok || shown.revision !== revision || shown.address !== expected) return false;
+    return privatePayments.verify(wallet, name, address, validZnsAddress);
+  }),
+);
+ipcMain.handle("zns:review", (_e, chain, outputs) =>
+  withProposalSlot(() => privatePayments.review(requireZnsWallet(chain), namedOutputs(outputs))),
+);
+ipcMain.handle("zns:cancel", () => privatePayments.invalidate());
+ipcMain.handle("zns:execute", (_e, chain, token, outputs) =>
+  withProposalSlot(() => {
+    const generation = znsGeneration;
+    return privatePayments.execute(
+      requireZnsWallet(chain), token, namedOutputs(outputs), () => generation === znsGeneration,
+    );
+  }),
+);
+app.on("before-quit", () => privateRegistry.stop());
 
 ipcMain.handle("loadSettings", async () => {
   const all = settings.getSync("all");
@@ -1545,12 +1690,15 @@ for (const method of _NATIVE_NO_PARAM_METHODS) {
 
 // Sync no-param methods (also routed to main — become async over IPC)
 for (const method of [
-  "deinitialize",
   "get_developer_donation_address",
   "get_zennies_for_zingo_donation_address",
 ]) {
   ipcMain.handle(`native:${method}`, () => requireNative(method)[method]());
 }
+
+ipcMain.handle("native:deinitialize", () =>
+  changeActiveWallet(undefined, () => requireNative("deinitialize").deinitialize()),
+);
 
 // Methods with parameters
 ipcMain.handle("native:wallet_exists", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
@@ -1564,11 +1712,11 @@ ipcMain.handle("native:locate_wallet", (_e, uri, chain, perf, minConf, name, las
 });
 ipcMain.handle("native:init_new", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
   assertWalletName(wallet_name);
-  return requireNative("init_new").init_new(server_uri, chain_hint, perf, min_conf, wallet_name);
+  return changeActiveWallet(chain_hint, () => requireNative("init_new").init_new(server_uri, chain_hint, perf, min_conf, wallet_name));
 });
 ipcMain.handle("native:init_from_seed", (_e, seed, birthday, server_uri, chain_hint, perf, min_conf, wallet_name) => {
   assertWalletName(wallet_name);
-  return requireNative("init_from_seed").init_from_seed(
+  return changeActiveWallet(chain_hint, () => requireNative("init_from_seed").init_from_seed(
     seed,
     birthday,
     server_uri,
@@ -1576,11 +1724,11 @@ ipcMain.handle("native:init_from_seed", (_e, seed, birthday, server_uri, chain_h
     perf,
     min_conf,
     wallet_name,
-  );
+  ));
 });
 ipcMain.handle("native:init_from_ufvk", (_e, ufvk, birthday, server_uri, chain_hint, perf, min_conf, wallet_name) => {
   assertWalletName(wallet_name);
-  return requireNative("init_from_ufvk").init_from_ufvk(
+  return changeActiveWallet(chain_hint, () => requireNative("init_from_ufvk").init_from_ufvk(
     ufvk,
     birthday,
     server_uri,
@@ -1588,11 +1736,11 @@ ipcMain.handle("native:init_from_ufvk", (_e, ufvk, birthday, server_uri, chain_h
     perf,
     min_conf,
     wallet_name,
-  );
+  ));
 });
 ipcMain.handle("native:init_from_b64", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
   assertWalletName(wallet_name);
-  return requireNative("init_from_b64").init_from_b64(server_uri, chain_hint, perf, min_conf, wallet_name);
+  return changeActiveWallet(chain_hint, () => requireNative("init_from_b64").init_from_b64(server_uri, chain_hint, perf, min_conf, wallet_name));
 });
 ipcMain.handle("native:background_open", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
   assertWalletName(wallet_name);
@@ -1706,6 +1854,12 @@ async function refreshMixnet() {
 
 app.whenReady().then(() => {
   const native = getNative();
+  if (demoRoot && native) {
+    console.log("[private-contacts demo] executor calls: 0 (dry run)");
+    const walletDir = path.join(demoRoot, "wallets");
+    fs.mkdirSync(walletDir, { recursive: true, mode: 0o700 });
+    native.set_wallet_base_dir(walletDir);
+  }
   if (native && typeof native.set_nym_cache_dir === "function") {
     native.set_nym_cache_dir(path.join(app.getPath("userData"), "nym"));
   }
@@ -1716,9 +1870,18 @@ ipcMain.handle("mixnet:get-status", async () => (await refreshMixnet()).snapshot
 
 async function setMixnet(on) {
   mixnet.intent = on ? "on" : "off";
+  const walletGeneration = znsGeneration;
+  if (on) {
+    znsDirectAllowed = false;
+    resetZnsTransport();
+  }
   noteMixnet("info", "intent", on ? "turned on" : "turned off for this session");
   try {
     await requireNative("set_mixnet").set_mixnet(on);
+    if (!on && mixnet.intent === "off" && znsGeneration === walletGeneration) {
+      znsDirectAllowed = true;
+      resetZnsTransport();
+    }
   } catch (e) {
     noteMixnet("error", "wallet", `the wallet refused the change: ${e && e.message ? e.message : e}`);
   }
@@ -1857,17 +2020,22 @@ const answersWithoutError = (raw) => {
   }
 };
 
-ipcMain.handle("native:shield", async () => {
+ipcMain.handle("native:shield", () => withProposalSlot(async () => {
   shieldProposed = false;
   const answer = await requireNative("shield").shield();
   shieldProposed = answersWithoutError(answer);
+  if (shieldProposed) namedProposalStored = false;
   return answer;
-});
-ipcMain.handle("native:clear_proposal", () => {
+}));
+ipcMain.handle("native:clear_proposal", () => withProposalSlot(async () => {
   shieldProposed = false;
-  return requireNative("clear_proposal").clear_proposal();
-});
-ipcMain.handle("native:confirm", async () => {
+  const result = await requireNative("clear_proposal").clear_proposal();
+  namedProposalStored = false;
+  return result;
+}));
+ipcMain.handle("native:confirm", () => withProposalSlot(async () => {
+  if (demoRoot) throw new Error("Broadcast is disabled in the demo profile.");
+  if (namedProposalStored) throw new Error("A named proposal requires its own review.");
   const shield = shieldProposed;
   shieldProposed = false;
   const preauthorized = takeSpendAuthorization();
@@ -1880,30 +2048,34 @@ ipcMain.handle("native:confirm", async () => {
     if (e.message === SPEND_DECLINED) return JSON.stringify({ error: SPEND_DECLINED });
     throw e;
   }
-});
-ipcMain.handle("native:send", (_e, send_json) => {
+}));
+ipcMain.handle("native:send", (_e, send_json) => withProposalSlot(async () => {
   shieldProposed = false;
-  return requireNative("send").send(send_json);
-});
+  const result = await requireNative("send").send(send_json);
+  if (answersWithoutError(result)) namedProposalStored = false;
+  return result;
+}));
 // A deposit the provider must be able to attribute: the memo rides in an
 // OP_RETURN, and an empty one still asks for the transparent hop, which is
 // what gives the deposit a sender to read.
 ipcMain.handle("native:send_swap_deposit", (_e, vault_address, amount, memo_hex) => {
+  if (demoRoot) throw new Error("Broadcast is disabled in the demo profile.");
   shieldProposed = false;
-  return guardedSpend("Authorize swap deposit", () =>
+  return withProposalSlot(() => guardedSpend("Authorize swap deposit", () =>
     requireNative("send_swap_deposit").send_swap_deposit(vault_address, amount, memo_hex),
-  );
+  ));
 });
 ipcMain.handle("native:resume_swap_deposit", (_e, op_return_txid) => {
+  if (demoRoot) throw new Error("Broadcast is disabled in the demo profile.");
   shieldProposed = false;
-  return guardedSpend("Authorize swap deposit", () =>
+  return withProposalSlot(() => guardedSpend("Authorize swap deposit", () =>
     requireNative("resume_swap_deposit").resume_swap_deposit(op_return_txid),
-  );
+  ));
 });
 ipcMain.handle("native:pending_swap_deposit", () => requireNative("pending_swap_deposit").pending_swap_deposit());
 ipcMain.handle("native:delete_wallet", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
   assertWalletName(wallet_name);
-  return requireNative("delete_wallet").delete_wallet(server_uri, chain_hint, perf, min_conf, wallet_name);
+  return changeActiveWallet(undefined, () => requireNative("delete_wallet").delete_wallet(server_uri, chain_hint, perf, min_conf, wallet_name));
 });
 ipcMain.handle("native:start_ironwood_migration", (_e, consented_plan_hash, per_bucket) =>
   requireNative("start_ironwood_migration").start_ironwood_migration(consented_plan_hash, per_bucket),
@@ -2530,6 +2702,22 @@ function createWindow() {
   mainWindow.webContents.on("will-navigate", (event, url) => {
     if (!url.startsWith(APP_ORIGIN)) event.preventDefault();
   });
+
+  if (smokeZns) {
+    mainWindow.webContents.once("did-finish-load", () => {
+      const smoke = require("../scripts/private-contacts/electron-smoke");
+      void smoke(mainWindow.webContents, demoRoot, () => znsChain === "test" && !!znsWallet).then(
+        (result) => {
+          console.log(JSON.stringify(result));
+          app.exit(0);
+        },
+        (error) => {
+          console.error(JSON.stringify({ status: "FAIL", reason: error.message }));
+          app.exit(1);
+        },
+      );
+    });
+  }
 
   // Load from localhost if in development
   // Otherwise load index.html file
@@ -3174,6 +3362,8 @@ app.whenReady().then(async () => {
 // it no longer has any open windows. This listener is a no-op
 // on macOS due to the operating system's window management behavior.
 app.on("window-all-closed", () => {
+  privateRegistry.stop();
+  privatePayments.invalidate();
   if (process.platform !== "darwin") {
     app.quit();
   }
@@ -3186,6 +3376,7 @@ app.on("window-all-closed", () => {
 app.on("activate", () => {
   if (BrowserWindow.getAllWindows().length === 0) {
     createWindow();
+    resetZnsTransport();
   }
 });
 

@@ -1,0 +1,11 @@
+Focused upstream baseline on c784cc43b8802e73ebe2c9649fcc1a2a379fc0f6
+Test Suites: 7 passed, 7 total
+Tests:       270 passed, 270 total
+Snapshots:   0 total
+Time:        57.779 s
+
+Patched Zingo PC, complete Jest suite, Node 22.24.0 and release native module
+Test Suites: 175 passed, 175 total
+Tests:       2131 passed, 2131 total
+Snapshots:   0 total
+Time:        68.305 s

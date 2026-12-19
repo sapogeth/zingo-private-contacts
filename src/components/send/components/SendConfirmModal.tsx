@@ -1,4 +1,5 @@
-import React, { useCallback, useContext, useEffect, useState } from "react";
+import { PRIVATE_CONTACT_DRY_RUN } from "../privateContactIntent";
+import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./SendConfirmModal.module.css";
 import {
@@ -19,7 +20,6 @@ import getSendManyJSON from "./getSendManyJSON";
 import SendManyJsonType from "./SendManyJSONType";
 import { ipcRenderer, native } from "../../../electronBridge";
 import { showSnackbar } from "../../ui/Snackbar";
-import type { ZnsCheckType } from "../recheckZnsContacts";
 import { ContextApp } from "../../../context/ContextAppState";
 import { CheckIcon, CopyIcon, MailIcon, SquareArrowOutUpRightIcon, TriangleAlertIcon } from "lucide-react";
 import Icon from "../../ui/Icon";
@@ -78,6 +78,7 @@ const LISTED: readonly SendStep[] = STEPS.slice(0, 4);
 
 type Phase =
   | { kind: "review" }
+  | { kind: "dry-run" }
   | { kind: "sending"; since: number }
   | { kind: "created"; txids: string[] }
   | { kind: "failed"; stage: SendStage; since: number; error: string };
@@ -95,9 +96,7 @@ type SendConfirmModalProps = {
   modalIsOpen: boolean;
   sendFee: number;
   currencyName: string;
-  znsChecks?: { [id: number]: ZnsCheckType };
-  /** ZNS names a recipient was reached by that nobody holds any more: nothing can be sent. */
-  goneNames?: string[];
+  namedReview?: boolean;
 };
 
 const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
@@ -109,8 +108,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   closeModal,
   modalIsOpen,
   sendFee,
-  znsChecks = {},
-  goneNames = [],
+  namedReview = false,
 }) => {
   const navigate = useNavigate();
   const { t } = useI18n();
@@ -342,15 +340,21 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   // The main process asks for the device lock before the progress starts, and
   // a decline leaves the review open. The send runs once: a failure is shown,
   // never retried.
+  const confirming = useRef(false);
   const confirmSend = async () => {
+    if (confirming.current) return;
+    confirming.current = true;
     setAuthorizing(true);
     let authorized: boolean = false;
     try {
-      authorized = !!(await ipcRenderer.invoke("spend:authorize"));
+      authorized = namedReview || !!(await ipcRenderer.invoke("spend:authorize"));
+    } catch {
+      authorized = false;
     } finally {
       setAuthorizing(false);
     }
     if (!authorized) {
+      confirming.current = false;
       showSnackbar(t("send.not-authorized"));
       return;
     }
@@ -370,6 +374,10 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     setPhase({ kind: "sending", since });
     try {
       const result: string = await sendTransaction(sendJson);
+      if (namedReview && result === PRIVATE_CONTACT_DRY_RUN) {
+        setPhase({ kind: "dry-run" });
+        return;
+      }
       const txids: string[] = (result ?? "")
         .split(",")
         .map((id: string) => id.trim())
@@ -383,6 +391,8 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     } catch (err) {
       const error: string = err instanceof Error ? err.message : `${err}`;
       setPhase({ kind: "failed", stage: sendStage(error), since, error });
+    } finally {
+      confirming.current = false;
     }
   };
 
@@ -424,17 +434,9 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   let footer: React.ReactNode;
   let dismissible: boolean = true;
 
-  if (view === null && goneNames.length > 0) {
-    body = (
-      <div className={styles.state}>
-        <span className={`${styles.stateIcon} ${styles.stateDanger}`}>
-          <Icon icon={TriangleAlertIcon} size="lg" />
-        </span>
-        <div className={styles.stateTitle}>{t("sendscreen.gone-title")}</div>
-        <div className={styles.stateText}>{t("send.zns-gone", { name: goneNames.join(", ") })}</div>
-        <div className={styles.dangerNote}>{t("sendscreen.gone-note")}</div>
-      </div>
-    );
+  if (phase.kind === "dry-run") {
+    title = t("privateContacts.dry-run");
+    body = <div className={styles.infoNote}>{t("privateContacts.dry-run-note")}</div>;
     footer = (
       <Button variant="primary" onClick={closeModal}>
         {t("sendscreen.back-to-send")}
@@ -443,9 +445,6 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   } else if (view === null) {
     title = t("send.confirm-title");
     const single: boolean = recipients.length === 1;
-    const anyChanged: boolean = recipients.some((r: ToAddrClass) => znsChecks[r.id]?.kind === "changed");
-    // A name looked up again that still points where it did leaves no check.
-    const anyRechecked: boolean = recipients.some((r: ToAddrClass) => !!r.znsAlias && !znsChecks[r.id]);
     const worst: string = privacyLevels.length === recipients.length ? worstPrivacyLevel(privacyLevels) : "…";
     const heroFiat: string = fiatOf(recipientsTotal);
     body = (
@@ -471,7 +470,6 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
               privacyLevel={single ? undefined : (privacyLevels[index] ?? "…")}
               currency={currency}
               fiat={fiatOf(toaddr.amount)}
-              znsCheck={znsChecks[toaddr.id]}
             />
           ))}
         </div>
@@ -502,7 +500,11 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
           <DetailRow label={<span className={styles.totalLabel}>{t("send.total")}</span>} value={zec(sendingTotal)} />
         </DetailList>
 
-        {anyRechecked && <div className={styles.infoNote}>{t("sendscreen.zns-rechecked")}</div>}
+        {namedReview && (
+          <div className={styles.infoNote}>
+            <Icon icon={CheckIcon} size="sm" /> {t("privateContacts.matches")}
+          </div>
+        )}
       </>
     );
     footer = (
@@ -511,7 +513,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
           {t("cancel")}
         </Button>
         <Button variant={nymOn ? "nym" : "primary"} onClick={confirmSend} disabled={authorizing}>
-          {anyChanged ? t("send.confirm-nym-new") : t("sendscreen.confirm-send")}
+          {t("sendscreen.confirm-send")}
         </Button>
       </>
     );
@@ -664,18 +666,9 @@ type RecipientSummaryProps = {
   currency: string;
   fiat: string;
   /** What looking the recipient's ZNS name up again found, if it was one. */
-  znsCheck?: ZnsCheckType;
 };
 
-const RecipientSummary: React.FC<RecipientSummaryProps> = ({
-  toaddr,
-  index,
-  name,
-  privacyLevel,
-  currency,
-  fiat,
-  znsCheck,
-}) => {
+const RecipientSummary: React.FC<RecipientSummaryProps> = ({ toaddr, index, name, privacyLevel, currency, fiat }) => {
   const { t } = useI18n();
   // One press reveals the whole address and copies it, the gesture the
   // transfer detail and the address book already use.
@@ -721,27 +714,6 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
           {privacyLevel !== undefined && <PrivacyBadge level={privacyLevel} />}
         </div>
       </div>
-
-      {znsCheck?.kind === "changed" && (
-        <div className={styles.znsDiff}>
-          <div className={styles.znsDiffTitle}>
-            <Icon icon={TriangleAlertIcon} size="sm" />
-            <span>{t("send.zns-changed-title", { name: znsCheck.alias })}</span>
-          </div>
-          <div className={styles.znsDiffRow}>
-            <span>{t("sendscreen.zns-saved")}</span>
-            <span className={`${styles.mono} ${styles.znsOld}`}>{Utils.trimToSmall(znsCheck.previous, 9)}</span>
-          </div>
-          <div className={styles.znsDiffRow}>
-            <span>{t("sendscreen.zns-now")}</span>
-            <span className={`${styles.mono} ${styles.znsNew}`}>{Utils.trimToSmall(toaddr.to, 9)}</span>
-          </div>
-          <div className={styles.znsDiffNote}>{t("sendscreen.zns-changed-note", { name: name ?? znsCheck.alias })}</div>
-        </div>
-      )}
-      {znsCheck?.kind === "unchecked" && (
-        <div className={styles.recipientLine}>{t("send.zns-unchecked", { name: znsCheck.alias })}</div>
-      )}
     </div>
   );
 };

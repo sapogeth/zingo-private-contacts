@@ -1,3 +1,4 @@
+import { useI18n } from "../../../i18n/i18n";
 import React, { useEffect, useState } from "react";
 import cstyles from "../../common/Common.module.css";
 import Utils from "../../../utils/utils";
@@ -23,9 +24,9 @@ export const nameQueryOf = (text: string): string => {
 export type NameLookup =
   | { kind: "none" }
   | { kind: "loading"; name: string }
-  | { kind: "found"; name: string; address: string }
+  | { kind: "found"; name: string; address: string; syncedAt?: number; fixture?: boolean }
   | { kind: "missing"; name: string }
-  | { kind: "failed"; name: string };
+  | { kind: "failed"; name: string; reason: string };
 
 type NameResultProps = {
   lookup: Exclude<NameLookup, { kind: "none" }>;
@@ -36,25 +37,31 @@ type NameResultProps = {
 
 /** The name being looked up under the recipient field, which a found one lets the user pick. */
 const NameResult: React.FC<NameResultProps> = ({ lookup, contact, onPick }) => {
+  const { t } = useI18n();
   const line =
-    lookup.kind === "loading"
-      ? "Looking it up…"
-      : lookup.kind === "missing"
-        ? "No one has this name yet. Check the spelling."
-        : lookup.kind === "failed"
-          ? "Could not look the name up right now. Try again in a moment."
-          : `${contact ? `Your contact ${contact}` : "Not in your contacts"} · ${Utils.trimToSmall(lookup.address, 6)}`;
+    lookup.kind === "found"
+      ? `${contact ?? t("privateContacts.unsaved")} · ${Utils.trimToSmall(lookup.address, 6)}`
+      : t(
+          `privateContacts.${lookup.kind === "loading" ? "waiting" : lookup.kind === "missing" ? "not-found" : lookup.reason}`,
+        );
   const tone = lookup.kind === "missing" || lookup.kind === "failed" ? cstyles.red : cstyles.sublight;
   const body = (
     <>
       <div>{lookup.name}</div>
       <div className={`${tone} ${cstyles.small}`}>{line}</div>
+      {lookup.kind === "found" && lookup.syncedAt && (
+        <div className={cstyles.small}>
+          {t(lookup.fixture ? "privateContacts.fixture-source" : "privateContacts.source", {
+            time: new Date(lookup.syncedAt).toLocaleTimeString(),
+          })}
+        </div>
+      )}
     </>
   );
   return lookup.kind === "found" ? (
     <button
       type="button"
-      aria-label={`Pay ${lookup.name}`}
+      aria-label={t("privateContacts.pay", { name: lookup.name })}
       onClick={() => onPick(lookup.name, lookup.address)}
       style={{
         display: "block",
@@ -92,17 +99,27 @@ export function useNameLookup(nameQuery: string, chain: ServerChainNameEnum | ""
     }
     setLookup({ kind: "loading", name: nameQuery });
     let cancelled = false;
-    const id = setTimeout(async () => {
+    let id: ReturnType<typeof setTimeout>;
+    const read = async () => {
       const result = await resolveZnsAlias(nameQuery, chain);
       if (cancelled) return;
       setLookup(
-        result.ok
-          ? { kind: "found", name: nameQuery, address: result.address }
-          : result.reason === "network"
-            ? { kind: "failed", name: nameQuery }
-            : { kind: "missing", name: nameQuery },
+        result?.ok
+          ? {
+              kind: "found",
+              name: nameQuery,
+              address: result.address,
+              syncedAt: result.syncedAt,
+              fixture: result.fixture,
+            }
+          : result?.reason === "not-found"
+            ? { kind: "missing", name: nameQuery }
+            : { kind: "failed", name: nameQuery, reason: result?.reason ?? "network" },
       );
-    }, NAME_LOOKUP_MS);
+      // This rereads main's memory only. Refreshes are scheduled in main.
+      id = setTimeout(read, 2_000);
+    };
+    id = setTimeout(read, NAME_LOOKUP_MS);
     return () => {
       cancelled = true;
       clearTimeout(id);

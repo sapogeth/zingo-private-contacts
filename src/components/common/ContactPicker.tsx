@@ -1,3 +1,4 @@
+import { isZnsAlias } from "../../utils/zns";
 import React, { useState } from "react";
 import { AddressBookEntryClass } from "../appstate";
 import { filterContacts } from "../../utils/contactSearch";
@@ -19,7 +20,7 @@ type ContactPickerProps = {
   chainLabel: string;
   modalIsOpen: boolean;
   closeModal: () => void;
-  onSelect: (address: string) => void;
+  onSelect: (address: string, alias?: string) => void;
 };
 
 /**
@@ -65,7 +66,9 @@ const ContactPicker: React.FC<ContactPickerProps> = ({ contacts, chainLabel, mod
               title={contact.label}
               subtitle={<span className={styles.address}>{Utils.trimToSmall(contact.address, 10)}</span>}
               onClick={() => {
-                onSelect(contact.address);
+                const alias = contact.znsAlias ?? (isZnsAlias(contact.address) ? contact.address : undefined);
+                if (alias) onSelect(contact.address, alias);
+                else onSelect(contact.address);
                 closeModal();
               }}
             />

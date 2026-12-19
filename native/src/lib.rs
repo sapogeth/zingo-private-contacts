@@ -2977,6 +2977,7 @@ fn interpret_memo_string(memo_str: String) -> Result<MemoBytes, String> {
 
 fn send(mut cx: FunctionContext) -> JsResult<JsPromise> {
     let send_json = cx.argument::<JsString>(0)?.value(&mut cx);
+    let require_exact_request = cx.len() > 1 && cx.argument::<JsBoolean>(1)?.value(&mut cx);
 
     spawn_promise(&mut cx, move || -> Result<String, ZingolibError> {
         with_initialized_lightclient(|lightclient| {
@@ -3039,8 +3040,17 @@ fn send(mut cx: FunctionContext) -> JsResult<JsPromise> {
                 if let Some(refusal) = refuse_while_deposit_resumes(lightclient).await {
                     return refusal;
                 }
+                let reviewed_request = require_exact_request.then(|| request.clone());
                 match lightclient.propose_send(request, AccountId::ZERO).await {
                     Ok(proposal) => {
+                        if let Some(reviewed) = reviewed_request {
+                            let steps = proposal.steps();
+                            if steps.len() != 1 || steps.first().transaction_request() != &reviewed {
+                                lightclient.clear_proposal().await;
+                                return object! { "error" => "The proposed outputs differ from the reviewed payment." }
+                                    .pretty(2);
+                            }
+                        }
                         let fee = match zingolib::data::proposal::total_fee(&proposal) {
                             Ok(fee) => fee,
                             Err(e) => return object! { "error" => cause_chain(&e) }.pretty(2),
