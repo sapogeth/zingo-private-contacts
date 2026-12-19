@@ -154,6 +154,69 @@ fn privacy_fixture(key: &SigningKey) -> Record {
     record
 }
 
+fn fixture_address(index: u32) -> String {
+    let mut bytes = [0x71; 20];
+    bytes[..4].copy_from_slice(&index.to_be_bytes());
+    ZcashAddress::from_transparent_p2pkh(NetworkType::Test, bytes).to_string()
+}
+
+fn judge_fixtures(action: &str, directory: &str) -> Result<()> {
+    fs::create_dir(directory)?;
+    let key = SigningKey::from_seed(KeyMode::Regular, &mut [0x42; 40], [0x81; 20]);
+    let public = key.public_key();
+    let diversity = action == "diversity-fixture";
+    for (index, name) in ["alice", "contact2", "contact3"].iter().enumerate() {
+        let mut record = if !diversity && index == 2 {
+            privacy_fixture(&key)
+        } else {
+            fixture(&key)
+        };
+        record.name = (*name).into();
+        if diversity {
+            record.previous = fixture_address(index as u32);
+        } else if index == 1 {
+            record.previous = fixture_address(10_004);
+        }
+        record.destination = fixture_address(10_000 + index as u32);
+        sign(&key, &mut record)?;
+        let suffix = if index == 0 {
+            String::new()
+        } else {
+            format!("-{}", index + 1)
+        };
+        write_new(
+            &format!("{directory}/valid{suffix}.zcontact"),
+            &serde_json::to_vec(&record)?,
+        )?;
+        if index == 0 {
+            record.signature.replace_range(
+                ..2,
+                if &record.signature[..2] == "00" {
+                    "01"
+                } else {
+                    "00"
+                },
+            );
+            write_new(
+                &format!("{directory}/invalid.zcontact"),
+                &serde_json::to_vec(&record)?,
+            )?;
+        }
+    }
+    if diversity {
+        let addresses: Vec<_> = (0..10_000).map(fixture_address).collect();
+        write_new(
+            &format!("{directory}/addresses.json"),
+            &serde_json::to_vec(&addresses)?,
+        )?;
+    }
+    println!(
+        "{}",
+        serde_json::json!({"synthetic": true, "publicKey": hex::encode(public), "fingerprint": fingerprint(&public)})
+    );
+    Ok(())
+}
+
 fn benchmark() -> Result<()> {
     const SAMPLES: usize = 30;
     const WARMUP: usize = 5;
@@ -256,8 +319,9 @@ fn run(args: &[String]) -> Result<()> {
             write_new(&format!("{directory}/invalid.zcontact"), &serde_json::to_vec_pretty(&record)?)?;
             println!("{}", serde_json::json!({ "synthetic": true, "publicKey": hex::encode(public), "fingerprint": fingerprint(&public), "previousAddress": record.previous }));
         }
+        [action, directory] if action == "diversity-fixture" || action == "business-fixture" => judge_fixtures(action, directory)?,
         [action] if action == "benchmark" => benchmark()?,
-        _ => return Err("Use keygen <key-file>, public <key-file>, sign <key-file> <test|main> <name> <old> <new> <sequence> <expiry-unix-seconds> <output.zcontact>, verify <public-key-hex> <update.zcontact>, fixture <new-directory>, privacy-fixture <new-directory>, or benchmark".into()),
+        _ => return Err("Use keygen <key-file>, public <key-file>, sign <key-file> <test|main> <name> <old> <new> <sequence> <expiry-unix-seconds> <output.zcontact>, verify <public-key-hex> <update.zcontact>, fixture <new-directory>, privacy-fixture <new-directory>, diversity-fixture <new-directory>, business-fixture <new-directory>, or benchmark".into()),
     }
     Ok(())
 }

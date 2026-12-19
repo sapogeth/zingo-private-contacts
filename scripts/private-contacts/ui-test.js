@@ -2,6 +2,7 @@
 // Playwright is an optional test-only dependency, loaded from NODE_PATH.
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
+const { exportPublicQr } = require("./contact-key-qr");
 const { setTimeout: delay } = require("node:timers/promises");
 const { once } = require("node:events");
 const fs = require("node:fs");
@@ -45,7 +46,8 @@ async function run() {
   const privacyDemo = process.argv.includes("--privacy-downgrade");
   const signedDemo = process.argv.includes("--signed-updates") || privacyDemo;
   const startupProbe = process.argv.includes("--startup-probe");
-  const root = prepare({ sentinel: sentinelDemo || (signedDemo && !privacyDemo) || startupProbe });
+  const recovery = process.argv.includes("--recovery");
+  const root = prepare({ sentinel: sentinelDemo || (signedDemo && !privacyDemo) || startupProbe, recovery });
   const fixtureRoot = path.join(root, "public-signed-fixtures");
   const cli = path.join(
     project,
@@ -157,6 +159,69 @@ async function run() {
     const original = await rpc("mixnet:get-status");
     assert.notEqual(original.mode, "switched_off");
     assert.equal(original.localFixture, true);
+    if (recovery) {
+      const ready = await rpc("zns:resolve", "alice", "test");
+      const openWallet = (filename) =>
+        page.evaluate(
+          (file) => window.electronAPI.native.init_from_b64("https://testnet.zec.rocks:443", "test", "High", 3, file),
+          filename,
+        );
+      assert.equal((await rpc("zns:contact", "test", "alice")).kind, "unverified");
+      assert.equal(await rpc("zns:verify", "test", "alice", A, A, ready.revision), true);
+      const outputs = [{ name: "alice", address: A, amount: 25000 }];
+      const old = await rpc("zns:review", "test", outputs);
+      assert.ok(old.ok);
+      await openWallet("recovery-second-test.dat");
+      await waitForLookup((result) => result.address === A);
+      assert.equal((await rpc("zns:contact", "test", "alice")).kind, "unverified");
+      await assert.rejects(rpc("zns:execute", "test", old.token, outputs), /stale-review/);
+      await openWallet("private-contacts-test.dat");
+      await waitForLookup((result) => result.address === A);
+      assert.equal((await rpc("zns:contact", "test", "alice")).kind, "matches");
+
+      await app.evaluate(({ safeStorage }) => {
+        safeStorage.isEncryptionAvailable = () => false;
+      });
+      const blocked = await rpc("zns:sentinel", "test", false, true);
+      assert.equal(blocked.kind, "storage");
+      assert.equal(blocked.monitored, 0);
+      await page.getByRole("link", { name: "Address Book", exact: true }).click();
+      await visible(page.getByText(/Unlock or restore the system key service/));
+      await assert.rejects(rpc("zns:review", "test", outputs), /storage/);
+
+      await app.close();
+      app = await launch();
+      const restartedWindow = await appWindow(app, walletUrl);
+      const restarted = (...args) => invoke(restartedWindow, ...args);
+      await waitForLookup((result) => result.address === A, restarted);
+      assert.equal((await restarted("zns:contact", "test", "alice")).kind, "matches");
+      await app.close();
+      app = undefined;
+      const settingsPath = path.join(root, "Zingo PC", "settings.json");
+      const settings = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
+      assert.ok(settings.privateContacts?.test, "Expected an actual protected bucket in this isolated profile");
+      delete settings.privateContacts;
+      fs.writeFileSync(settingsPath, JSON.stringify(settings));
+      app = await launch();
+      const emptyWindow = await appWindow(app, walletUrl);
+      const empty = (...args) => invoke(emptyWindow, ...args);
+      await waitForLookup((result) => result.address === A, empty);
+      assert.equal((await empty("zns:contact", "test", "alice")).kind, "unverified");
+      await emptyWindow.getByRole("link", { name: "Address Book", exact: true }).click();
+      await visible(emptyWindow.getByText(/This profile has no saved verifications/));
+      console.log(
+        JSON.stringify({
+          status: "PASS",
+          synthetic: true,
+          profileInitiallyUnverified: true,
+          protectedStorageFailureBlocked: true,
+          walletScoped: true,
+          restartPreserved: true,
+          missingStorageRequiresIndependentVerification: true,
+        }),
+      );
+      return;
+    }
     if (startupProbe) {
       await visible(page.getByText("100 monitored contacts", { exact: true }));
       const dashboardReadyMs = performance.now() - startupStarted;
@@ -184,6 +249,7 @@ async function run() {
         const realPrompt = dialog.showMessageBox;
         dialog.showMessageBox = async (window, options) =>
           options.message === "Pin this independently verified contact key?" ||
+          options.message === "Replace the pinned contact key?" ||
           options.message === "Accept this signed contact update?" ||
           options.message === "Change this contact’s shielded-payment requirement?" ||
           options.message === "Payment privacy has changed"
@@ -204,7 +270,50 @@ async function run() {
       await page.getByRole("button", { name: "Contact details for alice.zec" }).press("Enter");
       const matches = page.getByRole("dialog", { name: "Address matches your saved verification" });
       await matches.getByRole("button", { name: "Pin Bonsai contact signing key" }).click();
-      await matches.getByLabel("Contact public key").fill(reference.publicKey);
+      if (!privacyDemo) {
+        const keyFile = path.join(fixtureRoot, "public-key.json");
+        const image = path.join(fixtureRoot, "public-key.png");
+        fs.writeFileSync(keyFile, JSON.stringify({ publicKey: reference.publicKey }));
+        const html = await exportPublicQr(keyFile);
+        await app.evaluate(
+          async ({ BrowserWindow }, { html, image }) => {
+            const exportWindow = new BrowserWindow({
+              show: false,
+              width: 550,
+              height: 580,
+              webPreferences: { sandbox: true },
+            });
+            try {
+              await exportWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+              const bitmap = await exportWindow.webContents.capturePage();
+              process.getBuiltinModule("node:fs").writeFileSync(image, bitmap.toPNG());
+            } finally {
+              exportWindow.destroy();
+            }
+          },
+          { html, image },
+        );
+        await matches.getByLabel("Import public key QR image").setInputFiles(image);
+        await matches.getByRole("textbox", { name: "Contact public key (80 hex characters)" }).waitFor();
+        for (
+          let attempt = 0;
+          attempt < 30 &&
+          (await matches.getByRole("textbox", { name: "Contact public key (80 hex characters)" }).inputValue()) !==
+            reference.publicKey;
+          attempt++
+        )
+          await delay(100);
+        assert.equal(
+          await matches.getByRole("textbox", { name: "Contact public key (80 hex characters)" }).inputValue(),
+          reference.publicKey,
+        );
+        assert.equal(await matches.getByLabel("Fingerprint from a separate trusted channel").inputValue(), "");
+        assert.equal(await matches.getByRole("button", { name: "Review and pin key" }).isEnabled(), false);
+      } else {
+        await matches
+          .getByRole("textbox", { name: "Contact public key (80 hex characters)" })
+          .fill(reference.publicKey);
+      }
       await matches.getByLabel("Fingerprint from a separate trusted channel").fill(reference.fingerprint);
       await matches.getByRole("button", { name: "Review and pin key" }).click();
       await visible(matches.getByText(reference.fingerprint, { exact: true }));
@@ -236,7 +345,7 @@ async function run() {
       }
       const importStarted = performance.now();
       await importButton.click();
-      await visible(changed.getByText("Signature verified against the pinned contact key"));
+      await visible(changed.getByText("Bonsai signature verified"));
       const importToVerifiedMs = performance.now() - importStarted;
       if (privacyDemo) await visible(changed.getByText(/Payment privacy has changed/));
       assert.equal((await rpc("zns:contact", "test", "alice")).previous, originalAddress);
@@ -255,7 +364,7 @@ async function run() {
         if (privacyDemo) await setHeight(600);
       }
       const acceptStarted = performance.now();
-      await changed.getByRole("button", { name: "Review and accept signed update" }).click();
+      await changed.getByRole("button", { name: "Review signed update" }).click();
       await hidden(changed);
       const accepted = await rpc("zns:contact", "test", "alice");
       const acceptToStateMs = performance.now() - acceptStarted;
@@ -284,11 +393,33 @@ async function run() {
       await visible(confirmation.getByText("Address matches your saved verification"));
       await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
       assert.equal(executorCalls, 1);
+      if (!privacyDemo && process.platform !== "win32") {
+        const replacementFile = path.join(root, "ephemeral-replacement.key");
+        let replacement;
+        try {
+          replacement = JSON.parse(execFileSync(cli, ["keygen", replacementFile], { encoding: "utf8" }));
+        } finally {
+          if (fs.existsSync(replacementFile)) fs.unlinkSync(replacementFile);
+        }
+        assert.equal(
+          await rpc("zns:enroll-key", "test", "alice", replacement.publicKey, reference.fingerprint, "en"),
+          false,
+        );
+        assert.equal(
+          await rpc("zns:enroll-key", "test", "alice", replacement.publicKey, replacement.fingerprint, "en"),
+          true,
+        );
+        const replaced = await rpc("zns:contact", "test", "alice");
+        assert.equal(replaced.fingerprint, replacement.fingerprint);
+        assert.equal(replaced.sequence, 1);
+      }
       console.log(
         JSON.stringify({
           status: "PASS",
           synthetic: true,
           realNativeBonsai: true,
+          ...(!privacyDemo && process.platform !== "win32" && { independentKeyReplacement: true }),
+          ...(!privacyDemo && { publicKeyQrImported: true, qrDidNotEnrollTrust: true }),
           ...(privacyDemo && { privacyDowngradeWarning: true, shieldedPolicyRejectedSignedUpdate: true }),
           invalidRejected: true,
           oldReviewRejected: true,

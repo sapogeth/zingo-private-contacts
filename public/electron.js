@@ -1152,11 +1152,11 @@ const signedUpdates = createSignedContactUpdates({
   invalidate: privatePayments.invalidate,
 });
 
-async function pickContactUpdate(event) {
+async function pickContactUpdate(event, locale) {
   const window = BrowserWindow.fromWebContents(event.sender);
   const { canceled, filePaths } = await dialog.showOpenDialog(window, {
     properties: ["openFile"],
-    filters: [{ name: "Zcash contact update", extensions: ["zcontact"] }],
+    filters: [{ name: contactText(locale).file, extensions: ["zcontact"] }],
   });
   if (canceled) return undefined;
   const filePath = filePaths[0];
@@ -1182,6 +1182,7 @@ async function pickContactUpdate(event) {
 
 const contactDialog = {
   en: {
+    file: "Zcash contact update",
     cancel: "Cancel", keep: "Keep previous verification", accept: "Accept update", continue: "Continue verification",
     update: "Accept this signed contact update?", pin: "Pin this independently verified contact key?",
     replace: "Replace the pinned contact key?", pinAction: "Pin key", replaceAction: "Replace key",
@@ -1192,6 +1193,7 @@ const contactDialog = {
     keyWarning: "Use a fingerprint obtained from an independent trusted channel. Changing the key changes who can sign future updates.",
   },
   ru: {
+    file: "Обновление контакта Zcash",
     cancel: "Отмена", keep: "Сохранить прежний адрес", accept: "Принять обновление", continue: "Продолжить сверку",
     update: "Принять подписанное обновление контакта?", pin: "Закрепить независимо сверенный ключ контакта?",
     replace: "Заменить закреплённый ключ контакта?", pinAction: "Закрепить ключ", replaceAction: "Заменить ключ",
@@ -1201,9 +1203,66 @@ const contactDialog = {
     old: "Ранее сверенный адрес", next: "Текущий адрес из реестра",
     keyWarning: "Используйте отпечаток из отдельного доверенного канала. Замена ключа меняет, кто может подписывать будущие обновления.",
   },
+  es: {
+    file: "Actualización de contacto Zcash",
+    cancel: "Cancelar",
+    keep: "Conservar verificación anterior",
+    accept: "Aceptar actualización",
+    continue: "Continuar verificación",
+    update: "¿Aceptar esta actualización firmada?",
+    pin: "¿Fijar esta clave comprobada por separado?",
+    replace: "¿Reemplazar la clave fijada?",
+    pinAction: "Fijar clave",
+    replaceAction: "Reemplazar clave",
+    policy: "¿Cambiar el requisito de pago blindado?",
+    policyAction: "Guardar requisito",
+    privacy: "La privacidad del pago cambió",
+    warning: "El destino puede recibir un pago transparente. El importe y el destino pueden ser públicos.",
+    old: "Dirección verificada anteriormente",
+    next: "Dirección actual del registro",
+    keyWarning: "Comprueba la huella por un canal de confianza separado. Cambiar la clave cambia quién puede firmar futuras actualizaciones.",
+  },
+  pt: {
+    file: "Atualização de contato Zcash",
+    cancel: "Cancelar",
+    keep: "Manter verificação anterior",
+    accept: "Aceitar atualização",
+    continue: "Continuar verificação",
+    update: "Aceitar esta atualização assinada?",
+    pin: "Fixar esta chave conferida separadamente?",
+    replace: "Substituir a chave fixada?",
+    pinAction: "Fixar chave",
+    replaceAction: "Substituir chave",
+    policy: "Alterar a exigência de pagamento protegido?",
+    policyAction: "Salvar exigência",
+    privacy: "A privacidade do pagamento mudou",
+    warning: "O destino pode receber um pagamento transparente. O valor e o destino podem ser públicos.",
+    old: "Endereço verificado anteriormente",
+    next: "Endereço atual no registro",
+    keyWarning: "Confira a impressão digital em um canal confiável separado. Trocar a chave muda quem poderá assinar atualizações futuras.",
+  },
+  tr: {
+    file: "Zcash kişi güncellemesi",
+    cancel: "İptal",
+    keep: "Önceki doğrulamayı koru",
+    accept: "Güncellemeyi kabul et",
+    continue: "Doğrulamaya devam et",
+    update: "Bu imzalı güncelleme kabul edilsin mi?",
+    pin: "Bağımsız doğrulanan anahtar sabitlensin mi?",
+    replace: "Sabitlenen anahtar değiştirilsin mi?",
+    pinAction: "Anahtarı sabitle",
+    replaceAction: "Anahtarı değiştir",
+    policy: "Korumalı ödeme şartı değiştirilsin mi?",
+    policyAction: "Şartı kaydet",
+    privacy: "Ödeme gizliliği değişti",
+    warning: "Hedef şeffaf ödeme alabilir. Tutar ve hedef herkese açık olabilir.",
+    old: "Önceden doğrulanan adres",
+    next: "Sicildeki güncel adres",
+    keyWarning: "Parmak izini ayrı ve güvenilir bir kanaldan doğrulayın. Anahtar değişikliği gelecekteki güncellemeleri kimin imzalayabileceğini değiştirir.",
+  },
 };
 
-function contactText(locale) { return contactDialog[locale === "ru" ? "ru" : "en"]; }
+function contactText(locale) { return Object.hasOwn(contactDialog, locale) ? contactDialog[locale] : contactDialog.en; }
 async function confirmContact(event, labels, message, detail, action, cancel = labels.cancel) {
   const window = BrowserWindow.fromWebContents(event.sender);
   const { response } = await dialog.showMessageBox(window, {
@@ -1321,10 +1380,10 @@ ipcMain.handle("zns:shielded-policy", (event, chain, name, enabled, locale) =>
     return true;
   }),
 );
-ipcMain.handle("zns:stage-update", async (event, chain, name) => {
+ipcMain.handle("zns:stage-update", async (event, chain, name, locale) => {
   const wallet = contactWallet(chain, name);
   try {
-    return await signedUpdates.stage(wallet, name, event.sender.id, () => pickContactUpdate(event));
+    return await signedUpdates.stage(wallet, name, event.sender.id, () => pickContactUpdate(event, locale));
   } catch (error) {
     return { ok: false, error: ["oversized", "malformed", "storage"].includes(error.message) ? error.message : "file-error" };
   }

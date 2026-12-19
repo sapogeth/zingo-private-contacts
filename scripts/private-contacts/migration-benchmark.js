@@ -1,4 +1,5 @@
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { performance } = require("node:perf_hooks");
 const { execFileSync } = require("node:child_process");
@@ -21,13 +22,15 @@ function stats(values) {
   };
 }
 
-async function run(directory, publicKey) {
+async function run(directory, publicKey, diverse = false, fixtureGenerationWallMs) {
   const native = require("../../src/native.node");
   const fingerprint = await keyId(publicKey);
   const names = ["alice", "contact2", "contact3"];
   const fixtures = names.map((_name, i) =>
     fs.readFileSync(path.join(directory, i ? `valid-${i + 1}.zcontact` : "valid.zcontact"), "utf8"),
   );
+  const generated = diverse ? JSON.parse(fs.readFileSync(path.join(directory, "addresses.json"), "utf8")) : undefined;
+  const changedAddresses = fixtures.map((fixture) => JSON.parse(fixture).destination);
   const verify = async (data, key) => JSON.parse(await native.verify_contact_update(data, key));
   const capability = async (address) => {
     const result = JSON.parse(await native.contact_capability(address, "test"));
@@ -53,21 +56,36 @@ async function run(directory, publicKey) {
   }
 
   const counts = {};
-  for (const size of [10, 100, 1_000, 10_000]) {
+  for (const size of diverse ? [100, 1_000, 10_000] : [10, 100, 1_000, 10_000]) {
     const labels = [...names, ...Array.from({ length: size - 3 }, (_, i) => `fixture${i}`)];
-    const initial = new Map(labels.map((name) => [name, { address: A, expiresAt: Number(expiry) * 1000 }]));
+    const initial = new Map(
+      labels.map((name, index) => [name, { address: generated?.[index] ?? A, expiresAt: Number(expiry) * 1000 }]),
+    );
     const changed = new Map(initial);
-    for (const name of names) changed.set(name, { ...initial.get(name), address: B });
+    for (const [index, name] of names.entries())
+      changed.set(name, { ...initial.get(name), address: diverse ? changedAddresses[index] : B });
     const restored = new Map(changed);
     restored.set("contact3", initial.get("contact3"));
-    const values = { initial: [], unchanged: [], changed: [], imports: [], accepted: [], restoration: [], codec: [] };
+    const values = {
+      ...(diverse && { decoding: [] }),
+      initial: [],
+      unchanged: [],
+      changed: [],
+      imports: [],
+      accepted: [],
+      restoration: [],
+      codec: [],
+    };
     let resolverReads = 0;
     let verifications = 0;
     let monitorVerifications = 0;
+    let registryDecoderCalls = 0;
+    let standaloneDecoderCalls = 0;
+    const rssAfterRestorationBytes = [];
     for (let sample = -warmup; sample < n; sample++) {
       const recorded = sample >= 0;
       let records = Object.fromEntries(
-        labels.map((name) => [name, { address: A, key: publicKey, fingerprint, sequence: 0 }]),
+        labels.map((name) => [name, { address: initial.get(name).address, key: publicKey, fingerprint, sequence: 0 }]),
       );
       let codecMs = 0;
       let entries = initial;
@@ -85,7 +103,10 @@ async function run(directory, publicKey) {
           if (recorded) resolverReads++;
           return { entries };
         },
-        validateAddress: capability,
+        validateAddress: (address) => {
+          if (recorded) registryDecoderCalls++;
+          return capability(address);
+        },
         schedule: (callback) => {
           tick = callback;
         },
@@ -108,6 +129,15 @@ async function run(directory, publicKey) {
         if (recorded) values[name].push(performance.now() - started);
         return result;
       };
+      if (diverse) {
+        await time("decoding", async () => {
+          for (let i = 0; i < size; i += 16) {
+            const batch = generated.slice(i, Math.min(i + 16, size));
+            if (recorded) standaloneDecoderCalls += batch.length;
+            if (!(await Promise.all(batch.map(capability))).every(Boolean)) throw new Error("Invalid testnet fixture");
+          }
+        });
+      }
       const before = verifications;
       await time("initial", registry.start);
       await time("unchanged", tick);
@@ -135,11 +165,19 @@ async function run(directory, publicKey) {
         throw new Error("Unexpected restored contact state");
       }
       monitorVerifications += verifications - beforeRestoration;
-      if (recorded) values.codec.push(codecMs);
+      if (recorded) {
+        values.codec.push(codecMs);
+        rssAfterRestorationBytes.push(process.memoryUsage.rss());
+      }
       registry.stop();
     }
     counts[size] = {
       ...Object.fromEntries(Object.entries(values).map(([name, samples]) => [name, stats(samples)])),
+      uniqueInitialAddresses: new Set(Array.from(initial.values(), ({ address }) => address)).size,
+      uniqueChangedAddresses: new Set(Array.from(changed.values(), ({ address }) => address)).size,
+      registryDecoderCalls,
+      standaloneDecoderCalls,
+      rssAfterRestorationBytes,
       resolverReads,
       additionalResolverRequests: resolverReads - n * 4,
       verificationCalls: verifications,
@@ -158,12 +196,16 @@ async function run(directory, publicKey) {
     n,
     nativeBuild: "release",
     dependency: "zpq-blake2-160 0.4.0",
+    rustc: execFileSync("rustc", ["--version"], { encoding: "utf8" }).trim(),
+    sourceBlob: execFileSync("git", ["hash-object", __filename], { encoding: "utf8" }).trim(),
   };
   console.log(
     JSON.stringify(
       {
         provenance: "Synthetic local registry, application state machine and production native verifier",
         metadata,
+        ...(fixtureGenerationWallMs === undefined ? {} : { fixtureGenerationWallMs }),
+        workloadAddressDiversity: diverse ? "Unique initial and changed destinations" : "Two destinations reused",
         workload: {
           repeatedArchive: stats(archive),
           newlyPresented: stats(incremental),
@@ -178,9 +220,25 @@ async function run(directory, publicKey) {
   );
 }
 
-if (require.main === module) {
-  run(process.argv[2], process.argv[3]).catch((error) => {
+async function main() {
+  if (!process.argv.includes("--generate-diverse")) {
+    return run(process.argv[2], process.argv[3], process.argv.includes("--diverse"));
+  }
+  const { cli } = require("./business-scenario");
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "zingo-diversity-"));
+  const folder = path.join(temporary, "public");
+  try {
+    const started = performance.now();
+    const { publicKey } = JSON.parse(execFileSync(cli, ["diversity-fixture", folder], { encoding: "utf8" }));
+    const fixtureGenerationWallMs = performance.now() - started;
+    await run(folder, publicKey, true, fixtureGenerationWallMs);
+  } finally {
+    fs.rmSync(temporary, { recursive: true, force: true });
+  }
+}
+
+if (require.main === module)
+  main().catch((error) => {
     console.error(error.message);
     process.exitCode = 1;
   });
-}

@@ -1,0 +1,315 @@
+{
+  "provenance": "Synthetic loopback; two real 30s timers in SDK 0.19.0",
+  "recordedAt": "2026-12-19T22:29:16.639Z",
+  "sdkPinned": "0.12.0",
+  "sdkLatest": "0.19.0",
+  "observed": [
+    {
+      "mode": "pinned",
+      "monitored": 0,
+      "stages": [
+        {
+          "stage": "A",
+          "searchRequests": 5,
+          "correctLookups": 5
+        },
+        {
+          "stage": "changed",
+          "searchRequests": 5,
+          "correctLookups": 5
+        },
+        {
+          "stage": "restored",
+          "searchRequests": 5,
+          "correctLookups": 5
+        }
+      ],
+      "requests": 15,
+      "names": 15,
+      "addresses": 0,
+      "snapshots": 0,
+      "requestBytes": 1047,
+      "responseBytes": 1860,
+      "trace": [
+        {
+          "method": "resolve",
+          "kind": "name",
+          "bodyBytes": 70,
+          "responseBytes": 146,
+          "elapsedMs": 88.30704199999997
+        },
+        {
+          "method": "resolve",
+          "kind": "name",
+          "bodyBytes": 68,
+          "responseBytes": 144,
+          "elapsedMs": 100.18762499999997
+        },
+        {
+          "method": "resolve",
+          "kind": "name",
+          "bodyBytes": 68,
+          "responseBytes": 144,
+          "elapsedMs": 228.314209
+        },
+        {
+          "method": "resolve",
+          "kind": "name",
+          "bodyBytes": 70,
+          "responseBytes": 146,
+          "elapsedMs": 241.453417
+        },
+        {
+          "method": "resolve",
+          "kind": "name",
+          "bodyBytes": 71,
+          "responseBytes": 38,
+          "elapsedMs": 251.629459
+        },
+        {
+          "method": "resolve",
+          "kind": "name",
+          "bodyBytes": 70,
+          "responseBytes": 146,
+          "elapsedMs": 273.718875
+        },
+        {
+          "method": "resolve",
+          "kind": "name",
+          "bodyBytes": 68,
+          "responseBytes": 144,
+          "elapsedMs": 282.82075
+        },
+        {
+          "method": "resolve",
+          "kind": "name",
+          "bodyBytes": 68,
+          "responseBytes": 144,
+          "elapsedMs": 288.30612499999995
+        },
+        {
+          "method": "resolve",
+          "kind": "name",
+          "bodyBytes": 70,
+          "responseBytes": 146,
+          "elapsedMs": 341.839959
+        },
+        {
+          "method": "resolve",
+          "kind": "name",
+          "bodyBytes": 72,
+          "responseBytes": 39,
+          "elapsedMs": 355.001084
+        },
+        {
+          "method": "resolve",
+          "kind": "name",
+          "bodyBytes": 71,
+          "responseBytes": 147,
+          "elapsedMs": 367.87762499999997
+        },
+        {
+          "method": "resolve",
+          "kind": "name",
+          "bodyBytes": 69,
+          "responseBytes": 145,
+          "elapsedMs": 369.97958400000005
+        },
+        {
+          "method": "resolve",
+          "kind": "name",
+          "bodyBytes": 69,
+          "responseBytes": 145,
+          "elapsedMs": 370.989459
+        },
+        {
+          "method": "resolve",
+          "kind": "name",
+          "bodyBytes": 71,
+          "responseBytes": 147,
+          "elapsedMs": 371.8275
+        },
+        {
+          "method": "resolve",
+          "kind": "name",
+          "bodyBytes": 72,
+          "responseBytes": 39,
+          "elapsedMs": 372.93329199999994
+        }
+      ],
+      "positiveControls": []
+    },
+    {
+      "mode": "latest",
+      "monitored": 0,
+      "stages": [
+        {
+          "stage": "A",
+          "searchRequests": 0,
+          "correctLookups": 5
+        },
+        {
+          "stage": "changed",
+          "searchRequests": 0,
+          "correctLookups": 5
+        },
+        {
+          "stage": "restored",
+          "searchRequests": 0,
+          "correctLookups": 5
+        }
+      ],
+      "requests": 3,
+      "names": 0,
+      "addresses": 0,
+      "snapshots": 3,
+      "requestBytes": 165,
+      "responseBytes": 35448,
+      "trace": [
+        {
+          "method": "resolve",
+          "kind": "snapshot",
+          "bodyBytes": 55,
+          "responseBytes": 11816,
+          "elapsedMs": 96.26650000000001
+        },
+        {
+          "method": "resolve",
+          "kind": "snapshot",
+          "bodyBytes": 55,
+          "responseBytes": 11816,
+          "elapsedMs": 30064.531292
+        },
+        {
+          "method": "resolve",
+          "kind": "snapshot",
+          "bodyBytes": 55,
+          "responseBytes": 11816,
+          "elapsedMs": 60065.954208
+        }
+      ],
+      "positiveControls": [
+        {
+          "method": "resolve",
+          "kind": "name",
+          "bodyBytes": 70,
+          "responseBytes": 146,
+          "elapsedMs": 60084.433208
+        },
+        {
+          "method": "reverse_lookup",
+          "kind": "address",
+          "bodyBytes": 109,
+          "responseBytes": 78,
+          "elapsedMs": 60094.493042
+        }
+      ]
+    },
+    {
+      "mode": "wallet",
+      "monitored": 0,
+      "stages": [
+        {
+          "stage": "A",
+          "searchRequests": 0,
+          "correctLookups": 5
+        },
+        {
+          "stage": "changed",
+          "searchRequests": 0,
+          "correctLookups": 5
+        },
+        {
+          "stage": "restored",
+          "searchRequests": 0,
+          "correctLookups": 5
+        }
+      ],
+      "requests": 3,
+      "names": 0,
+      "addresses": 0,
+      "snapshots": 3,
+      "requestBytes": 240,
+      "responseBytes": 35583,
+      "matches": 0,
+      "attention": 0,
+      "trace": [
+        {
+          "method": "list_names",
+          "kind": "snapshot",
+          "bodyBytes": 80,
+          "responseBytes": 11861,
+          "elapsedMs": 97.58220800000004
+        },
+        {
+          "method": "list_names",
+          "kind": "snapshot",
+          "bodyBytes": 80,
+          "responseBytes": 11861,
+          "elapsedMs": 240.18487500000003
+        },
+        {
+          "method": "list_names",
+          "kind": "snapshot",
+          "bodyBytes": 80,
+          "responseBytes": 11861,
+          "elapsedMs": 348.53995800000007
+        }
+      ],
+      "positiveControls": []
+    },
+    {
+      "mode": "wallet",
+      "monitored": 100,
+      "stages": [
+        {
+          "stage": "A",
+          "searchRequests": 0,
+          "correctLookups": 5
+        },
+        {
+          "stage": "changed",
+          "searchRequests": 0,
+          "correctLookups": 5
+        },
+        {
+          "stage": "restored",
+          "searchRequests": 0,
+          "correctLookups": 5
+        }
+      ],
+      "requests": 3,
+      "names": 0,
+      "addresses": 0,
+      "snapshots": 3,
+      "requestBytes": 240,
+      "responseBytes": 35583,
+      "matches": 98,
+      "attention": 2,
+      "trace": [
+        {
+          "method": "list_names",
+          "kind": "snapshot",
+          "bodyBytes": 80,
+          "responseBytes": 11861,
+          "elapsedMs": 98.74391700000001
+        },
+        {
+          "method": "list_names",
+          "kind": "snapshot",
+          "bodyBytes": 80,
+          "responseBytes": 11861,
+          "elapsedMs": 244.05287499999997
+        },
+        {
+          "method": "list_names",
+          "kind": "snapshot",
+          "bodyBytes": 80,
+          "responseBytes": 11861,
+          "elapsedMs": 347.28287500000005
+        }
+      ],
+      "positiveControls": []
+    }
+  ]
+}

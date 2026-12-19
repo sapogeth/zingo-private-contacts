@@ -30,3 +30,23 @@ This work did not use a controlled published registration, a live funded wallet 
 - The standalone HTML walkthrough and local Performance Lab were exercised. The release CLI generated, exported, signed and verified an isolated test key. The Unix seed file had mode 0600 and was removed after testing.
 
 The public baseline commit passed [GitHub Actions](https://github.com/sapogeth/zingo-private-contacts/actions/runs/50503769516). The updated implementation was verified locally.
+
+## Final judge-readiness pass
+
+The standalone live run returned 22 entries, 6,656 response-body bytes and one Nym request in 21.331 seconds. A separate live Electron test reached the testnet registry and confirmed that disabling Nym stopped name resolution. No public transaction was broadcast. The preceding hosted run for `000cd52c` remains [successful](https://github.com/sapogeth/zingo-private-contacts/actions/runs/50544906499).
+
+| Check | Result |
+| --- | --- |
+| `node_modules/.bin/jest --runInBand --silent` | 2,138 tests in 177 suites |
+| `yarn private-contacts:verify` | 20 Node tests and 271 focused Jest tests |
+| `yarn private-contacts:judge` | 3 native Rust checks, 20 Node checks and the 100-contractor scenario |
+| `cargo test --locked --offline --release --manifest-path native/Cargo.toml --lib` | 32 native tests passed |
+| Clean source archive | `yarn setup`, release Neon addon, release CLI and offline judge command passed with reused Cargo build caches |
+| Funded mock-regtest | Exact named-payment ZIP-321 proposal validated, with no broadcast |
+| Electron `--signed-updates` and `--privacy-downgrade` | Native validation, rejection of an invalid file, QR and independent replacement, policy warning, stale review and fresh Send and Quick Send reviews |
+| Electron `--recovery`, `--sentinel`, `--live-registry` | Protected storage, wallet isolation and restart; 100/97/3 interruption scenario; live registry and Nym-off behavior |
+| Chromium `demo-smoke.js` | 1120 px and 375 px, keyboard navigation, reset and aggregate display |
+| Recipient and sender helper | Separate folders, dedicated generated key, offline signing, verification and QR output |
+| TypeScript, main-process ESLint, formatting, production renderer | Passed |
+
+The first recovery harness attempt used the generic IPC bridge and was refused by its allowlist. The passing repeat used the app's normal native bridge without changing that allowlist. The first modern SDK fixture needed its published `last_action` field and an equivalent set of active registrations. The reported comparison is the passing corrected experiment.

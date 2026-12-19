@@ -2,11 +2,14 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const reportFile = path.resolve(__dirname, "../../docs/pq-performance-results.json");
-const readReport = () => fs.readFileSync(reportFile, "utf8");
+const diverseFile = path.resolve(__dirname, "../../docs/contact-diversity-results.json");
+const readReport = (diverse = false) => fs.readFileSync(diverse ? diverseFile : reportFile, "utf8");
 
-function renderPerformance(report) {
+function renderPerformance(report, diversityReport) {
   const { crypto, migration, electron } = report;
-  const rows = Object.entries(migration.contacts);
+  const measured = diversityReport ?? migration;
+  const suffix = diversityReport ? "?workload=diverse" : "";
+  const rows = Object.entries(measured.contacts);
   const series = [
     ["unchanged", "Unchanged snapshot"],
     ["changed", "Three changed contacts"],
@@ -38,13 +41,15 @@ ul{list-style:none;padding:0}li{border-top:1px solid #24415f;padding:8px 0}
 .barrow{display:grid;grid-template-columns:minmax(90px,1fr) 2fr 86px;align-items:center;gap:10px;margin:6px 0}.track{background:#20344a;border-radius:4px;height:10px}.bar{display:block;width:var(--width);height:10px;border-radius:4px;background:#68c4ff}
 .s1{background:#f2b55a}.s2{background:#68cf84}strong{text-align:right;white-space:nowrap}
 </style>
-<main><header><div><small>Recorded synthetic measurements · release-mode Rust</small><h1>Performance Lab</h1></div><nav><a href="/">Privacy Lab</a> · <a href="/performance.json">Sanitized JSON</a></nav></header>
+<main><header><div><small>Recorded synthetic measurements · release-mode Rust</small><h1>Performance Lab</h1></div><nav><a href="/">Privacy Lab</a> · <a href="/performance.json${suffix}">Sanitized JSON</a></nav></header>
 <section><h2>Bonsai verification</h2><dl>
 <dt>Single signature, median / p95</dt><dd>${measure(crypto.verify.medianMs)} / ${p95(crypto.verify)} ms</dd>
 <dt>Public key</dt><dd>${Number(crypto.keyBytes)} bytes</dd><dt>Signature</dt><dd>${Number(crypto.signatureBytes)} bytes</dd>
 <dt>Serialized update</dt><dd>${Number(crypto.recordBytes)} bytes</dd><dt>Samples</dt><dd>${Number(crypto.samples)}</dd>
 </dl></section>
 <section><h2>Contact monitoring and signed imports</h2>
+<nav aria-label="Workload"><a href="/performance">Two reused addresses</a> · <a href="/performance?workload=diverse">Unique addresses</a></nav>
+<p><strong>${diversityReport ? "Unique testnet destinations (100 to 10,000)" : "Two reused testnet destinations (10 to 10,000)"}</strong></p>
 <p>Wall-clock p95 by contact count, 30 samples per row. Monitoring performs zero signature checks. The imports series includes three local verifications through the native addon.</p>
 <ul>${chart}</ul></section>
 ${

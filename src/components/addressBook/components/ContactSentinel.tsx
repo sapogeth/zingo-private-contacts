@@ -110,6 +110,10 @@ function Overview({ compact }: { compact: boolean }) {
         )}
         <span>{t(summary?.fixture ? "privateContacts.fixture-transport" : "privateContacts.nym-transport")}</span>
       </div>
+      {!compact && kind === "storage" && <p role="alert">{t("privateContacts.recovery-storage")}</p>}
+      {!compact && !discreet && kind === "ready" && summary?.monitored === 0 && (
+        <p>{t("privateContacts.recovery-empty")}</p>
+      )}
       {!discreet && summary && (
         <div className={styles.metrics} aria-label={t("privateContacts.sentinel")}>
           <span>{t("privateContacts.monitored", { n: summary.monitored })}</span>

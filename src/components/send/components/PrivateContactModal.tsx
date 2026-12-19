@@ -32,6 +32,7 @@ export default function PrivateContactModal({
   const [address, setAddress] = useState("");
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [reviewReady, setReviewReady] = useState(false);
   const independentInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (separateCheck) independentInput.current?.focus();
@@ -63,7 +64,7 @@ export default function PrivateContactModal({
           </Button>
           {canVerify && (
             <Button
-              variant="primary"
+              variant={reviewReady ? "secondary" : "primary"}
               disabled={busy || (separateCheck && !address.trim())}
               onClick={useVerified || separateCheck ? submit : () => setSeparateCheck(true)}
             >
@@ -131,6 +132,7 @@ export default function PrivateContactModal({
             setBusy={setBusy}
             accepted={signedAccepted ?? close}
             refresh={refreshContact ?? close}
+            onReviewReady={setReviewReady}
           />
         )}
         {forget && (

@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ipcRenderer } from "../../../electronBridge";
+import { readQrFromImageFile } from "../../../utils/qrImage";
+import { contactPublicKeyFromQr } from "../../../utils/contactKeyQr";
 import { useI18n } from "../../../i18n/i18n";
 import Button from "../../ui/Button";
 import type { PrivateContactStatus } from "../privateContactIntent";
@@ -32,9 +34,19 @@ type Props = {
   setBusy: (busy: boolean) => void;
   accepted: (address: string) => void;
   refresh: () => void;
+  onReviewReady: (ready: boolean) => void;
 };
 
-export default function SignedContactActions({ name, status, management, busy, setBusy, accepted, refresh }: Props) {
+export default function SignedContactActions({
+  name,
+  status,
+  management,
+  busy,
+  setBusy,
+  accepted,
+  refresh,
+  onReviewReady,
+}: Props) {
   const { t, language } = useI18n();
   const [key, setKey] = useState("");
   const [fingerprint, setFingerprint] = useState("");
@@ -42,6 +54,9 @@ export default function SignedContactActions({ name, status, management, busy, s
   const [notice, setNotice] = useState<string>();
   const [review, setReview] = useState<Review>();
   const token = review?.token;
+  useEffect(() => {
+    onReviewReady(!!token);
+  }, [token, onReviewReady]);
   useEffect(() => {
     if (!token) return undefined;
     return () => {
@@ -64,7 +79,7 @@ export default function SignedContactActions({ name, status, management, busy, s
   const stage = () =>
     run(async () => {
       setReview(undefined);
-      const result = await ipcRenderer.invoke("zns:stage-update", "test", name);
+      const result = await ipcRenderer.invoke("zns:stage-update", "test", name, language);
       if (result.ok) setReview(result);
       else if (result.error !== "update-canceled") setNotice(result.error);
     });
@@ -76,9 +91,27 @@ export default function SignedContactActions({ name, status, management, busy, s
       if (result.ok) accepted(review.update.destination);
       else if (result.error !== "update-canceled") setNotice(result.error);
     });
+  const importKey = (image: File | undefined) => {
+    if (!image) return;
+    void run(async () => {
+      if (image.size > 4 * 1024 * 1024) {
+        setNotice("qr-key-invalid");
+        return;
+      }
+      const result = await readQrFromImageFile(image);
+      const decoded = result.ok ? contactPublicKeyFromQr(result.text) : undefined;
+      if (!decoded) {
+        setNotice("qr-key-invalid");
+        return;
+      }
+      setKey(decoded);
+      setFingerprint("");
+    });
+  };
+  const cleanFingerprint = fingerprint.replace(/\s/g, "");
   const pin = () =>
     run(async () => {
-      const saved = await ipcRenderer.invoke("zns:enroll-key", "test", name, key.trim(), fingerprint.trim(), language);
+      const saved = await ipcRenderer.invoke("zns:enroll-key", "test", name, key.trim(), cleanFingerprint, language);
       if (saved) {
         setKey("");
         setFingerprint("");
@@ -113,7 +146,12 @@ export default function SignedContactActions({ name, status, management, busy, s
       {updated && (
         <>
           <strong role="status">{t("privateContacts.signature-verified")}</strong>
-          {downgrade && <div role="alert">{t("privateContacts.privacy-warning")}</div>}
+          <span>{t("privateContacts.signature-signed-by")}</span>
+          {downgrade && (
+            <div className={styles.contactPrivacyWarning} role="alert">
+              {t("privateContacts.privacy-warning")}
+            </div>
+          )}
           {(updated.previous !== status.previous || updated.destination !== status.current) && (
             <>
               <div className={styles.addressCheck}>
@@ -128,13 +166,16 @@ export default function SignedContactActions({ name, status, management, busy, s
               </div>
             </>
           )}
-          <div>{t("privateContacts.update-sequence", { sequence: updated.sequence })}</div>
+          <details>
+            <summary>{t("privateContacts.signature-details")}</summary>
+            {t("privateContacts.update-sequence", { sequence: updated.sequence })}
+          </details>
           <div>
             {t("privateContacts.destination-capability", {
               capability: t(`privateContacts.capability-${updated.destinationCapability.kind}`),
             })}
           </div>
-          <Button variant="secondary" disabled={busy} onClick={() => void accept()}>
+          <Button variant="primary" disabled={busy} onClick={() => void accept()}>
             {t("privateContacts.accept-update")}
           </Button>
         </>
@@ -166,6 +207,19 @@ export default function SignedContactActions({ name, status, management, busy, s
           )}
           {openEnrollment && (
             <>
+              <p>{t("privateContacts.trust-explanation")}</p>
+              <label className={styles.addressCheck}>
+                {t("privateContacts.qr-key-import")}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  disabled={busy}
+                  onChange={(event) => {
+                    importKey(event.currentTarget.files?.[0]);
+                    event.currentTarget.value = "";
+                  }}
+                />
+              </label>
               <label className={styles.addressCheck}>
                 {t("privateContacts.public-key")}
                 <input
@@ -184,13 +238,13 @@ export default function SignedContactActions({ name, status, management, busy, s
                   value={fingerprint}
                   autoComplete="off"
                   spellCheck={false}
-                  maxLength={64}
+                  maxLength={80}
                   onChange={(event) => setFingerprint(event.target.value)}
                 />
               </label>
               <Button
                 variant="secondary"
-                disabled={busy || key.length !== 80 || fingerprint.length !== 64}
+                disabled={busy || key.length !== 80 || !/^[0-9a-f]{64}$/.test(cleanFingerprint)}
                 onClick={() => void pin()}
               >
                 {t("privateContacts.save-key")}

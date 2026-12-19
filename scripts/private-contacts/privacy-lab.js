@@ -1,3 +1,5 @@
+const fs = require("node:fs");
+const path = require("node:path");
 const http = require("node:http");
 const { once } = require("node:events");
 const { performance } = require("node:perf_hooks");
@@ -132,13 +134,29 @@ td,th{padding:9px 14px;border-bottom:1px solid #383e46;vertical-align:top}thead 
 td{font-variant-numeric:tabular-nums}pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem}
 @media(max-width:600px){body{padding:14px}td,th{padding:7px;overflow-wrap:anywhere}}
 </style>
-<main><header><div><small>${escape(provenance)}</small><h1>Privacy Lab</h1></div><nav><a href="/performance">Performance</a> · <a href="/">Run again</a></nav></header>
+<main><header><div><small>${escape(provenance)}</small><h1>Privacy Lab</h1></div><nav><a href="/performance">Performance</a> · <a href="/sdk-comparison">SDK comparison</a> · <a href="/">Run again</a></nav></header>
 <p>Two searches, Alice and Bob. The shared-snapshot run also checks 100 saved verifications across three fixture snapshots.</p>
 <table><thead><tr><th scope="col">Resolver observation</th><th scope="col">Individual ZNS resolution</th><th scope="col">Shared registry + Contact Sentinel</th></tr></thead><tbody>
 ${metrics.map(([label, key]) => `<tr><th scope="row">${label}</th><td>${baseline[key]}</td><td>${shared[key]}</td></tr>`).join("")}
 <tr><th scope="row">Request methods and parameters received by the resolver</th><td><pre>${escape(requests(baseline))}</pre></td><td><pre>${escape(requests(shared))}</pre></td></tr>
 </tbody></table><p>Body bytes exclude HTTP headers and transport overhead. The loopback experiment measures request contents. Live Nym and production network metadata are outside its scope.</p>
 </main></html>`;
+}
+
+function readSdkComparison() {
+  return fs.readFileSync(path.resolve(__dirname, "../../docs/zns-sdk-comparison-results.json"), "utf8");
+}
+
+function renderSdkComparison(report) {
+  const labels = ["Locked SDK 0.12.0", "Current SDK 0.19.0", "Zingo · zero monitored", "Zingo · 100 monitored"];
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZNS SDK comparison · Privacy Lab</title><style>
+:root{color-scheme:dark;background:#0c1728;color:#e7effb;font:16px/1.55 system-ui}main{max-width:960px;margin:2rem auto;padding:1rem}a{color:#a8d3ff}table{border-collapse:collapse}th,td{text-align:left;padding:.65rem;border-bottom:1px solid #435673}.scroll{overflow:auto}
+</style><main><a href="/">Privacy Lab</a> · <a href="/sdk-comparison.json">Recorded JSON</a>
+<h1>Recorded ZNS SDK comparison</h1><p>SDK 0.19.0 already resolves names from a shared cache. The experiment used equivalent synthetic lookups and two real refresh intervals for the current SDK.</p>
+<div class="scroll"><table><thead><tr><th>Path</th><th>Requests</th><th>Name</th><th>Address</th><th>Shared</th><th>Request bytes</th><th>Response bytes</th></tr></thead><tbody>
+${report.observed.map((row, index) => `<tr><th scope="row">${labels[index]}</th>${[row.requests, row.names, row.addresses, row.snapshots, row.requestBytes, row.responseBytes].map((n) => `<td>${Number(n)}</td>`).join("")}</tr>`).join("")}
+</tbody></table></div><p>Positive controls for explicit server-side name and reverse lookups are separate in the JSON. Loopback does not measure live Nym.</p></main></html>`;
 }
 
 if (require.main === module) {
@@ -152,17 +170,26 @@ if (require.main === module) {
   } else {
     http
       .createServer(async (request, response) => {
-        if (request.method !== "GET" || !["/", "/performance", "/performance.json"].includes(request.url))
+        const { pathname, searchParams } = new URL(request.url, "http://127.0.0.1");
+        if (
+          request.method !== "GET" ||
+          !["/", "/performance", "/performance.json", "/sdk-comparison", "/sdk-comparison.json"].includes(pathname)
+        )
           return response.writeHead(404).end();
         try {
-          if (request.url === "/performance.json") {
-            const report = readReport();
+          const diverse = searchParams.get("workload") === "diverse";
+          if (pathname.endsWith(".json")) {
+            const report = pathname === "/performance.json" ? readReport(diverse) : readSdkComparison();
             return response
               .writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" })
               .end(report);
           }
           const output =
-            request.url === "/performance" ? renderPerformance(JSON.parse(readReport())) : render(await compare());
+            pathname === "/performance"
+              ? renderPerformance(JSON.parse(readReport()), diverse ? JSON.parse(readReport(true)) : undefined)
+              : pathname === "/sdk-comparison"
+                ? renderSdkComparison(JSON.parse(readSdkComparison()))
+                : render(await compare());
           response.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
           response.end(output);
         } catch {

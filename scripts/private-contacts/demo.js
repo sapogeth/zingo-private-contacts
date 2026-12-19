@@ -6,7 +6,7 @@ const { A, B, C, rows, rpcReply, sentinelRows, MAX } = require("./fixtures");
 
 const SERVER = "https://testnet.zec.rocks:443";
 
-function prepare({ sentinel = false } = {}) {
+function prepare({ sentinel = false, recovery = false } = {}) {
   const native = require("../../src/native.node");
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "zingo-private-contacts-"));
   const walletDir = path.join(root, "wallets");
@@ -18,6 +18,10 @@ function prepare({ sentinel = false } = {}) {
   const fileName = "private-contacts-test.dat";
   native.init_new(SERVER, "test", "High", 3, fileName);
   native.deinitialize();
+  if (recovery) {
+    native.init_new(SERVER, "test", "High", 3, "recovery-second-test.dat");
+    native.deinitialize();
+  }
   fs.writeFileSync(
     path.join(storage, "wallets.json"),
     JSON.stringify([

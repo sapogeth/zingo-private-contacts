@@ -1,0 +1,11 @@
+{
+  "provenance": "Synthetic business scenario with local native Bonsai verification; no payments",
+  "aggregate": {
+    "totalMonitoredContacts": 100,
+    "unchangedVerifiedContacts": 97,
+    "pendingSignedUpdates": 1,
+    "unverifiedDestinationChanges": 1,
+    "privacyWarnings": 1,
+    "additionalResolverQueries": 0
+  }
+}
