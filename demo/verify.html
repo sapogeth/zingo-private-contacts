@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="Try recipient continuity, authenticated address changes and privacy preferences in the Zingo Private Contacts simulation."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <script src="verify.js" defer></script>
+    <link rel="icon" href="assets/sentinel.webp" />
+    <title>Signature lab · Zingo Private Contacts</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="wrap site-header">
+      <a href="../index.html">Back to project</a>
+      <a href="index.html#walkthrough">Wallet walkthrough</a>
+    </header>
+    <main class="wrap">
+      <section id="verify" aria-labelledby="verify-title">
+        <p class="eyebrow">Local Rust verifier · WebAssembly</p>
+        <h1 id="verify-title">Bonsai signature lab</h1>
+        <p><a href="trust.html">Try the same verification API for contact updates and device access</a></p>
+        <p>
+          Check a public update against a key you obtained separately. Files stay in this tab. Never enter a private key
+          or recovery phrase.
+        </p>
+        <div class="business-grid">
+          <div class="queue-detail">
+            <h3>Run a synthetic example</h3>
+            <p>Real signatures, fixed example clock. Each example replaces your inputs.</p>
+            <div class="actions">
+              <button id="valid-sample" data-sample="valid">Valid update</button>
+              <button id="changed-sample" data-sample="changed">Changed data</button>
+              <button id="other-sample" data-sample="other">Different key</button>
+              <button id="expired-sample" data-sample="expired">Expired update</button>
+            </div>
+            <h3>Check your own file</h3>
+            <label>Public .zcontact · 18,000 bytes maximum<input id="record" type="file" accept=".zcontact" /></label>
+            <label
+              >Independent public key · 80 lowercase hex characters<input
+                id="public-key"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="80"
+            /></label>
+            <div class="actions">
+              <button id="benchmark">Run verification benchmark on this device</button
+              ><button class="primary" id="check">Verify locally</button><button id="clear">Clear</button>
+            </div>
+          </div>
+          <div class="queue-detail">
+            <h3>Update assessment</h3>
+            <div role="status" aria-live="polite">
+              <p id="verdict" role="heading" aria-level="4">Choose an example or supply both inputs.</p>
+              <dl id="fields"></dl>
+            </div>
+            <p>
+              Confirm the full fingerprint with your contact over another trusted channel. A matching signature does not
+              enroll a key or approve a payment. Zingo still checks the registry, previous address, sequence, receiver
+              support and privacy preference.
+            </p>
+            <a href="examples/alice.zcontact" download>Sample file</a> ·
+            <a href="examples/keys.json">Sample public keys</a> ·
+            <a href="https://github.com/sapogeth/zingo-private-contacts/blob/main/docs/recipient-sender-walkthrough.md"
+              >Sign offline</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

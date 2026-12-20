@@ -1,1 +1,216 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zingo Private Contacts</title><script>location.replace("demo/index.html"+location.search+location.hash)</script><meta http-equiv="refresh" content="0;url=demo/index.html"><a href="demo/index.html">Open Zingo Private Contacts</a></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="An experimental private trust layer for Zcash. Explore local contact discovery, recipient verification and scoped Bonsai authorization."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Zingo Private Contacts · Private trust for Zcash</title>
+    <link rel="icon" href="demo/assets/sentinel.webp" />
+    <link rel="stylesheet" href="demo/landing.css" />
+    <script defer src="demo/landing.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="masthead wrap">
+      <a class="brand" href="./"><span class="mark" aria-hidden="true">Z</span><span>Zingo Private Contacts</span></a>
+      <nav aria-label="Primary">
+        <a href="#technology">Technology</a>
+        <a href="#applications">Applications</a>
+        <a href="#evidence">Evidence</a>
+      </nav>
+      <a class="header-cta" href="#demos">Try the demos ↗</a>
+    </header>
+    <main class="wrap" id="content">
+      <section class="hero" aria-labelledby="headline">
+        <div>
+          <p class="label"><span></span> Experimental infrastructure for Zcash</p>
+          <h1 id="headline">Private trust.<br /><em>Verifiable actions.</em></h1>
+          <p class="intro">
+            An experimental layer for private identity, verified recipients and scoped authorization with Bonsai
+            signatures in the Zcash ecosystem.
+          </p>
+          <div class="actions">
+            <a class="primary" href="#demos">Explore the demos <span aria-hidden="true">↗</span></a
+            ><a class="secondary" href="https://github.com/sapogeth/zingo-private-contacts"
+              >View source <span aria-hidden="true">↗</span></a
+            >
+          </div>
+        </div>
+        <figure class="architecture" aria-labelledby="diagram-title">
+          <figcaption id="diagram-title">
+            <span>Trust relationships</span><span class="diagram-label">SELECT A PARTICIPANT</span>
+          </figcaption>
+          <div class="diagram">
+            <span class="wire wire-top" aria-hidden="true"></span
+            ><span class="wire wire-bottom" aria-hidden="true"></span>
+            <span class="wire wire-left" aria-hidden="true"></span
+            ><span class="wire wire-right" aria-hidden="true"></span>
+            <button type="button" class="node people" data-participant="people" aria-pressed="true">People</button>
+            <button type="button" class="node wallets" data-participant="wallets" aria-pressed="false">Wallets</button>
+            <div class="hub"><span class="hub-mark" aria-hidden="true">Z</span><strong>Local trust</strong></div>
+            <button type="button" class="node apps" data-participant="apps" aria-pressed="false">Apps</button>
+            <button type="button" class="node devices" data-participant="devices" aria-pressed="false">Devices</button>
+          </div>
+          <p class="diagram-caption" role="status" id="relationship">
+            People independently confirm an address or public key before trusting a contact.
+          </p>
+        </figure>
+      </section>
+
+      <section id="technology" class="band" aria-labelledby="technology-title">
+        <p class="label">Technology</p>
+        <h2 id="technology-title">Trust is evaluated locally.</h2>
+        <ol class="stack">
+          <li>
+            <span>Discover</span><strong>ZNS + Nym</strong>
+            <p>Fetch a shared Zcash Names snapshot over Nym. Search for individual names on the device.</p>
+          </li>
+          <li>
+            <span>Remember</span><strong>Zingo</strong>
+            <p>
+              Keep verified recipients in protected wallet storage. Check the current destination and privacy policy
+              before payment.
+            </p>
+          </li>
+          <li>
+            <span>Authenticate</span><strong>Bonsai + STVOR</strong>
+            <p>
+              Verify with pinned keys. Scoped device grants use canonical encoding from STVOR Core and experimental
+              Bonsai verification.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="applications" class="band split" aria-labelledby="applications-title">
+        <div>
+          <p class="label">Applications</p>
+          <h2 id="applications-title">One model. Different decisions.</h2>
+          <a class="text-link" href="https://buildz.cash/category/identity-access-communication"
+            >Zcash Build Weekend · Category II ↗</a
+          >
+        </div>
+        <dl class="applications">
+          <div>
+            <dt>Private identity and discovery</dt>
+            <dd>Find Zcash contacts by name and establish a verified local relationship.</dd>
+          </div>
+          <div>
+            <dt>Recipient trust and payments</dt>
+            <dd>Detect a changed address and require a fresh review in Zingo Send or Quick Send.</dd>
+          </div>
+          <div>
+            <dt>Application and device authorization</dt>
+            <dd>
+              Grant access to a specific audience, resource and action. A localhost prototype consumes each eligible
+              grant once.
+            </dd>
+          </div>
+          <div>
+            <dt>Experimental post-quantum authentication</dt>
+            <dd>Verify Bonsai contact updates and separately scoped Bonsai device grants.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section id="demos" class="band" aria-labelledby="demos-title">
+        <p class="label">Interactive demos</p>
+        <h2 id="demos-title">Try a trust decision.</h2>
+        <div class="demo-grid">
+          <a class="demo-card feature" href="demo/index.html#walkthrough"
+            ><span class="label">Wallet simulation</span>
+            <h3>Review a recipient change</h3>
+            <p>See a stale approval blocked, accept a signed update and make a fresh review.</p>
+            <span class="card-action">Open wallet walkthrough ↗</span></a
+          >
+          <a class="demo-card" href="demo/verify.html"
+            ><span class="label">Local WASM verification</span>
+            <h3>Verify a Bonsai signature</h3>
+            <p>Compare valid, modified and expired contact updates.</p>
+            <span class="card-action">Open signature lab ↗</span></a
+          >
+          <a class="demo-card" href="demo/trust.html"
+            ><span class="label">Synthetic access policy</span>
+            <h3>Authorize a device grant</h3>
+            <p>Change the scope or repeat a grant. Replay state is local to this tab.</p>
+            <span class="card-action">Open access lab ↗</span></a
+          >
+        </div>
+      </section>
+
+      <section id="evidence" class="band split evidence" aria-labelledby="evidence-title">
+        <div>
+          <p class="label"><span></span> Live Testnet evidence</p>
+          <h2 id="evidence-title">A confirmed payment from Zingo PC.</h2>
+          <p>
+            One 0.0025 TAZ transfer to an independently verified Zcash Name. Send and Quick Send agreed on the Ironwood
+            proposal. The recipient wallet confirmed receipt.
+          </p>
+          <a
+            class="text-link"
+            href="https://api.testnet.cipherscan.app/api/tx/2c8d57f18edc326e2e20986b5afcf05b522362c6bbc9be6aca8e31869983029c"
+            >Block 4,766,344 · Explorer record ↗</a
+          >
+          <a class="text-link" href="demo/data/desktop-testnet-a4dff8e1.json">Payment evidence · a4dff8e1 ↗</a>
+        </div>
+        <figure>
+          <img
+            loading="lazy"
+            src="demo/assets/live-review.png"
+            width="960"
+            height="1080"
+            alt="Actual Zingo PC Testnet review showing 0.0025 TAZ to the verified name, Ironwood and Nym"
+          />
+          <figcaption>Actual desktop review before the recorded broadcast.</figcaption>
+        </figure>
+      </section>
+
+      <section id="research" class="band split" aria-labelledby="research-title">
+        <div>
+          <p class="label">Research &amp; documentation</p>
+          <h2 id="research-title">Inspect the boundaries.</h2>
+        </div>
+        <div>
+          <p>
+            Zcash deployed Bonsai for opt-in transparent outputs in NU8. Here it authenticates off-chain statements.
+            Wallet spending, shielded transaction security and consensus are outside the experiment’s scope.
+          </p>
+          <ul class="research-links">
+            <li>
+              <a href="https://zfnd.org/nu8-is-live-post-quantum-signatures-arrive-on-zcash-mainnet"
+                >Zcash Foundation · NU8 ↗</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/sapogeth/zingo-private-contacts/blob/main/docs/trust-model.md"
+                >Wallet trust model ↗</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/sapogeth/zingo-private-contacts/blob/main/docs/judge-guide.md"
+                >Reproduce the desktop and SDK checks ↗</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/sapogeth/zingo-private-contacts/blob/main/docs/evidence-index.md"
+                >Evidence and source revisions ↗</a
+              >
+            </li>
+            <li><a href="demo/index.html#evidence">Recorded network and fixture results ↗</a></li>
+          </ul>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap footer">
+      <strong>Zingo Private Contacts</strong><span>Zcash Build Weekend · Identity, Access &amp; Communication</span
+      ><a href="https://github.com/sapogeth/zingo-private-contacts">GitHub ↗</a>
+    </footer>
+  </body>
+</html>

@@ -11,21 +11,23 @@ async function run() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zingo-demo-browser-"));
   const entry = path.join(dir, "main.cjs");
   const root = path.resolve(__dirname, "../../demo");
+  const site = path.dirname(root);
   const prefix = "/zingo-private-contacts/";
   const mime = {
     ".html": "text/html",
     ".js": "text/javascript",
     ".css": "text/css",
     ".webp": "image/webp",
+    ".png": "image/png",
     ".json": "application/json",
   };
   const server = http
     .createServer((request, response) => {
       const pathname = new URL(request.url, "http://localhost").pathname;
-      const filename = path.resolve(root, pathname.slice(prefix.length) || "index.html");
+      const filename = path.resolve(site, pathname.slice(prefix.length) || "index.html");
       if (
         !pathname.startsWith(prefix) ||
-        !filename.startsWith(root + path.sep) ||
+        (filename !== path.join(site, "index.html") && !filename.startsWith(root + path.sep)) ||
         !fs.existsSync(filename) ||
         !fs.statSync(filename).isFile()
       ) {
@@ -69,6 +71,43 @@ async function run() {
       if (response.status() >= 400) errors.push(response.url());
     });
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.getByRole("heading", { name: "Private trust. Verifiable actions." }).waitFor();
+    for (const width of [320, 375, 768, 1366, 1920]) {
+      await page.setViewportSize({ width, height: 860 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (process.env.DEMO_SCREENSHOT)
+        await page.screenshot({ path: `${process.env.DEMO_SCREENSHOT}-landing-${width}.png`, fullPage: true });
+    }
+    for (const [name, sample] of [
+      ["Wallets", "fresh review"],
+      ["Apps", "audience"],
+      ["Devices", "replay"],
+      ["People", "independently"],
+    ]) {
+      await page.getByRole("button", { name: new RegExp(name) }).press("Enter");
+      await page.locator("#relationship").filter({ hasText: sample }).waitFor();
+    }
+    await page.evaluate(fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8"));
+    const landingViolations = await page.evaluate(async () =>
+      (await window.axe.run()).violations.map((entry) => entry.id),
+    );
+    assert.deepEqual(landingViolations, [], "Landing accessibility");
+    if (process.env.DEMO_SCREENSHOT) {
+      for (const width of [375, 1366]) {
+        await page.setViewportSize({ width, height: 860 });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({ path: `${process.env.DEMO_SCREENSHOT}-landing-hero-${width}.png` });
+      }
+    }
+    await page.getByRole("link", { name: /Open signature lab/ }).click();
+    await page.waitForLoadState("load");
+    await page.locator("#valid-sample").press("Enter");
+    await page
+      .locator("#verdict")
+      .filter({ hasText: /Signature verified/ })
+      .waitFor();
+    await page.getByRole("link", { name: "Back to project" }).click();
+    await page.getByRole("link", { name: /Open wallet walkthrough/ }).click();
     const heading = page.getByRole("heading", { name: "Your contact’s address changed. Should you still trust it?" });
     await heading.waitFor();
     if (hosted) assert.equal(new URL(page.url()).pathname, prefix + "demo/index.html");

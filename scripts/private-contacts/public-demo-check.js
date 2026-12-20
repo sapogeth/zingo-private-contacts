@@ -62,4 +62,23 @@ for (const [, url] of trustPage.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
   const asset = path.resolve(root, url);
   assert.ok(asset.startsWith(root + path.sep) && fs.statSync(asset).isFile(), `missing trust demo resource ${url}`);
 }
-console.log(JSON.stringify({ status: "PASS", relativeAssets: assets, initialAssetBytes: bytes }));
+const siteRoot = path.dirname(root);
+const publicFiles = ["index.html", "demo/index.html", "demo/trust.html", "demo/verify.html"];
+for (const page of ["index.html", "demo/verify.html"]) {
+  const fullPath = path.join(siteRoot, page);
+  const contents = fs.readFileSync(fullPath, "utf8");
+  for (const [, url] of contents.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
+    if (url.startsWith("https://") || url.startsWith("#")) continue;
+    const [resource, anchor] = url.split("#");
+    const target = path.resolve(path.dirname(fullPath), resource);
+    assert.ok(
+      (target === siteRoot || target.startsWith(siteRoot + path.sep)) && fs.existsSync(target),
+      `missing ${page} link ${url}`,
+    );
+    assert.ok(
+      target === siteRoot || target === path.join(siteRoot, "index.html") || target.startsWith(root + path.sep),
+    );
+    if (anchor) assert.ok(fs.readFileSync(target, "utf8").includes(`id="${anchor}"`), `missing anchor ${url}`);
+  }
+}
+console.log(JSON.stringify({ status: "PASS", publicFiles, relativeAssets: assets, initialAssetBytes: bytes }));

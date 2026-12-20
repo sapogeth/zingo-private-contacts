@@ -1,8 +1,10 @@
 # Zingo Private Contacts
 
-## Same name. Different address. Should you still pay?
+## Private trust. Verifiable actions.
 
-Zingo remembers the address you independently verified. It pauses a named payment when the destination changes and checks signed updates and privacy preferences before you pay.
+Zingo Private Contacts explores private discovery, persistent recipient trust and scoped authorization in the Zcash ecosystem. The wallet keeps independent contact verification and enforces a fresh native review when a destination changes. The standalone access prototype verifies a scoped Bonsai grant and consumes its sequence before releasing a synthetic resource.
+
+[Explore the project](https://sapogeth.github.io/zingo-private-contacts/) · [Standalone signature lab](https://sapogeth.github.io/zingo-private-contacts/demo/verify.html) · [Scoped authorization lab](https://sapogeth.github.io/zingo-private-contacts/demo/trust.html)
 
 ### Start here
 
