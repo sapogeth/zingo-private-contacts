@@ -1,6 +1,19 @@
 # Performance
 
-Current application measurements use a release native addon, Bonsai 0.4.0, Zingo 3.1.1, Rust 1.95.0, Node 22.24.0 and Apple M1 / 8 GiB on macOS 14.1.1. The synthetic single-contact scenario uses a 15,988-byte signed file, a real native verifier and in-memory protected-state inputs. Each row uses 120 samples and 10 warmups. Values are milliseconds.
+## Clean revision rerun
+
+On clean `67a50c92`, 120 samples after 10 warmups gave the following results in milliseconds on Apple M1. The benchmark used the same public synthetic address and signed-file fixtures. [Raw clean run](evidence/benchmark-67a50c9.json) · [Source SHA and file checksums](evidence-index.md)
+
+| Stage | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Signed JSON parse | 0.006813 | 0.010500 | 0.013541 |
+| Fingerprint processing | 0.013313 | 0.021042 | 0.077208 |
+| Native Bonsai verification | 0.080000 | 0.084042 | 0.087208 |
+| Complete in-memory staging | 0.159292 | 0.188208 | 0.200334 |
+
+## Earlier timings and methodology
+
+Earlier application measurements use a release native addon, Bonsai 0.4.0, Zingo 3.1.1, Rust 1.95.0, Node 22.24.0 and Apple M1 / 8 GiB on macOS 14.1.1. The synthetic single-contact scenario uses a 15,988-byte signed file, a real native verifier and in-memory protected-state inputs. Each row uses 120 samples and 10 warmups. Values are milliseconds.
 
 | Stage | Median | p95 | p99 |
 | --- | ---: | ---: | ---: |
@@ -15,7 +28,7 @@ Current application measurements use a release native addon, Bonsai 0.4.0, Zingo
 
 Local lookup values are per operation within batches of 100 production in-memory lookups. They exclude network traffic, IPC and rendering. Fingerprint timing measures the existing WebCrypto digest and file parsing is measured separately with JSON.parse. Staging includes native parsing, signature verification and application checks. Human approval, file picking and disk I/O are outside this table. [Raw application samples](contact-application-results.json)
 
-The independent distinct-address monitor benchmark uses 30 samples and five warmups per workload. The unchanged 100 / 1,000 / 10,000-address medians were 0.090 / 0.375 / 8.261 ms, with p95s of 0.279 / 0.599 / 27.937 ms. The 10,000-address p95 was 36.386 ms in a separate run under build load. Those are recorded workloads before the current Mainnet pass. The current signed-update Electron test measured 118.805 ms to visible signature verification and 112.084 ms from approval to refreshed state, one observation each. [Desktop samples](desktop-contact-results.json) [Distinct addresses and load conditions](contact-diversity-benchmark.md) · [Historical Electron and storage methodology](pq-performance.md#d--electron-timing)
+The independent distinct-address monitor benchmark uses 30 samples and five warmups per workload. The unchanged 100 / 1,000 / 10,000-address medians were 0.090 / 0.375 / 8.261 ms, with p95s of 0.279 / 0.599 / 27.937 ms. The 10,000-address p95 was 36.386 ms in a separate run under build load. Those are recorded workloads before the current Mainnet pass. An earlier signed-update Electron test measured 118.805 ms to visible signature verification and 112.084 ms from approval to refreshed state, one observation each. [Desktop samples](desktop-contact-results.json) [Distinct addresses and load conditions](contact-diversity-benchmark.md) · [Historical Electron and storage methodology](pq-performance.md#d--electron-timing)
 
 Live retrieval took 12.124 s then 3.549 s for Mainnet (439 records); 15.825 s then 3.369 s for Testnet (27 records). Each chain was measured once with a new Nym client and once with the same client. These are wall times including all observed setup and request work. Nym bootstrap time alone was not instrumented. [Live samples and scope](mainnet-evidence.md)
 
@@ -27,4 +40,4 @@ ZINGO_CONTACT_PROPOSAL_BENCHMARK=1 cargo test --locked --release --manifest-path
 
 The funded local proposal benchmark measures the native proposal, exact-output and selected-pool checks, fee and clear operation on the same already synchronized mock-regtest wallet. Setup and confirmation are outside the timing. Thirty recorded samples support median and p95. See the test itself for its no-broadcast assertion.
 
-The current funded mock-regtest run measured **1.475 ms median / 2.762 ms p95** on Apple M1 with the same release toolchain. [Proposal timing samples](contact-proposal-results.json)
+An earlier funded mock-regtest run measured **1.475 ms median / 2.762 ms p95** on Apple M1 with the same release toolchain. [Proposal timing samples](contact-proposal-results.json)

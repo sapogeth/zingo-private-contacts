@@ -1477,6 +1477,9 @@
   },
   "verify": "Verify",
   "privateContacts": {
+    "selected-pools": "Selected output pools in proposal order",
+    "transparent-output": "Transparent",
+    "testnet-preview": "Testnet rehearsal: review only. No transaction will be sent.",
     "local-name": "Search the local name snapshot",
     "mainnet": "Mainnet · ZEC",
     "testnet": "Testnet · TAZ",

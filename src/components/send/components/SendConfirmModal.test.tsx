@@ -120,6 +120,14 @@ describe("SendConfirmModal", () => {
     expect(screen.getByText("Confirm Transaction")).toBeInTheDocument();
   });
 
+  it("shows native output pools and leaves an isolated Testnet preview with no send button", () => {
+    render(<SendConfirmModal {...makeProps()} namedReview testnetPreview selectedPools={["Ironwood"]} />);
+    expect(screen.getByText("Selected output pools in proposal order")).toBeInTheDocument();
+    expect(screen.getByText("Ironwood")).toBeInTheDocument();
+    expect(screen.getByText(/Testnet rehearsal: review only/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirm & send" })).not.toBeInTheDocument();
+  });
+
   it("Tests that the recipient is named Post-quantum transparent when its address pays a pq_p2sh receiver", async () => {
     (native.parse_address as jest.Mock).mockResolvedValue(
       JSON.stringify({

@@ -35,3 +35,7 @@ Check published native vectors, named proposal tests against funded mock-regtest
 ## Review the delta
 
 Use `git diff --stat 6ed4b21c` for the Mainnet readiness change, and `git diff --numstat c784cc43` for the full contribution. Review generated measurements and the browser demo separately from production. [Mainnet safeguards and evidence](mainnet-readiness.md)
+
+The final submission pass exposes the native proposal's selected pools in named review and rechecks them before confirmation. The opt-in Testnet rehearsal is development-only, uses a separate wallet directory and stays review-only without the owner's explicit launch option. Keep the rehearsal, Pages workflow and contest assets outside any production upstream PR. Maintenance work concentrates on resolver stability and pagination, network lifecycle, native proposal field evolution and platform-specific protected storage.
+
+[Draft upstream PR](upstream-pr-draft.md)

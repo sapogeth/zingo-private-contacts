@@ -941,8 +941,11 @@ const {
   createSignedContactUpdates, destinationStatus, privacyChange, keyId, KEY, FINGERPRINT, MAX_FILE,
 } = require("./signedContactUpdates");
 const fixtureZns = !!demoRoot && process.env.ZINGO_PRIVATE_CONTACTS_FIXTURE === "1";
+const testnetRehearsal = !!demoRoot && fs.existsSync(path.join(demoRoot, ".testnet-payment-rehearsal"));
+if (testnetRehearsal && fixtureZns) throw new Error("The TAZ rehearsal requires the live registry.");
+const allowRehearsalPayment = testnetRehearsal && process.env.ZINGO_PRIVATE_CONTACTS_AUTHORIZE_TAZ === "1";
 const mainnetContacts = process.env.ZINGO_PRIVATE_CONTACTS_MAINNET === "1" &&
-  (!demoRoot || (!fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_UI_TEST === "1"));
+  (!demoRoot || (!testnetRehearsal && !fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_UI_TEST === "1"));
 const sentinelFixture = fixtureZns && fs.existsSync(path.join(demoRoot, ".sentinel-demo"));
 const recordZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_RECORDING === "1";
 const smokeZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_SMOKE === "1";
@@ -1122,7 +1125,7 @@ const privatePayments = createPaymentGuard({
   bindings: { get: sentinel.record, set: sentinel.save },
   checkPrivacy: (capability, policy) => destinationStatus(capability, policy, Math.floor(Date.now() / 1000)),
   async propose(payload, shieldedOutputs) {
-    if (demoRoot) {
+    if (demoRoot && !testnetRehearsal) {
       demoProposals++;
       return 10_000;
     }
@@ -1131,14 +1134,18 @@ const privatePayments = createPaymentGuard({
     const result = JSON.parse(await requireNative("send").send(payload, true, JSON.stringify(shieldedOutputs)));
     if (result.errorCode === "shielded-required") throw new Error("shielded-required");
     if (!Number.isSafeInteger(result.fee) || result.fee <= 0) throw new Error("proposal");
-    return result.fee;
+    if (!Array.isArray(result.pools) || result.pools.length !== JSON.parse(payload).length ||
+        !result.pools.every((pool) => ["Transparent", "Sapling", "Orchard", "Ironwood"].includes(pool))) {
+      throw new Error("proposal");
+    }
+    return { fee: result.fee, pools: result.pools };
   },
   async clear() {
-    if (!demoRoot) await requireNative("clear_proposal").clear_proposal();
+    if (!demoRoot || testnetRehearsal) await requireNative("clear_proposal").clear_proposal();
     namedProposalStored = false;
   },
   confirm: (payload) => {
-    if (demoRoot) {
+    if (demoRoot && !testnetRehearsal) {
       console.log(`[private-contacts demo] executor calls: ${++demoExecutorCalls} (dry run)`);
       return JSON.stringify(smokeZns || uiTestZns
         ? { dryRun: true, count: demoExecutorCalls, proposals: demoProposals, outputs: JSON.parse(payload) }
@@ -1146,7 +1153,13 @@ const privatePayments = createPaymentGuard({
     }
     return requireNative("confirm").confirm();
   },
-  authorize: () => demoRoot || askSpend("Authorize transaction"),
+  authorize: () => testnetRehearsal
+    ? allowRehearsalPayment && confirmPresence("Authorize Testnet payment", {
+      message: "Send the reviewed Testnet payment?",
+      detail: "This authorizes a real TAZ transaction on Testnet from the isolated rehearsal wallet.",
+      button: "Send TAZ",
+    })
+    : demoRoot || askSpend("Authorize transaction"),
   id: randomUUID,
 });
 
@@ -1440,13 +1453,16 @@ ipcMain.handle("zns:verify", (event, chain, name, address, expected, revision, l
   }),
 );
 ipcMain.handle("zns:review", (event, chain, outputs) =>
-  withProposalSlot(() => privatePayments.review(requireZnsWallet(chain), namedOutputs(outputs), event.sender.id)),
+  withProposalSlot(async () => {
+    const review = await privatePayments.review(requireZnsWallet(chain), namedOutputs(outputs), event.sender.id);
+    return review.ok && testnetRehearsal && !allowRehearsalPayment ? { ...review, testnetPreview: true } : review;
+  }),
 );
 ipcMain.handle("zns:cancel", (event, token) => privatePayments.cancel(token, event.sender.id));
 ipcMain.handle("zns:execute", (event, chain, token, outputs) =>
   withProposalSlot(() => {
     const wallet = requireZnsWallet(chain);
-    if (!contactCapabilities(chain, mainnetContacts).broadcast) {
+    if (!contactCapabilities(chain, mainnetContacts).broadcast || (testnetRehearsal && !allowRehearsalPayment)) {
       privatePayments.cancel(token, event.sender.id);
       throw new Error("preview-only");
     }

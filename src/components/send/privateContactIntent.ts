@@ -28,7 +28,7 @@ export type PrivateContactStatus = {
 };
 
 export type PrivateContactReview =
-  | { ok: true; token: string; fee: number }
+  | { ok: true; token: string; fee: number; pools?: string[]; testnetPreview?: boolean }
   | { ok: false; status: PrivateContactStatus; name?: string };
 
 export function namedPaymentOutputs(rows: ToAddrClass[]): NamedOutput[] {

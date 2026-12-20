@@ -129,7 +129,13 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction }:
   const [modalIsOpen, setModalIsOpen] = useState<boolean>(false);
   const [checkingNames, setCheckingNames] = useState(false);
   const [contactIssue, setContactIssue] = useState<{ status: PrivateContactStatus; name?: string; form: string }>();
-  const [namedReview, setNamedReview] = useState<{ intent: PrivateContactIntent; fee: number; form: string }>();
+  const [namedReview, setNamedReview] = useState<{
+    intent: PrivateContactIntent;
+    fee: number;
+    form: string;
+    pools?: string[];
+    testnetPreview?: boolean;
+  }>();
   const reviewBusy = useRef(false);
   const hasNames = rows.some((row) => !!row.znsAlias);
   const form = JSON.stringify([currentWallet?.id, serverChainName, rows]);
@@ -275,7 +281,13 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction }:
         setContactIssue({ status: answer.status, name: answer.name, form });
         return;
       }
-      setNamedReview({ intent: { chain: serverChainName, token: answer.token, outputs }, form, fee: answer.fee });
+      setNamedReview({
+        intent: { chain: serverChainName, token: answer.token, outputs },
+        form,
+        fee: answer.fee,
+        pools: answer.pools,
+        testnetPreview: answer.testnetPreview,
+      });
       setModalIsOpen(true);
     } catch (error) {
       if (latestForm.current === form) {
@@ -329,6 +341,7 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction }:
     if (namedReview?.intent.chain === ServerChainNameEnum.mainChainName) {
       throw new Error(t("privateContacts.mainnet-preview"));
     }
+    if (namedReview?.testnetPreview) throw new Error(t("privateContacts.testnet-preview"));
     if (
       !namedReview ||
       namedReview.form !== latestForm.current ||
@@ -373,6 +386,8 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction }:
     applyTrustedContactAddress,
     namedReview: !!namedReview,
     mainnetPreview: namedReview?.intent.chain === ServerChainNameEnum.mainChainName,
+    testnetPreview: namedReview?.testnetPreview,
+    selectedPools: namedReview?.pools,
     sendReviewedPayment,
   };
 }

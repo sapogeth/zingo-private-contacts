@@ -1,5 +1,11 @@
 # Live Mainnet and Testnet evidence
 
+## Clean revision rerun
+
+On clean **67a50c92d5b7ab2cc9b992090ad8e97a9c5e5029**, Mainnet validated 439 of 439 records (140,545 bytes) in **21.128 s** with a new Nym client and **9.595 s** with the same client. Testnet validated 27 of 27 records (8,173 bytes) in **6.584 s** and **3.605 s**. Each retrieval took one shared request. Both had no direct fallback or broadcast. Each snapshot check also ran 1,000 local lookups. These are individual network observations. [Mainnet clean JSON](evidence/mainnet-67a50c9.json) · [Testnet clean JSON](evidence/testnet-67a50c9.json)
+
+## Earlier working-tree observations
+
 Zingo 3.1.1, Apple M1 ARM64, macOS 14.1.1, Node 22.24.0, Rust 1.95.0 release Neon addon. Measured on December 20, 2026 Almaty time. The raw run records the base Git revision and marks the working tree as modified. Requests contain no names or addresses.
 
 | Network | Nym client | Shared requests | Valid addresses | Payload | Retrieval | Native decode |

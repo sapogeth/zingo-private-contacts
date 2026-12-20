@@ -1477,6 +1477,9 @@
   },
   "verify": "Verificar",
   "privateContacts": {
+    "selected-pools": "Pools selecionados na ordem das saídas",
+    "transparent-output": "Transparente",
+    "testnet-preview": "Ensaio na rede de testes: revisão da proposta. Nenhuma transação será enviada.",
     "local-name": "Buscar um nome na cópia local",
     "mainnet": "Rede principal · ZEC",
     "testnet": "Rede de testes · TAZ",

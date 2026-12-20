@@ -1,14 +1,23 @@
-# Telegram submission draft
+# Telegram and submission copy
+
+## Telegram · short version
 
 **Zingo Private Contacts**
-Same name. Different address. Should you still pay?
 
-Zingo privately reads a shared Zcash Names registry snapshot over Nym and remembers the recipient you independently verified. Experimental Bonsai-signed contact updates require explicit acceptance. Shielded-only preferences still apply. This demo shows monitoring for 100 contractors, live reads on Mainnet and Testnet, and funded proposal checks in local mock-regtest. Mainnet named payment is opt-in and preview-only.
+You paid Alice last month. Today, her Zcash Name points to a different address. Zingo remembers the recipient you independently verified and pauses payment when a destination changes. A recipient can authenticate an update with an independently pinned Bonsai contact key. A valid signature still cannot override a shielded-only preference.
 
-Category II — Identity, Access & Communication
-Integrating Zcash Names into Zingo Challenge
-Ilyas (@sapogeth), project owner and submitter. OpenAI Codex assisted with implementation, testing and documentation.
+We verified live Mainnet and Testnet registry reads through Nym. Lookup stays local, and Mainnet named payments are preview-only. Median native verification was 0.080 ms on an Apple M1. The demo triages three changes across 100 synthetic contractors. Funded payment proposal evidence comes from mock-regtest.
 
-[Repository](https://github.com/sapogeth/zingo-private-contacts) · [Organizer video topic](https://t.me/zcashkz/595) · [Submission form](https://buildz.cash/submit)
+Category II · Zingo Challenge. Ilyas (@sapogeth), with OpenAI Codex assistance.
 
-After authorized publication, attach the prerecorded video under three minutes, capture the exact 40-character reviewed commit and copy the actual Telegram video-message link. The current form provides both category and challenge fields and asks for one submission per team. The participant guide still describes separate entries; follow the current form and any organizer clarification. Deadline **December 20, 2026, 23:59 UTC+5**. [Participant guide](https://hackmd.io/@zec/zbwmd)
+[Repository](https://github.com/sapogeth/zingo-private-contacts)
+
+Append the exact publicly reviewed SHA and the actual video or Pages URL only once each is available. The [checklist](submission-checklist.md) explains how to obtain those links.
+
+## Detailed form description
+
+Zingo Private Contacts is a Zingo PC feature for people and teams who pay the same recipients repeatedly. It combines a shared Zcash Names snapshot delivered over Nym, local name matching, persistent contact continuity, independently authenticated address updates and native proposal checks. Contact Sentinel remembers an observed interruption even when a previous destination returns. The sender explicitly reviews and accepts eligible updates signed with a dedicated experimental Bonsai key. A shielded-only preference still applies to the destination and the native output pool.
+
+An isolated native benchmark and public Mainnet and Testnet reads can be reproduced separately from the browser simulation. Testnet payment proposal correctness is verified in funded local mock-regtest. Mainnet named payments are opt-in and preview-only. The business demo explains which three updates need attention among 100 synthetic contractors.
+
+**Team:** Ilyas (@sapogeth), owner and submitter. OpenAI Codex assisted implementation, testing and documentation. **Tracks:** Category II — Identity, Access & Communication, plus Integrating Zcash Names into Zingo. [Technical evidence](evidence-index.md) · [Submission form](https://buildz.cash/submit)

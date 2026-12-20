@@ -339,19 +339,23 @@ function createPaymentGuard({
     const current = check(intent.wallet, intent.outputs);
     return current.ok && [...current.revisions].every(([name, revision]) => intent.revisions.get(name) === revision);
   }
+  async function quote(intent) {
+    const result = await propose(intent.payload, intent.shieldedOutputs);
+    return typeof result === "number" ? { fee: result } : result;
+  }
   async function review(wallet, outputs, owner) {
     invalidate();
     const checked = check(wallet, outputs);
     if (!checked.ok) return checked;
     const intent = { ...checked, wallet, owner, outputs: structuredClone(outputs), token: id(), at: now() };
     try {
-      intent.fee = await propose(intent.payload, intent.shieldedOutputs);
+      intent.quote = await quote(intent);
     } finally {
       await clear();
     }
     if (!stillValid(intent)) return { ok: false, status: { kind: "stale-review" } };
     pending = intent;
-    return { ok: true, token: intent.token, fee: intent.fee };
+    return { ok: true, token: intent.token, ...intent.quote };
   }
   function cancel(token, owner) {
     if (pending && pending.token === token && pending.owner === owner) invalidate();
@@ -366,7 +370,12 @@ function createPaymentGuard({
     if (!(await authorize())) throw new Error("not-authorized");
     if (!fresh()) throw new Error("stale-review");
     try {
-      if ((await propose(intent.payload, intent.shieldedOutputs)) !== intent.fee || !fresh())
+      const recreated = await quote(intent);
+      if (
+        recreated.fee !== intent.quote.fee ||
+        JSON.stringify(recreated.pools) !== JSON.stringify(intent.quote.pools) ||
+        !fresh()
+      )
         throw new Error("stale-review");
       return await confirm(intent.payload);
     } finally {

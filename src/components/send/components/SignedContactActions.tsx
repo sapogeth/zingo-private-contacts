@@ -55,6 +55,7 @@ export default function SignedContactActions({
   const [fingerprint, setFingerprint] = useState("");
   const [openEnrollment, setOpenEnrollment] = useState(false);
   const [notice, setNotice] = useState<string>();
+  const [verifiedButBlocked, setVerifiedButBlocked] = useState(false);
   const [review, setReview] = useState<Review>();
   const token = review?.token;
   useEffect(() => {
@@ -71,6 +72,7 @@ export default function SignedContactActions({
     if (busy) return;
     setBusy(true);
     setNotice(undefined);
+    setVerifiedButBlocked(false);
     try {
       await action();
     } catch {
@@ -84,7 +86,10 @@ export default function SignedContactActions({
       setReview(undefined);
       const result = await ipcRenderer.invoke("zns:stage-update", chain, name, language);
       if (result.ok) setReview(result);
-      else if (result.error !== "update-canceled") setNotice(result.error);
+      else if (result.error !== "update-canceled") {
+        setNotice(result.error);
+        setVerifiedButBlocked(result.error === "shielded-required" && result.signatureVerified === true);
+      }
     });
   const accept = () =>
     run(async () => {
@@ -138,8 +143,11 @@ export default function SignedContactActions({
 
   return (
     <section className={styles.state} aria-label={t("privateContacts.signed-updates")}>
+      {verifiedButBlocked && <strong role="status">{t("privateContacts.signature-verified")}</strong>}
       {notice && (
-        <div role="alert">{t(`privateContacts.${notice}`, { defaultValue: t("privateContacts.update-error") })}</div>
+        <div role="alert" className={verifiedButBlocked ? styles.contactPrivacyWarning : undefined}>
+          {t(`privateContacts.${notice}`, { defaultValue: t("privateContacts.update-error") })}
+        </div>
       )}
       {canImport && !review && (
         <Button variant="secondary" size="small" disabled={busy} onClick={() => void stage()}>

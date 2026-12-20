@@ -6,7 +6,7 @@ const { A, B, C, rows, rpcReply, sentinelRows, MAX } = require("./fixtures");
 
 const SERVER = "https://testnet.zec.rocks:443";
 
-function prepare({ sentinel = false, recovery = false, mainnet = false } = {}) {
+function prepare({ sentinel = false, recovery = false, mainnet = false, livePayment = false } = {}) {
   const native = require("../../src/native.node");
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "zingo-private-contacts-"));
   const walletDir = path.join(root, "wallets");
@@ -37,7 +37,7 @@ function prepare({ sentinel = false, recovery = false, mainnet = false } = {}) {
       {
         id: 1,
         fileName,
-        alias: "Private Contacts demo",
+        alias: livePayment ? "Isolated TAZ rehearsal" : "Private Contacts demo",
         chain_name: chain,
         creationType: "Seed",
         uri,
@@ -54,12 +54,17 @@ function prepare({ sentinel = false, recovery = false, mainnet = false } = {}) {
   );
   fs.writeFileSync(
     path.join(profile, "AddressBook.json"),
-    JSON.stringify([
-      { label: "Alice", address: A, chain: "test", swapChain: "ZEC", znsAlias: "alice.zec" },
-      { label: "Bob", address: C, chain: "test", swapChain: "ZEC", znsAlias: "bob.zec" },
-    ]),
+    JSON.stringify(
+      livePayment
+        ? []
+        : [
+            { label: "Alice", address: A, chain: "test", swapChain: "ZEC", znsAlias: "alice.zec" },
+            { label: "Bob", address: C, chain: "test", swapChain: "ZEC", znsAlias: "bob.zec" },
+          ],
+    ),
   );
   fs.writeFileSync(path.join(root, ".private-contacts-demo"), "");
+  if (livePayment) fs.writeFileSync(path.join(root, ".testnet-payment-rehearsal"), "");
   if (sentinel) fs.writeFileSync(path.join(root, ".sentinel-demo"), "");
   fs.writeFileSync(path.join(root, "registry-state"), "A\n");
   return root;
@@ -91,6 +96,7 @@ module.exports = { prepare, fixture };
 if (require.main === module) {
   try {
     if (process.argv[2] === "prepare") process.stdout.write(`${prepare()}\n`);
+    else if (process.argv[2] === "prepare-live-payment") process.stdout.write(`${prepare({ livePayment: true })}\n`);
     else if (process.argv[2] === "prepare-sentinel") process.stdout.write(`${prepare({ sentinel: true })}\n`);
     else if (process.argv[2] === "stage") {
       const [, , , root, state] = process.argv;

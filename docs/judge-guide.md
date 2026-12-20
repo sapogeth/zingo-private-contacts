@@ -19,7 +19,7 @@ yarn --silent private-contacts:mainnet-check --testnet --warm --json
 python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 ```
 
-Open [the local interactive demo](http://127.0.0.1:8000/) for recorded evidence and synthetic journeys. For GitHub Pages, publish only the `demo/` directory as the static artifact. Its relative assets and `.nojekyll` marker are ready for root or subpath hosting. [Wallet recording instructions](hackathon-demo.md)
+You can open `demo/index.html` directly from a source archive without installing a wallet. Open [the local interactive demo](http://127.0.0.1:8000/) for recorded evidence and synthetic journeys. For GitHub Pages, publish only the `demo/` directory as the static artifact. Its relative assets and `.nojekyll` marker are ready for root or subpath hosting. [Wallet recording instructions](hackathon-demo.md)
 
 | Need to verify | Evidence |
 | --- | --- |
@@ -29,3 +29,4 @@ Open [the local interactive demo](http://127.0.0.1:8000/) for recorded evidence 
 | Signing and wallet trust assumptions | [Trust model](trust-model.md) |
 | Performance | [Stage measurements and raw data](performance.md) |
 | A public Testnet rehearsal | [Isolated walkthrough and funding boundary](live-testnet-walkthrough.md) |
+| All claims and checksums | [Evidence index](evidence-index.md) |

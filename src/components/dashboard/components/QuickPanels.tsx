@@ -242,6 +242,8 @@ export const QuickSend = ({ sendTransaction }: QuickSendProps) => {
         closeModal={flow.closeModal}
         namedReview={flow.namedReview}
         mainnetPreview={flow.mainnetPreview}
+        testnetPreview={flow.testnetPreview}
+        selectedPools={flow.selectedPools}
         modalIsOpen={flow.modalIsOpen}
         clearToAddrs={clear}
         sendFee={flow.sendFee}

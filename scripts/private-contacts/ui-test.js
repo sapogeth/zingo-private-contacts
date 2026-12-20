@@ -42,7 +42,8 @@ const walletUrl = (url) => url.startsWith("http://localhost:3000/") && !url.incl
 async function run() {
   const quickSend = process.argv.includes("--quick-send");
   const liveMainnet = process.argv.includes("--live-mainnet");
-  const liveRegistry = liveMainnet || process.argv.includes("--live-registry");
+  const livePayment = process.argv.includes("--live-payment-preview");
+  const liveRegistry = liveMainnet || livePayment || process.argv.includes("--live-registry");
   const sentinelDemo = process.argv.includes("--sentinel");
   const privacyDemo = process.argv.includes("--privacy-downgrade");
   const signedDemo = process.argv.includes("--signed-updates") || privacyDemo;
@@ -52,6 +53,7 @@ async function run() {
     sentinel: sentinelDemo || (signedDemo && !privacyDemo) || startupProbe,
     recovery,
     mainnet: liveMainnet,
+    livePayment,
   });
   const fixtureRoot = path.join(root, "public-signed-fixtures");
   const cli = path.join(
@@ -88,6 +90,7 @@ async function run() {
     fs.createReadStream(file).pipe(res);
   });
   let app;
+  let stopCapture;
   try {
     assets.listen(3000, "127.0.0.1");
     await once(assets, "listening");
@@ -97,6 +100,7 @@ async function run() {
       ZINGO_PRIVATE_CONTACTS_FIXTURE: liveRegistry ? "0" : "1",
       ZINGO_PRIVATE_CONTACTS_UI_TEST: "1",
       ZINGO_PRIVATE_CONTACTS_MAINNET: liveMainnet ? "1" : "0",
+      ZINGO_PRIVATE_CONTACTS_AUTHORIZE_TAZ: "0",
       ZINGO_PRIVATE_CONTACTS_UI_FIXTURE_PORT: resolver ? String(resolver.address().port) : "",
     };
     delete env.ELECTRON_RUN_AS_NODE;
@@ -131,6 +135,12 @@ async function run() {
         [channel, args],
       );
     const rpc = (...args) => invoke(page, ...args);
+    const captureDir = process.env.ZINGO_PRIVATE_CONTACTS_CAPTURE_DIR;
+    const capture = async (filename, target) => {
+      if (!captureDir) return;
+      fs.mkdirSync(captureDir, { recursive: true });
+      await target.screenshot({ path: path.join(captureDir, filename + ".png"), animations: "disabled" });
+    };
     if (liveRegistry) {
       const chain = liveMainnet ? "main" : "test";
       const probe = () => rpc("zns:resolve", "privatecontactsintegrationprobe", chain);
@@ -148,11 +158,26 @@ async function run() {
         assert.equal((await rpc("zns:sentinel", "main", false, false)).monitored, 0);
         assert.equal((await rpc("zns:resolve", "privatecontactsintegrationprobe", "test")).reason, "disabled");
         await assert.rejects(rpc("zns:execute", "main", "not-a-token", []), /preview-only/);
+        if (captureDir) {
+          await page.getByRole("link", { name: "Address Book", exact: true }).click();
+          const panel = page.getByRole("region", { name: "Contact Sentinel" });
+          await visible(panel.getByText("Mainnet · ZEC"));
+          await capture("mainnet-sentinel", panel);
+        }
         const opened = await page.evaluate(() =>
           window.electronAPI.native.init_from_b64("", "test", "High", 3, "network-switch-test.dat"),
         );
         assert.equal(JSON.parse(opened).chain_name, "test");
         assert.equal((await probe()).reason, "disabled");
+      }
+      if (livePayment) {
+        await assert.rejects(rpc("zns:execute", "test", "not-a-token", []), /preview-only/);
+        if (captureDir) {
+          await page.getByRole("link", { name: "Address Book", exact: true }).click();
+          const panel = page.getByRole("region", { name: "Contact Sentinel" });
+          await visible(panel.getByText("Testnet · TAZ"));
+          await capture("testnet-sentinel", panel);
+        }
       }
       assert.notEqual((await rpc("mixnet:get-status")).mode, "switched_off");
       await rpc("mixnet:disable");
@@ -162,6 +187,7 @@ async function run() {
           status: "PASS",
           network: chain,
           liveNymWalletSnapshot: true,
+          ...(livePayment && { isolatedTestnetPreview: true, fundedProposal: "BLOCKED" }),
           lookupAfterNymOff: "disabled",
           broadcast: false,
         }),
@@ -345,6 +371,7 @@ async function run() {
       await matches.getByLabel("Fingerprint from a separate trusted channel").fill(reference.fingerprint);
       await matches.getByRole("button", { name: "Review and pin key" }).click();
       await visible(matches.getByText(reference.fingerprint, { exact: true }));
+      if (!privacyDemo) await capture("verified-recipient", matches);
       await matches.getByRole("button", { name: "Cancel", exact: true }).click();
 
       if (privacyDemo) assert.equal(await rpc("zns:shielded-policy", "test", "alice", true), true);
@@ -363,11 +390,40 @@ async function run() {
       await review.press("Space");
       const changed = page.getByRole("dialog", { name: "This Zcash Name points to a new address" });
       const importButton = changed.getByRole("button", { name: "Verify signed update", exact: true });
+      const captureFrames = process.env.ZINGO_PRIVATE_CONTACTS_CAPTURE_VIDEO_DIR;
+      if (captureFrames) {
+        fs.mkdirSync(captureFrames, { recursive: true });
+        let active = true;
+        let captureError;
+        const recording = (async () => {
+          for (let frame = 0; active; frame++) {
+            await page.screenshot({ path: path.join(captureFrames, `frame-${String(frame).padStart(4, "0")}.jpg`) });
+            await delay(125);
+          }
+        })().catch((error) => {
+          captureError = error;
+        });
+        stopCapture = async () => {
+          active = false;
+          await recording;
+          if (captureError) throw captureError;
+        };
+        await delay(1200);
+      }
+      if (!privacyDemo) await capture("changed-destination", changed);
       await importButton.click();
       await visible(changed.getByText("The file signature did not verify against the pinned contact key."));
       if (privacyDemo) {
         await importButton.click();
         await visible(changed.getByText(/This contact requires a shielded payment/));
+        await visible(changed.getByText("Bonsai signature verified"));
+        assert.equal(await changed.getByRole("button", { name: "Review signed update" }).count(), 0);
+        await capture("privacy-policy-blocked", changed);
+        if (stopCapture) {
+          await delay(2500);
+          await stopCapture();
+          stopCapture = undefined;
+        }
         assert.equal((await rpc("zns:contact", "test", "alice")).previous, originalAddress);
         assert.equal(await rpc("zns:shielded-policy", "test", "alice", false), true);
       }
@@ -376,6 +432,11 @@ async function run() {
       await visible(changed.getByText("Bonsai signature verified"));
       const importToVerifiedMs = performance.now() - importStarted;
       if (privacyDemo) await visible(changed.getByText(/Payment privacy has changed/));
+      await capture(privacyDemo ? "privacy-review" : "signed-update", changed);
+      if (stopCapture) {
+        await delay(2500);
+        await stopCapture();
+      }
       assert.equal((await rpc("zns:contact", "test", "alice")).previous, originalAddress);
       assert.equal(executorCalls, 0);
       const screenshot = process.env.ZINGO_PRIVATE_CONTACTS_UI_SCREENSHOT;
@@ -403,6 +464,7 @@ async function run() {
       await review.press("Space");
       const confirmation = page.getByRole("dialog", { name: "Confirm Transaction" });
       await visible(confirmation.getByText("Address matches your saved verification"));
+      if (!privacyDemo) await capture("synthetic-payment-review", confirmation);
       await confirmation.getByRole("button", { name: "Confirm & send" }).press("Space");
       await visible(page.getByText("Demo payment checked", { exact: true }));
       assert.equal(executorCalls, 1);
@@ -497,6 +559,7 @@ async function run() {
       }
 
       const sentinelPanel = page.getByRole("region", { name: "Contact Sentinel" });
+      await capture("contractor-sentinel", sentinelPanel);
       await sentinelPanel.getByRole("button", { name: "Contact details for max.zec" }).press("Enter");
       const details = page.getByRole("dialog", { name: "Previously observed address change" });
       await visible(details.getByRole("button", { name: "Verify address separately" }));
@@ -733,6 +796,7 @@ async function run() {
     }
     throw e;
   } finally {
+    await stopCapture?.().catch(() => {});
     await app?.close();
     assets.closeAllConnections();
     resolver?.closeAllConnections();

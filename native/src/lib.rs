@@ -3038,6 +3038,15 @@ fn proposal_has_shielded_outputs(
     indices.iter().all(|index| matches!(pools.get(index), Some(PoolType::Shielded(_))))
 }
 
+fn reviewed_payment_pools(
+    proposal: &zingolib::data::proposal::ProportionalFeeProposal,
+) -> Option<Vec<String>> {
+    let step = proposal.steps().first();
+    (0..step.transaction_request().payments().len())
+        .map(|index| step.payment_pools().get(&index).map(|pool| pool.to_string()))
+        .collect()
+}
+
 fn send(mut cx: FunctionContext) -> JsResult<JsPromise> {
     let send_json = cx.argument::<JsString>(0)?.value(&mut cx);
     let require_exact_request = cx.len() > 1 && cx.argument::<JsBoolean>(1)?.value(&mut cx);
@@ -3136,6 +3145,13 @@ fn send(mut cx: FunctionContext) -> JsResult<JsPromise> {
                             Ok(fee) => fee,
                             Err(e) => return object! { "error" => cause_chain(&e) }.pretty(2),
                         };
+                        if require_exact_request {
+                            let Some(pools) = reviewed_payment_pools(&proposal) else {
+                                lightclient.clear_proposal().await;
+                                return object! { "error" => "The proposed output pools could not be reviewed." }.pretty(2);
+                            };
+                            return serde_json::json!({ "fee": fee.into_u64(), "pools": pools }).to_string();
+                        }
                         object! { "fee" => fee.into_u64() }
                     }
                     Err(e) => {

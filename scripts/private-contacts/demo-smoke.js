@@ -1,5 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const http = require("node:http");
+const { once } = require("node:events");
 const os = require("node:os");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
@@ -8,7 +10,34 @@ const { _electron } = require("playwright");
 async function run() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zingo-demo-browser-"));
   const entry = path.join(dir, "main.cjs");
-  const url = pathToFileURL(path.resolve(__dirname, "../../demo/index.html")).href;
+  const root = path.resolve(__dirname, "../../demo");
+  const prefix = "/zingo-private-contacts/";
+  const mime = {
+    ".html": "text/html",
+    ".js": "text/javascript",
+    ".css": "text/css",
+    ".webp": "image/webp",
+    ".json": "application/json",
+  };
+  const server = http
+    .createServer((request, response) => {
+      const pathname = new URL(request.url, "http://localhost").pathname;
+      const filename = path.resolve(root, pathname.slice(prefix.length) || "index.html");
+      if (
+        !pathname.startsWith(prefix) ||
+        !filename.startsWith(root + path.sep) ||
+        !fs.existsSync(filename) ||
+        !fs.statSync(filename).isFile()
+      ) {
+        response.writeHead(404).end();
+        return;
+      }
+      response.setHeader("Content-Type", mime[path.extname(filename)] ?? "application/octet-stream");
+      fs.createReadStream(filename).pipe(response);
+    })
+    .listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const url = `http://127.0.0.1:${server.address().port}${prefix}`;
   fs.writeFileSync(
     entry,
     `const { app, BrowserWindow } = require("electron");
@@ -22,39 +51,58 @@ async function run() {
       args: [entry, `--user-data-dir=${dir}/profile`],
     });
     const page = await app.firstWindow();
-    await page.getByRole("heading", { name: "Same name. Different address. Should you still pay?" }).waitFor();
-    for (const width of [1120, 375]) {
+    const heading = page.getByRole("heading", { name: "Same name. Different address. Should you still pay?" });
+    await heading.waitFor();
+    assert.equal(await page.locator(".hero img").evaluate((img) => img.complete && img.naturalWidth > 0), true);
+    const nav = page.getByRole("navigation", { name: "Wallet scenarios" });
+    const next = page.locator("#next");
+    const outcome = page.locator("#outcome");
+    for (const width of [1120, 375, 320]) {
       await page.setViewportSize({ width, height: 820 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-      await page.getByRole("button", { name: "One recurring contact" }).click();
-      const count = async () => page.locator("#position").textContent();
-      assert.match(await count(), /Step 1 of 9/);
-      for (let index = 0; index < 8; index++) await page.locator("#next").press("Enter");
-      assert.match(await count(), /Step 9 of 9/);
-      assert.equal(await page.locator("#next").isEnabled(), false);
-      await page.getByRole("button", { name: "Restart" }).press("Enter");
-      assert.match(await count(), /Step 1 of 9/);
-      await page.getByRole("button", { name: "100 contractors" }).click();
-      await page.locator("#next").press("Enter");
-      await page.locator("#next").press("Enter");
-      assert.deepEqual(await page.locator("#outcome dd").allTextContents(), ["100", "97", "1", "1", "1", "0"]);
+      await nav.getByRole("button", { name: "Verified payment" }).press("Enter");
+      await next.press("Enter");
+      await page.getByRole("heading", { name: "Payment review ready" }).waitFor();
+      assert.equal(await next.isEnabled(), false);
+      await nav.getByRole("button", { name: "Unexpected address change" }).press("Enter");
+      assert.equal(await outcome.locator(".address").count(), 2);
+      await next.press("Enter");
+      await nav.getByRole("button", { name: "Authenticated update" }).press("Enter");
+      for (let index = 0; index < 3; index++) await next.press("Enter");
+      await page.getByRole("heading", { name: "Review the accepted destination" }).waitFor();
+      await page.getByRole("button", { name: /Contractor 100/ }).press("Enter");
+      await page.getByRole("button", { name: "Open this scenario" }).press("Enter");
+      await next.press("Enter");
+      assert.match(await outcome.textContent(), /Verified.*Paused by your privacy preference/);
       if (process.env.DEMO_SCREENSHOT)
         await page.screenshot({ path: `${process.env.DEMO_SCREENSHOT}-${width}.png`, fullPage: true });
-      await page.getByRole("button", { name: "Testnet and Mainnet" }).press("Enter");
-      await page.locator("#next").press("Enter");
-      await page.getByRole("heading", { name: "Registry connection unavailable" }).waitFor();
-      await page.locator("#next").press("Enter");
-      await page.getByRole("heading", { name: "Mainnet starts with separate trust" }).waitFor();
-      await page.locator("#next").press("Enter");
-      assert.equal(await page.locator("#outcome dd").textContent(), "Mainnet proposal preview");
+      await nav.getByRole("button", { name: "Restored address" }).press("Enter");
+      await next.press("Enter");
+      assert.match(await outcome.textContent(), /A → B → A/);
+      await nav.getByRole("button", { name: "Network unavailable" }).press("Enter");
+      assert.match(await outcome.textContent(), /Fallback disabled/);
+      await nav.getByRole("button", { name: "Mainnet and Testnet" }).press("Enter");
+      await next.press("Enter");
+      assert.match(await outcome.textContent(), /Preview only/);
+      await page.getByRole("button", { name: "Restart demo" }).press("Enter");
+      assert.equal(await next.isEnabled(), true);
     }
-    console.log("PASS Chromium desktop and mobile, guided scenarios, keyboard, restart, aggregate");
+    const report = await (await fetch(new URL("data/business.json", url))).json();
+    assert.deepEqual(Object.values(report.aggregate), [100, 97, 1, 1, 1, 0]);
+    await page.goto(pathToFileURL(path.join(root, "index.html")).href);
+    await heading.waitFor();
+    await page.getByRole("button", { name: "Open payment review" }).press("Enter");
+    await page.getByRole("heading", { name: "Payment review ready" }).waitFor();
+    console.log(
+      "PASS Chromium: seven journeys, contractor queue, reset, keyboard, Pages subpath, standalone file and three viewports",
+    );
   } finally {
     await app?.close();
+    server.close();
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 run().catch((error) => {
-  console.error(error);
+  console.error(error.message);
   process.exitCode = 1;
 });

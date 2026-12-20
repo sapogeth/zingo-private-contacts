@@ -15,7 +15,8 @@ async function main() {
     process.exitCode = 2;
     return;
   }
-  const run = (label, command, args) => {
+  const run = (label, evidence, command, args) => {
+    const start = performance.now();
     const result = spawnSync(command, args, { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
     if (result.status !== 0)
       throw new Error([label, result.error?.message, result.stdout, result.stderr].filter(Boolean).join("\n"));
@@ -30,9 +31,16 @@ async function main() {
     ) {
       throw new Error(`${label}: a required check was skipped or not executed`);
     }
-    steps.push({ label, checks, status: "PASS" });
+    steps.push({
+      label,
+      checks,
+      status: "PASS",
+      durationMs: Math.round(performance.now() - start),
+      mode: "offline",
+      evidence,
+    });
   };
-  run("Published Bonsai vector and native protocol", "cargo", [
+  run("Published Bonsai vector and native protocol", "native/src/contact_update/tests.rs", "cargo", [
     "test",
     "--locked",
     "--offline",
@@ -42,13 +50,13 @@ async function main() {
     "--lib",
     "contact_update_tests",
   ]);
-  run("Contact continuity and payment review regression", process.execPath, [
+  run("Contact continuity and payment review regression", "scripts/private-contacts/verify.test.js", process.execPath, [
     "--test",
     "scripts/private-contacts/verify.test.js",
     "scripts/private-contacts/signed-updates.test.js",
     "scripts/private-contacts/network.test.js",
   ]);
-  run("Funded mock-regtest proposal; no broadcast", "cargo", [
+  run("Funded mock-regtest proposal; no broadcast", "native/src/private_contact_proposal_test.rs", "cargo", [
     "test",
     "--locked",
     "--offline",
@@ -58,11 +66,20 @@ async function main() {
     "--lib",
     "funded_private_contact_proposal_matches_exact_payment_and_never_broadcasts",
   ]);
+  const start = performance.now();
   const business = await businessScenario();
-  steps.push({ label: "100 contractors, native imports, recovery and fresh review", status: "PASS" });
+  steps.push({
+    label: "100 contractors, native imports, recovery and fresh review",
+    status: "PASS",
+    mode: "synthetic",
+    durationMs: Math.round(performance.now() - start),
+    evidence: "demo/data/business.json",
+  });
   steps.push({
     label: "Live Testnet and Mainnet",
     status: "SKIPPED",
+    mode: "live",
+    evidence: "docs/mainnet-evidence.md",
     reason: "Use the separate mainnet-check command",
   });
   const capabilities = { testnet: contactCapabilities("test"), mainnetOptIn: contactCapabilities("main", true) };
@@ -72,7 +89,7 @@ async function main() {
     for (const step of steps) {
       const count = step.checks?.length;
       console.log(
-        `${step.status}  ${step.label}${count ? ` (${count} test${count === 1 ? "" : "s"})` : ""}${step.reason ? ` (${step.reason})` : ""}`,
+        `${step.status}  ${step.label}${count ? ` (${count} test${count === 1 ? "" : "s"})` : ""}${step.reason ? ` (${step.reason})` : ""} [${step.mode}${step.durationMs === undefined ? "" : `, ${step.durationMs} ms`}] — ${step.evidence}`,
       );
     }
     console.log(`Additional resolver requests: ${business.aggregate.additionalResolverQueries}`);

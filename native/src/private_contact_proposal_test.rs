@@ -51,6 +51,7 @@ fn funded_private_contact_proposal_matches_exact_payment_and_never_broadcasts() 
             .expect("funded regtest must create a real proposal");
         assert!(proposal_matches_payment(&proposal, &reviewed));
         assert!(proposal_has_shielded_outputs(&proposal, &[0]));
+        assert_eq!(reviewed_payment_pools(&proposal).unwrap(), ["Ironwood"]);
         assert!(!proposal_has_shielded_outputs(&proposal, &[1]));
         assert!(!proposal_matches_payment(
             &proposal,
@@ -127,6 +128,7 @@ fn funded_private_contact_proposal_matches_exact_payment_and_never_broadcasts() 
             &transparent_request
         ));
         assert!(!proposal_has_shielded_outputs(&transparent_proposal, &[0]));
+        assert_eq!(reviewed_payment_pools(&transparent_proposal).unwrap(), ["Transparent"]);
         wallet.clear_proposal().await;
         assert_eq!(net.chain.read().await.mempool_len(), 0);
     });

@@ -98,6 +98,8 @@ type SendConfirmModalProps = {
   currencyName: string;
   namedReview?: boolean;
   mainnetPreview?: boolean;
+  testnetPreview?: boolean;
+  selectedPools?: string[];
 };
 
 const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
@@ -111,6 +113,8 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   sendFee,
   namedReview = false,
   mainnetPreview = false,
+  testnetPreview = false,
+  selectedPools,
 }) => {
   const navigate = useNavigate();
   const { t } = useI18n();
@@ -344,7 +348,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   // never retried.
   const confirming = useRef(false);
   const confirmSend = async () => {
-    if (mainnetPreview) return;
+    if (mainnetPreview || testnetPreview) return;
     if (confirming.current) return;
     confirming.current = true;
     setAuthorizing(true);
@@ -479,6 +483,14 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
 
         <DetailList>
           <DetailRow label={t("send.confirm-privacy-level")} value={<PrivacyBadge level={worst} />} />
+          {!!selectedPools?.length && (
+            <DetailRow
+              label={t("privateContacts.selected-pools")}
+              value={selectedPools
+                .map((pool) => (pool === "Transparent" ? t("privateContacts.transparent-output") : pool))
+                .join(" · ")}
+            />
+          )}
           <DetailRow
             label={t("send.network-fee")}
             value={
@@ -511,6 +523,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
             <div>{t(mainnetPreview ? "privateContacts.mainnet" : "privateContacts.testnet")}</div>
             <div>{t("privateContacts.address-only")}</div>
             {mainnetPreview && <div role="status">{t("privateContacts.mainnet-preview")}</div>}
+            {testnetPreview && <div role="status">{t("privateContacts.testnet-preview")}</div>}
           </div>
         )}
       </>
@@ -520,7 +533,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         <Button variant="quiet" onClick={closeModal}>
           {t("cancel")}
         </Button>
-        {!mainnetPreview && (
+        {!mainnetPreview && !testnetPreview && (
           <Button variant={nymOn ? "nym" : "primary"} onClick={confirmSend} disabled={authorizing}>
             {t("sendscreen.confirm-send")}
           </Button>

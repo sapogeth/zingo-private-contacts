@@ -369,14 +369,15 @@ test("a second renderer cannot cancel or execute the first renderer's review tok
   assert.deepEqual(calls, [[{ address: A, amount: 250_000 }]]);
 });
 
-test("a changed memo or proposal fee cannot reach the native executor", async () => {
+test("a changed memo, proposal fee or selected output pool cannot reach the native executor", async () => {
   let fee = 10_000;
+  let pools = ["Orchard"];
   let executions = 0;
   let releases = 0;
   const guard = createPaymentGuard({
     registry: { lookup: () => ({ ok: true, address: A, revision: 1 }) },
     bindings: { get: () => A },
-    propose: async () => fee,
+    propose: async () => ({ fee, pools }),
     clear: async () => {
       releases++;
     },
@@ -398,7 +399,14 @@ test("a changed memo or proposal fee cannot reach the native executor", async ()
     guard.execute("test:wallet", second.token, outputs, () => true, 1),
     /stale-review/,
   );
-  assert.equal(releases, 3);
+  const third = await guard.review("test:wallet", outputs, 1);
+  assert.deepEqual(third.pools, ["Orchard"]);
+  pools = ["Transparent"];
+  await assert.rejects(
+    guard.execute("test:wallet", third.token, outputs, () => true, 1),
+    /stale-review/,
+  );
+  assert.equal(releases, 5);
   assert.equal(executions, 0);
 });
 

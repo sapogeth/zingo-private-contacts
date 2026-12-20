@@ -175,7 +175,7 @@ test("a signature cannot override capability or shielded policy", async () => {
   assert.equal(privacyChange(shielded, { ...shielded, transparentReceiver: "p2pkh" }), true);
   assert.equal(privacyChange(pub, shielded), false);
   h.sentinel.setShielded(wallet, "alice", true);
-  assert.equal((await h.stage()).error, "shielded-required");
+  assert.deepEqual(await h.stage(), { ok: false, error: "shielded-required", signatureVerified: true });
   assert.equal((await h.stage({ destinationCapability: { ...pub, unknown: true } })).error, "unknown-capability");
   assert.equal(
     (await h.stage({ destinationCapability: { ...shielded, expiryHeight: 999 } })).error,

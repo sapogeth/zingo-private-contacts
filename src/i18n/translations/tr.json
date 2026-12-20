@@ -1477,6 +1477,9 @@
   },
   "verify": "Doğrula",
   "privateContacts": {
+    "selected-pools": "Çıktı sırasına göre seçilen havuzlar",
+    "transparent-output": "Şeffaf",
+    "testnet-preview": "Test ağı provası: teklif önizlemesi. İşlem gönderilmez.",
     "local-name": "Yerel anlık görüntüde ad ara",
     "mainnet": "Ana ağ · ZEC",
     "testnet": "Test ağı · TAZ",

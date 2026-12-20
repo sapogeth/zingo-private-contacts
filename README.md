@@ -1,52 +1,43 @@
 # Zingo Private Contacts
 
-**Same name. Different address. Should you still pay?**
+## Same name. Different address. Should you still pay?
 
-A saved Zcash Name can point to a different address. Zingo remembers observed changes, verifies independently signed updates, and pauses reviews that violate your shielded-only preference. Keep paying the recipient you verified.
+Zingo remembers the recipient you independently verified. It pauses a named payment when the destination changes and checks signed updates and privacy preferences before you pay.
 
-[Interactive demo setup](#5-running-the-project) · [Judge guide](docs/judge-guide.md) · [Live network evidence](docs/mainnet-evidence.md) · [Limits](docs/limitations.md)
+[Try the interactive demo](#5-running-the-project) · [Technical evidence](docs/evidence-index.md) · [Installation](#4-installation)
 
-**Judge command after setup:** `yarn private-contacts:judge`
+[![CI](https://github.com/sapogeth/zingo-private-contacts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sapogeth/zingo-private-contacts/actions/workflows/ci.yml)
 
-**Networks.** Testnet supports the full named wallet flow. Mainnet is opt-in for shared Nym reads, contact checks and proposal preview, with named broadcasting disabled. The live checks cover registry reads on both networks. Ilyas (@sapogeth) is the project owner. OpenAI Codex assisted with implementation, tests and documentation.
-
-![A synthetic Orchard-to-transparent update in the Zingo PC wallet, with a verified signature and a privacy warning](docs/contact-privacy-downgrade.png)
+![Zingo PC shows an authentic update to a transparent destination with a warning before approval, in an isolated synthetic Testnet profile](docs/screenshots/privacy-review.webp)
 
 ## 1. Team
 
-Ilyas ([@sapogeth](https://github.com/sapogeth)) — project owner and submitter. OpenAI Codex assisted with implementation, testing and documentation.
-
-Zcash Build Weekend Kazakhstan · Category II — Identity, Access & Communication · Integrating Zcash Names into Zingo.
-
-[Repository license](LICENSE) · [Native crate license declaration](native/Cargo.toml)
+Ilyas ([@sapogeth](https://github.com/sapogeth)) is the project owner and submitter. OpenAI Codex assisted with implementation, testing and documentation. Zcash Build Weekend Kazakhstan · **Category II — Identity, Access & Communication** · **Integrating Zcash Names into Zingo**. [MIT license](LICENSE) · [Native crate attribution](native/Cargo.toml)
 
 ## 2. Project Description
 
-- **Contact Sentinel** compares a shared registry snapshot with independently verified contacts. It remembers an observed interruption across restarts, even when the old address reappears.
-- **Bonsai Signed Contact Updates** is an experimental way to authenticate a new address using one previously pinned contact key. An independently confirmed fingerprint establishes the initial key trust. QR and manual entry are available. The user explicitly accepts an eligible update and starts a fresh payment review.
-- **Privacy review** explains when a new destination may receive a transparent payment. A shielded-only preference blocks an incompatible update and checks the output pool selected by the native proposal.
-- **Business case** demonstrates one organization paying 100 recurring contractors. A legitimate signed update can be reviewed, an unsigned change requires an independent check, and a signed privacy downgrade can be paused. The export contains aggregate counts. [Measured business scenario](demo/data/business.json)
+- **Contact Sentinel** remembers whether a verified name changed, expired or disappeared. An observed change stays visible across restart, even if the old address returns.
+- **Experimental Bonsai authentication** lets an independently pinned contact key authenticate a proposed destination. The sender explicitly accepts an eligible update and opens a fresh payment review.
+- **Shielded only** pauses incompatible changes even with a valid signature. Send and Quick Send share the same native proposal checks.
+- **For recurring payments**, the synthetic 100-contractor queue identifies 97 unchanged contacts, one signed update for approval, one independently unverified change and one privacy warning. Its export contains aggregate counts. [Wallet screenshots](docs/screenshots/README.md) · [Contractor results](demo/data/business.json)
 
 ## 3. Zcash Integration
 
-The current JavaScript ZNS SDK already supports cached local lookup. Our integration downloads a bounded shared listing over Nym for the active wallet network, preserves verified contact state, applies migration and privacy rules in Electron main, and checks exact outputs and selected pools in the native ZIP 321 proposal flow. Experimental post-quantum authentication for contact updates uses the published Bonsai implementation pinned to `zpq-blake2-160 0.4.0`. Upstream Zingo Labs provides Send, Quick Send, the Address Book, Nym transport and native proposal construction. Zcash Names provides the resolver protocol and SDK. [Measured SDK comparison](docs/zns-sdk-comparison.md) · [Architecture](docs/architecture.md) · [Upstream integration](docs/upstream-integration.md)
+| Capability | Testnet | Mainnet |
+| --- | --- | --- |
+| Shared Nym snapshot and local name lookup | Verified live | Verified live with opt-in |
+| Independent contact trust and signed updates | Verified offline | Same network-scoped workflow; native Mainnet fixture verified offline |
+| Named review and selected pool checks | Funded mock-regtest evidence; public rehearsal ready | Preview-only; funded Mainnet proposal unverified |
+| Public named transaction | Pending an authorized Testnet payment | Disabled |
 
-The resolver receives requests for the shared listing. Searches, saved contact bindings, verification state and signed-file contents stay local to the wallet. A recipient shares a public key and signed file with their sender. The independent fingerprint confirmation takes place through a separate trusted channel. Payment visibility still depends on the output pool. [Privacy and trust assumptions](docs/bonsai-contact-updates.md#trust-and-upgrade-status)
+**Recorded on clean `67a50c92`** · 439 Mainnet and 27 Testnet records, one shared request per read. Bonsai verification median **0.080 ms**, complete in-memory staging **0.159 ms**, 120 samples on Apple M1. [Recorded evidence](docs/evidence-index.md) · [Performance](docs/performance.md)
 
-| Evidence | Recorded result |
-| --- | --- |
-| 100-contractor loopback scenario | 97 unchanged, one eligible signed update, one unverified change, one privacy warning, zero additional resolver queries |
-| Current SDK 0.19.0 and Zingo | Zero name-specific requests for the measured synthetic forward-lookups in both |
-| Native Bonsai benchmark | 0.129 ms median, 0.145 ms p95 for a single verification on Apple M1 |
-| Unique-address monitoring | 27.937 ms p95 to refresh an unchanged 10,000-contact synthetic snapshot |
-| Public ZNS over Nym | 439 Mainnet records and 27 Testnet records, one shared request per complete response |
-
-[Benchmark scope and samples](docs/contact-diversity-benchmark.md) · [Testnet and mock-regtest evidence](docs/testnet-evidence.md)
+ZNS SDK 0.19 already resolves names from a local cache. Zingo Labs provides the wallet UI, native proposal engine and Nym connector. This feature combines fixed shared Nym reads with persistent contact continuity and native ZIP 321 proposal enforcement. Verification uses the published experimental Bonsai implementation `zpq-blake2-160 0.4.0`. The registry receives batch requests and timing metadata. Your lookup terms, contacts and approvals stay local. [SDK experiment](docs/zns-sdk-comparison.md) · [Trust model](docs/trust-model.md) · [Upstream integration](docs/upstream-integration.md)
 
 <a id="install-from-a-clean-checkout"></a>
 ## 4. Installation
 
-Use Node 22.12 or newer, Yarn Classic, stable Rust, CMake and the platform’s native build tools. Install Yarn with `npm install --global yarn@1.22.22` if needed. Use the exact submitted Git commit before installing the locked dependencies.
+Use Node 22.12+, Yarn Classic 1.22.22, stable Rust, CMake and platform build tools. From the reviewed revision:
 
 ```sh
 git clone https://github.com/sapogeth/zingo-private-contacts.git
@@ -59,49 +50,26 @@ cargo build --locked --release --manifest-path native/Cargo.toml --example conta
 <a id="reproduce-the-demo"></a>
 ## 5. Running the Project
 
-**Browser demo.** No wallet or build is needed. Serve only the standalone `demo/` directory, then open [the local demo](http://127.0.0.1:8000/).
+**Browser demo.** Open the local `demo/index.html` in a browser or serve the directory below. The seven scenarios run without a wallet, package install or credentials. The live and offline results are linked next to the simulations.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 ```
 
-The site can be deployed as an ordinary static folder. For GitHub Pages, upload only the contents of `demo/` as the static artifact. For Vercel, choose `demo` as the project root, use the Other preset, leave the build command empty and serve that directory. Its actions are labeled simulations and the charts link to recorded evidence. No external site has been deployed for this revision.
-
-**Wallet demo.** The [recording kit](docs/hackathon-demo.md#wallet-recording-setup) includes isolated testnet profile commands, stages for 100 contacts and a dry-run payment. The [recipient/sender walkthrough](docs/recipient-sender-walkthrough.md) shows offline key creation, QR export and independent enrollment. Do not use a personal wallet.
-
-**Mainnet opt-in.** Start the disposable wallet with `ZINGO_PRIVATE_CONTACTS_MAINNET=1 yarn start:prod`. Test the registry directly using `yarn private-contacts:mainnet-check`, which uses Nym and requires no wallet. [Capability matrix and commands](docs/mainnet-readiness.md)
-
-**Labs.** From the repository root, run `node scripts/private-contacts/privacy-lab.js` and open [local Privacy Lab](http://127.0.0.1:38862/), [SDK comparison](http://127.0.0.1:38862/sdk-comparison) or [Performance Lab](http://127.0.0.1:38862/performance).
+Open [the local demo](http://127.0.0.1:8000/). For the wallet use the [isolated demonstration](docs/hackathon-demo.md#wallet-recording-setup), [live Testnet rehearsal](docs/live-testnet-walkthrough.md) or [Mainnet opt-in](docs/mainnet-readiness.md#enable-locally).
 
 <a id="verify-and-measure"></a>
 ## 6. Testing
 
 ```sh
 yarn private-contacts:judge
-yarn private-contacts:verify
-yarn private-contacts:mainnet-check
-yarn private-contacts:benchmark
-yarn test:run --runInBand --silent
-yarn script:build
-cargo test --locked --release --manifest-path native/Cargo.toml --lib funded_private_contact_proposal_matches_exact_payment_and_never_broadcasts
+yarn --silent private-contacts:mainnet-check --warm --json
+yarn --silent private-contacts:mainnet-check --testnet --warm --json
+yarn --silent private-contacts:benchmark
 ```
 
-The judge command exercises the published Bonsai vector, native signed-file checks, network isolation, a funded local mock-regtest proposal and the 100-contractor workflow. It uses loopback services and the release artifacts above. Live checks run separately. [Reproduction and interpretation](docs/judge-guide.md)
-
-For the optional browser and Electron checks, install Playwright in an isolated directory after building the renderer.
-
-```sh
-qa="$(mktemp -d)"
-npm install --prefix "$qa" --no-save playwright@1.45.3
-export NODE_PATH="$qa/node_modules"
-node scripts/private-contacts/demo-smoke.js
-node scripts/private-contacts/ui-test.js --signed-updates
-node scripts/private-contacts/ui-test.js --privacy-downgrade
-node scripts/private-contacts/ui-test.js --recovery
-```
-
-Run `yarn --silent private-contacts:mainnet-check --testnet --warm --json` for the live Testnet check. [Live Testnet rehearsal](docs/live-testnet-walkthrough.md) · [Validation scope](docs/testnet-evidence.md)
+The first command runs without public network access after setup. It verifies published Bonsai fixtures, recipient and network controls, the funded local proposal and the contractor scenario. [Judge guide](docs/judge-guide.md) · [Evidence and checksums](docs/evidence-index.md)
 
 ## 7. Project Limitations
 
-Mainnet named previews require opt-in, and named execution is disabled on that network. A funded public Testnet payment and funded Mainnet proposal remain unverified. Changes between snapshots are outside the observation window. A seed restore cannot recreate local trust. The experiment uses one independently pinned signer per contact, and operators approve each change explicitly. [Limitations](docs/limitations.md) · [Recovery](docs/contact-recovery.md) · [Trust model](docs/trust-model.md)
+Mainnet named execution stays disabled. Public Testnet funding, authorization and confirmation are separate evidence stages. The registry reports its own chain view, and changes entirely between snapshots may go unnoticed. Recovery requires the local protected state or independent verification again. The browser demo uses synthetic interactions. [Payment evidence](docs/testnet-payment-evidence.md) · [Full limitations](docs/limitations.md) · [Recovery](docs/contact-recovery.md)

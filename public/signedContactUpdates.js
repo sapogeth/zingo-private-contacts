@@ -79,7 +79,7 @@ function createSignedContactUpdates({
       if (generation() !== generationAtStart || registry.lookup(name).revision !== live.revision)
         return { ok: false, error: "stale-review" };
       const error = context(wallet, name, update);
-      if (error) return { ok: false, error };
+      if (error) return { ok: false, error, ...(error === "shielded-required" && { signatureVerified: true }) };
       const token = id();
       pending = {
         wallet,
