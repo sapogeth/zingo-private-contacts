@@ -10,10 +10,17 @@
     ".": {
       "types": "./index.d.ts",
       "default": "./index.js"
+    },
+    "./sqlite-replay": {
+      "types": "./sqlite-replay.d.ts",
+      "default": "./sqlite-replay.js"
     }
   },
   "files": [
     "index.js",
+    "contact-context.js",
+    "sqlite-replay.js",
+    "sqlite-replay.d.ts",
     "index.d.ts",
     "examples",
     "README.md",
@@ -21,7 +28,11 @@
     "THIRD_PARTY_NOTICES.txt",
     "npm-shrinkwrap.json"
   ],
+  "devDependencies": {
+    "webpack": "5.106.2"
+  },
   "scripts": {
+    "build:demo": "node ../../scripts/private-contacts/build-trust-demo.js",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

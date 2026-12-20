@@ -4,7 +4,13 @@
 
 Zingo remembers the address you independently verified. It pauses a named payment when the destination changes and checks signed updates and privacy preferences before you pay.
 
-[Judge guide](docs/judge-guide.md) · [Verify a signed update](https://sapogeth.github.io/zingo-private-contacts/demo/index.html#verify) · [Try the interactive demo](https://sapogeth.github.io/zingo-private-contacts/demo/index.html) · [Technical evidence](docs/evidence-index.md) · [Installation](#4-installation)
+### Start here
+
+1. [Try the 60-second demo](https://sapogeth.github.io/zingo-private-contacts/demo/index.html#walkthrough). Watch Zingo block an old Send review when Alice’s address changes.
+2. [Verify a signed update](https://sapogeth.github.io/zingo-private-contacts/demo/index.html#verify). Compare a valid update with an expired one and see which checks require the wallet.
+3. [Open the confirmed desktop payment](docs/testnet-payment-evidence.md#desktop-send-payment-on-20-december). Match Send and Quick Send screenshots with the native Ironwood proposal and Testnet receipt.
+
+[Judge guide](docs/judge-guide.md) · [Technical evidence](docs/evidence-index.md) · [Installation](#4-installation)
 
 **Testnet and opt-in Mainnet.** Both registries were read live over Nym. Mainnet named payments are preview-only. A public named Testnet payment sent from Electron reached five confirmations in the separate recipient wallet. [Payment evidence](docs/testnet-payment-evidence.md#desktop-send-payment-on-20-december) Run `yarn private-contacts:judge` after setup.
 
@@ -56,7 +62,7 @@ cargo build --locked --release --manifest-path native/Cargo.toml --example conta
 <a id="reproduce-the-demo"></a>
 ## 5. Running the Project
 
-**Reusable trust example.** The [local trust demo](demo/trust.html) uses a shared API for the existing Bonsai contact record and a separate STVOR ES256 device grant. The [installable source package](packages/zcash-trust/README.md) can run outside Zingo. The wallet flow remains unchanged. [Dependency review and scope](docs/stvor-zcash-trust.md)
+**Reusable trust example.** The [local trust demo](demo/trust.html) uses a shared API for the existing Bonsai contact record and a separate STVOR ES256 device grant. The [installable source package](packages/zcash-trust/README.md) can run outside Zingo. The actual desktop import and the SDK share the same dependency-free contact context checks. Zingo still owns the native signature check, privacy policy, approval and payment proposal. [Dependency review and scope](docs/stvor-zcash-trust.md)
 
 
 **Desktop rehearsal.** Follow the [isolated setup](docs/judge-guide.md#desktop-rehearsal) to run `yarn private-contacts:demo` for Send and Quick Send. Transactions are simulated. [Packaging limitations](docs/experimental-release.md)
@@ -71,6 +77,16 @@ Open [the local demo](http://127.0.0.1:8000/). For the wallet use the [isolated 
 
 <a id="verify-and-measure"></a>
 ## 6. Testing
+
+Run `yarn setup` first for any root Yarn test or desktop build. For the independent SDK and website build, a fresh clone only needs Node 22.13+ and npm.
+
+```sh
+npm ci --ignore-scripts --prefix packages/zcash-trust
+npm test --prefix packages/zcash-trust
+npm run build:demo --prefix packages/zcash-trust
+```
+
+The checked-in browser demo opens directly without any toolchain. For wallet regressions:
 
 ```sh
 yarn private-contacts:judge

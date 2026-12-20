@@ -14,7 +14,7 @@ node examples/run.js
 node examples/benchmark.js
 ```
 
-Requires Node 22.12 or later. Use the unpacked package’s examples for a runnable local installation.
+Requires Node 22.12 or later for the browser-independent verifier. SQLite and the full test suite require Node 22.13 or later. Use the unpacked package’s examples for a runnable local installation.
 
 ```sh
 npm install --ignore-scripts /absolute/path/to/stvor-zcash-trust-0.1.0.tgz
@@ -32,9 +32,9 @@ node node_modules/@stvor/zcash-trust/examples/run.js
 | `evaluateTrust(kind, checks, reasons)` | Formats supplied check results. Use the verifier for actual security decisions. |
 | `NOT_EVALUATED` | Distinguishes an unavailable check from success. |
 
-The device signer signs the STVOR RFC 8785 UTF-8 encoding of the payload. The canonical envelope contains that payload and the STVOR base64url ES256 signature. See the [source example](examples/device-fixture.js). The application independently supplies the expected scope and P-256 key. It passes the current Unix time in seconds and an atomic replay store. The synthetic example uses a fixed clock. Sequence scope includes domain, purpose, network, issuer, subject, audience, resource and action. Key replacement keeps the sequence floor for the same scope. Use an atomic durable store and independently managed keys in a real service.
+The device signer signs the STVOR RFC 8785 UTF-8 encoding of the payload. The canonical envelope contains that payload and the STVOR base64url ES256 signature. See the [source example](examples/device-fixture.js). The application independently supplies the expected scope and P-256 key. It passes the current Unix time in seconds and an atomic replay store. The synthetic example uses a fixed clock. Sequence scope includes domain, purpose, network, issuer, subject, audience, resource and action. Key replacement keeps the sequence floor for the same scope. Use the optional `@stvor/zcash-trust/sqlite-replay` export for atomic, persistent floors on Node 22.13+. Protect the database path and manage keys independently. Device policy accepts a locally supplied `revokedKeyIds` list.
 
-The Bonsai adapter requires a known WASM binary, pinned public key and fingerprint, expected contact and address pair, network, current time and trusted sequence floor. It checks eligibility for review without writing trust state. The existing desktop wallet does not import this package.
+The Bonsai adapter requires a known WASM binary, pinned public key and fingerprint, expected contact and address pair, network, current time and trusted sequence floor. It checks eligibility for review without writing trust state. Zingo uses the same dependency-free context module in its existing reviewed native import path. The application build has no STVOR service or npm runtime dependency.
 
 No wallet seed, network service, automatic payment, key recovery, hybrid signature or signed decision receipt is required. The device grant is classical ES256. The experimental Bonsai path concerns contact authentication. It provides no assurance about consensus or shielded transaction security.
 

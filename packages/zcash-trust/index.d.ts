@@ -73,6 +73,7 @@ export interface DevicePolicy {
   key: { kty: "EC"; crv: "P-256"; x: string; y: string };
   expected: DeviceScope;
   replayStore: ReplayStore;
+  revokedKeyIds?: readonly string[];
 }
 export function createCanonicalAttestation(payload: DevicePayload): string;
 export function createBonsaiVerifier(binary: ArrayBuffer | Uint8Array): Promise<BonsaiVerifier>;

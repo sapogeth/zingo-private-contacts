@@ -1,4 +1,5 @@
 const { webcrypto } = require("node:crypto");
+const { checkContactContext } = require("./contactTrustContext");
 
 const MAX_FILE = 18_000;
 const REVIEW_MS = 120_000;
@@ -49,14 +50,17 @@ function createSignedContactUpdates({
     if (!live.ok) return live.reason;
     const saved = sentinel.record(wallet, name);
     if (!saved?.key) return "missing-key";
-    if (update.network !== networkForWallet(wallet) || update.name !== name) return "wrong-contact";
-    if (update.keyId !== saved.fingerprint) return "wrong-key";
-    if (update.sequence <= saved.sequence) return "sequence";
-    if (update.previous !== saved.address || update.destination !== live.address || saved.address === live.address)
-      return "address-mismatch";
     const seconds = Math.floor(now() / 1000);
-    if (update.expiresAt <= seconds) return "update-expired";
-    if (update.issuedAt > seconds) return "update-time";
+    const { error } = checkContactContext(update, {
+      network: networkForWallet(wallet),
+      name,
+      keyId: saved.fingerprint,
+      previous: saved.address,
+      destination: live.address,
+      sequenceFloor: saved.sequence,
+      now: seconds,
+    });
+    if (error) return error;
     return destinationStatus(update.destinationCapability, saved.shieldedOnly, seconds);
   }
 

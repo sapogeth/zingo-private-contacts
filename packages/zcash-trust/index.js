@@ -1,6 +1,7 @@
 "use strict";
 
 const { canonicalize, verifyCanonical, jwkThumbprint } = require("@stvor/core");
+const { checkContactContext } = require("./contact-context");
 
 const NOT_EVALUATED = "NOT_EVALUATED";
 const CONTACT = "contact-update";
@@ -163,23 +164,16 @@ async function verifyAttestation(raw, policy) {
     checks.signatureValid = true;
     checks.domainValid = true; // The existing wire verifier authenticates its fixed domain.
     checks.purposeValid = true;
-    checks.keyTrusted = record.keyId === keyId;
-    checks.networkValid = record.network === network;
-    checks.contextValid =
-      record.name === name &&
-      record.previous === previous &&
-      record.destination === destination &&
-      previous !== destination;
-    checks.timeValid =
-      Number.isSafeInteger(record.issuedAt) &&
-      Number.isSafeInteger(record.expiresAt) &&
-      record.issuedAt <= now &&
-      now < record.expiresAt;
-    checks.replayValid =
-      Number.isSafeInteger(sequenceFloor) &&
-      sequenceFloor >= 0 &&
-      Number.isSafeInteger(record.sequence) &&
-      record.sequence > sequenceFloor;
+    const { error: _walletError, ...contactChecks } = checkContactContext(record, {
+      network,
+      name,
+      keyId,
+      previous,
+      destination,
+      sequenceFloor,
+      now,
+    });
+    Object.assign(checks, contactChecks);
     const reasons = [];
     if (!checks.keyTrusted) reasons.push("wrong-key");
     if (!checks.networkValid) reasons.push("wrong-network");
@@ -207,6 +201,13 @@ async function verifyAttestation(raw, policy) {
 
   const { payload, signature } = envelope;
   const { key, expected, replayStore } = policy;
+  const revoked = policy.revokedKeyIds;
+  if (
+    revoked !== undefined &&
+    (!Array.isArray(revoked) || revoked.some((id) => typeof id !== "string" || !b64Key.test(id)))
+  )
+    return finish("revocation-policy-unavailable");
+  const revokedKey = revoked?.includes(payload.keyId) === true;
   if (
     !key ||
     key.kty !== "EC" ||
@@ -226,13 +227,13 @@ async function verifyAttestation(raw, policy) {
   checks.timeValid = payload.issuedAt <= now && now < payload.expiresAt;
   checks.policyCompatible = checks.contextValid; // The requested action is part of the locally configured scope.
   try {
-    checks.keyTrusted = payload.keyId === (await jwkThumbprint(pinnedKey));
+    checks.keyTrusted = !revokedKey && payload.keyId === (await jwkThumbprint(pinnedKey));
     checks.signatureValid = await verifyCanonical(payload, signature, pinnedKey);
   } catch {
     return finish("verifier-unavailable");
   }
   const reasons = [];
-  if (!checks.keyTrusted) reasons.push("wrong-key");
+  if (!checks.keyTrusted) reasons.push(revokedKey ? "revoked-key" : "wrong-key");
   if (!checks.signatureValid) reasons.push("invalid-signature");
   if (!checks.domainValid) reasons.push("wrong-domain");
   if (!checks.purposeValid) reasons.push("wrong-purpose");

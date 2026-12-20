@@ -209,3 +209,44 @@ test("device and contact files cannot be accepted by the other consumer", async 
   assert.equal((await verifyAttestation(contactRaw, policy)).decision, "BLOCK");
   assert.equal((await verifyAttestation(raw, await contactPolicy())).decision, "BLOCK");
 });
+
+test("a valid grant from a revoked key cannot consume the sequence", async () => {
+  const { raw, policy, payload } = await setup();
+  const revoked = await verifyAttestation(raw, { ...policy, revokedKeyIds: [payload.keyId] });
+  assert.equal(revoked.signatureValid, true);
+  assert.equal(revoked.keyTrusted, false);
+  assert.deepEqual(revoked.reasonCodes, ["revoked-key"]);
+  assert.equal((await verifyAttestation(raw, policy)).decision, "ALLOW");
+});
+
+test("SQLite replay floor persists across connections and reopen", async () => {
+  const { createSqliteReplayStore } = require("@stvor/zcash-trust/sqlite-replay");
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "zcash-trust-replay-"));
+  const file = path.join(dir, "replay.sqlite");
+  const stores = [];
+  try {
+    const open = () => {
+      const store = createSqliteReplayStore(file);
+      stores.push(store);
+      return store;
+    };
+    const first = open(),
+      second = open();
+    const { raw, policy, payload, sign } = await setup();
+    const outcomes = await Promise.all(
+      [first, second].map((replayStore) => verifyAttestation(raw, { ...policy, replayStore })),
+    );
+    assert.deepEqual(outcomes.map((r) => r.decision).sort(), ["ALLOW", "BLOCK"]);
+    stores.pop().close();
+    stores.pop().close();
+    const reopened = open();
+    assert.deepEqual((await verifyAttestation(raw, { ...policy, replayStore: reopened })).reasonCodes, ["replay"]);
+    assert.equal(
+      (await verifyAttestation(await sign({ ...payload, sequence: 2 }), { ...policy, replayStore: reopened })).decision,
+      "ALLOW",
+    );
+  } finally {
+    for (const store of stores) store.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
