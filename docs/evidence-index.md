@@ -9,6 +9,8 @@ Start here during judging. [Continuity readiness](continuity-readiness.md) · [P
 | Shared page bounds and inconsistent-page rejection | VERIFIED OFFLINE | [Registry tests](../scripts/private-contacts/verify.test.js) |
 | Independent enrollment, Bonsai v0.4.0 published vector, verified update and downgrade block | VERIFIED OFFLINE | [Protocol fixtures](../native/src/contact_update/tests.rs) · [Wallet screenshots](screenshots/README.md) |
 | Exact native proposal outputs, fee and actual selected pools | VERIFIED OFFLINE | [Funded mock-regtest](../native/src/private_contact_proposal_test.rs) |
+| Funded Electron Testnet preview to a real name | VERIFIED LIVE | [Read-only review](screenshots/funded-testnet-review.webp) · [Execution and repeat scope](evidence/funded-electron-c810d843.json) |
+| Protected continuity timeline in Electron | VERIFIED OFFLINE | [Restored contact capture](screenshots/observed-contact-history.webp) · [Fixture results](evidence/continuity-electron-fixtures-c810d843.json) |
 | Public Testnet named payment and three confirmations | VERIFIED LIVE | [Wallet verification](testnet-payment-evidence.md) · [Explorer](https://testnet.zcashexplorer.app/transactions/26be220ae80f3a4a38caf699c069d5f179d36c92ec8a70e109b8d9d5604949ac) · [Raw evidence](../demo/data/testnet-payment-c898815.json) |
 | 100 contractors and zero search-specific requests | VERIFIED OFFLINE | [Aggregate](../demo/data/business.json) · [Business check](../scripts/private-contacts/business-scenario.js) |
 | Browser wallet, contractor queue, policy rejection | SIMULATED | [One-file launch instructions](../README.md#5-running-the-project) |
@@ -19,5 +21,7 @@ Start here during judging. [Continuity readiness](continuity-readiness.md) · [P
 | Hosted CI on published `67a50c92` | VERIFIED OFFLINE | [GitHub Actions](https://github.com/sapogeth/zingo-private-contacts/actions/runs/50593446310) |
 
 Registry and benchmark results come from clean implementation **3aecf1fd064a62a1a95316807e26caa0edb14592**. The separate evidence commit adds the results after measurement. The earlier clean run and the original working-tree measurements remain available with their recorded provenance. [Recorded network runs](mainnet-evidence.md) · [Historical application results](contact-application-results.json)
+
+[Current verification report](continuity-verification.md) includes fresh clean-revision Nym samples, application benchmarks, and the test matrix.
 
 See the [SHA-256 manifest](evidence-manifest.json) and [checksum list](evidence/SHA256SUMS). From the repository root run `shasum -a 256 -c docs/evidence/SHA256SUMS`.

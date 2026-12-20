@@ -15,3 +15,8 @@ Captured with the production renderer in Electron on an isolated profile. WebP c
 | Testnet | [Separate Testnet Contact Sentinel in the review-only rehearsal](testnet-sentinel.webp) |
 
 To reproduce, build the renderer and run `scripts/private-contacts/ui-test.js` with Playwright and `ZINGO_PRIVATE_CONTACTS_CAPTURE_DIR` pointed at a temporary directory. Use the options `--signed-updates`, `--privacy-downgrade`, `--sentinel`, `--live-mainnet` and `--live-payment-preview`. The Mainnet integration test also switches to the Testnet wallet and checks that the previous snapshot is inaccessible.
+
+## Contact continuity release
+
+- [Observed contact history](observed-contact-history.webp) shows the B and A observations after the registered name points back to the saved address. This is the actual Zingo PC Address Book using synthetic Testnet contacts.
+- [Funded Testnet review](funded-testnet-review.webp) shows a production Electron confirmation screen reviewing a real Testnet name before any send. The native fee is visible, and preview mode disables broadcast. [Execution path and clean repeat](../testnet-payment-evidence.md#separate-funded-electron-preview)

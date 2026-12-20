@@ -12,6 +12,12 @@
 
 The explorer can establish transaction inclusion and block height. The recorded destination, amount and memo are wallet-local checks of a shielded transaction. The 0.027 TAZ treasury registration payment and the 0.0025 TAZ payment to the registered name have distinct transaction IDs.
 
-The live run used clean source commit `c8988153c693b57ceab95c3b33da1615e5b00024`, Zingo PC 3.1.1 and the pinned native addon. The [desktop walkthrough](live-testnet-walkthrough.md) describes owner-operated review and authorization. A desktop Send click and live History screenshot were unavailable for this run. The [wallet screenshot set](screenshots/README.md) labels its separate fixture review.
+The live run used clean source commit `c8988153c693b57ceab95c3b33da1615e5b00024`, Zingo PC 3.1.1 and the pinned native addon. The [desktop walkthrough](live-testnet-walkthrough.md) describes owner-operated review and authorization. This confirmed transaction has no recorded desktop Send click. [Separate funded Electron preview](#separate-funded-electron-preview)
 
 Run `yarn private-contacts:judge` for the funded mock-regtest regression without network spending. [Evidence index](evidence-index.md)
+
+## Separate funded Electron preview
+
+The production Electron renderer independently verified the same Testnet name, opened the real review and matched the full destination, 0.0025 TAZ, memo, 0.00002 TAZ fee and Ironwood output against the native proposal. Send was disabled throughout. This review has its own demo memo and did not produce the historical TXID above.
+
+The successful preview used the clean renderer sources from `05e3d574` and a working tree with the updated test harness and documentation. A clean repeat on `c810d843` paused when its rescan did not report sufficient confirmed shielded funds. No new desktop broadcast or recipient-side receipt was attempted. [Screenshot](screenshots/funded-testnet-review.webp) · [Machine-readable evidence for both runs](evidence/funded-electron-c810d843.json)

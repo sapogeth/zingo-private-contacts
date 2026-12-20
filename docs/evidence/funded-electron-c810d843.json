@@ -1,0 +1,54 @@
+{
+  "electronReview": {
+    "status": "PASS",
+    "network": "test",
+    "liveNymWalletSnapshot": true,
+    "isolatedTestnetPreview": true,
+    "fundedProposal": {
+      "status": "PASS",
+      "sourceCommit": "05e3d574458e8d7e210a3203cfa460eb980efa64",
+      "workingTree": "modified",
+      "environment": {
+        "electron": "45.6.1",
+        "node": "v22.24.0",
+        "os": "Darwin 23.1.0",
+        "arch": "arm64",
+        "application": "3.1.1"
+      },
+      "sampledAtUtc": "2026-12-20T10:18:40.233Z",
+      "recipientName": "zpccontinuityba1b66.zec",
+      "independentAddressMatched": true,
+      "amountZat": 250000,
+      "memo": "Private Contacts Testnet review",
+      "feeZat": 2000,
+      "nativePools": [
+        "Ironwood"
+      ],
+      "finalReviewVisible": true,
+      "sendButtonAvailable": false,
+      "desktopSendClicked": false,
+      "recipientConfirmation": false
+    },
+    "lookupAfterNymOff": "disabled",
+    "broadcast": false
+  },
+  "repeatOnCleanCommit": {
+    "sourceCommit": "c810d843ea1521d7801de9d82efa8e8fd822c247",
+    "status": "BLOCKED",
+    "reason": "The synchronized isolated copy did not report enough confirmed shielded funds."
+  },
+  "captureProvenance": "The renderer and native addon match the recorded source commit. The successful preview used a test-runner change to rescan the disposable wallet and accompanying documentation.",
+  "executionPath": "Electron production renderer → Wallet main named-payment guard → Rust/Neon native proposal. A second native quote verified amount, type and fee; neither was submitted.",
+  "separateHistoricalTestnetPayment": {
+    "sourceCommit": "c8988153c693b57ceab95c3b33da1615e5b00024",
+    "executionPath": "Zingo named-payment guard and native proposal through Node",
+    "network": "Zcash Testnet",
+    "txid": "26be220ae80f3a4a38caf699c069d5f179d36c92ec8a70e109b8d9d5604949ac",
+    "blockHeight": 4765346,
+    "confirmationsObserved": 3,
+    "feeZat": 2000,
+    "desktopSendClicked": false,
+    "recipientWalletConfirmed": true,
+    "explorer": "https://testnet.zcashexplorer.app/transactions/26be220ae80f3a4a38caf699c069d5f179d36c92ec8a70e109b8d9d5604949ac"
+  }
+}

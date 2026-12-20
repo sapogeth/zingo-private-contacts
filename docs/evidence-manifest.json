@@ -259,6 +259,96 @@
       "scope": "VERIFIED LIVE",
       "samples": 1,
       "command": "Zingo named-payment guard and native addon through local Node harness; sender and recipient native transaction records"
+    },
+    {
+      "path": "docs/evidence/continuity-benchmark-05e3d574.json",
+      "sha256": "8ebab9e8e3014500f6c5a8b4706748e08727972813ffde9417fc7a9c7b00e5f5",
+      "sourceCommit": "05e3d574458e8d7e210a3203cfa460eb980efa64",
+      "workingTree": "clean",
+      "scope": "VERIFIED OFFLINE",
+      "command": "yarn --silent private-contacts:benchmark"
+    },
+    {
+      "path": "docs/evidence/continuity-snapshots-05e3d574.json",
+      "sha256": "bbafa619dee526936291d9f58964b18d5160d319489e6d66a92ae4cd62687af8",
+      "sourceCommit": "05e3d574458e8d7e210a3203cfa460eb980efa64",
+      "workingTree": "clean",
+      "scope": "VERIFIED OFFLINE",
+      "command": "node scripts/private-contacts/migration-benchmark.js --generate-diverse"
+    },
+    {
+      "path": "docs/evidence/continuity-judge-c810d843.json",
+      "sha256": "6bdbecc62d959bdec4af840d13315e4c02af48021b7dd7eb634ad87d6136eff2",
+      "sourceCommit": "c810d843ea1521d7801de9d82efa8e8fd822c247",
+      "workingTree": "clean",
+      "scope": "VERIFIED OFFLINE",
+      "command": "yarn --silent private-contacts:judge --json"
+    },
+    {
+      "path": "docs/evidence/privacy-observatory-c810d843.json",
+      "sha256": "afe01d276691a4d80d218df99dcca58586bedefc138366b774c055635cb31c87",
+      "sourceCommit": "c810d843ea1521d7801de9d82efa8e8fd822c247",
+      "workingTree": "clean",
+      "scope": "VERIFIED OFFLINE · loopback fixture",
+      "command": "node scripts/private-contacts/privacy-lab.js --json"
+    },
+    {
+      "path": "docs/evidence/continuity-mainnet-c810d843.json",
+      "sha256": "16072b513e2f4f524850233201e6bf4af81e706c6dfe0dd70e10d83fd9af37da",
+      "sourceCommit": "c810d843ea1521d7801de9d82efa8e8fd822c247",
+      "workingTree": "clean",
+      "scope": "VERIFIED LIVE",
+      "command": "yarn --silent private-contacts:mainnet-check --warm --json"
+    },
+    {
+      "path": "docs/evidence/continuity-testnet-c810d843.json",
+      "sha256": "523def6cc18060710152440ee0f52c9e4f808bdddeb1a218b0ec1cec00d40d7c",
+      "sourceCommit": "c810d843ea1521d7801de9d82efa8e8fd822c247",
+      "workingTree": "clean",
+      "scope": "VERIFIED LIVE",
+      "command": "yarn --silent private-contacts:mainnet-check --testnet --warm --json"
+    },
+    {
+      "path": "docs/evidence/continuity-proposal-05e3d574.json",
+      "sha256": "d674177242614c70604f9319b405897463268e4a21f4ba815150528fe46dc128",
+      "sourceCommit": "05e3d574458e8d7e210a3203cfa460eb980efa64",
+      "workingTree": "clean",
+      "scope": "VERIFIED OFFLINE",
+      "command": "ZINGO_CONTACT_PROPOSAL_BENCHMARK=1 cargo test --locked --offline --release --manifest-path native/Cargo.toml --lib funded_private_contact_proposal_matches_exact_payment_and_never_broadcasts -- --nocapture"
+    },
+    {
+      "path": "docs/evidence/funded-electron-c810d843.json",
+      "sha256": "0be98c19ad0d6ad4afa45271fee82dd9a6636b0439a4e41a30e3c4957569cd6b",
+      "sourceCommit": "05e3d574458e8d7e210a3203cfa460eb980efa64",
+      "workingTree": "modified",
+      "scope": "VERIFIED LIVE · funded preview, no broadcast",
+      "command": "node scripts/private-contacts/ui-test.js --live-payment-preview",
+      "network": "Testnet",
+      "samples": 1
+    },
+    {
+      "path": "docs/evidence/continuity-electron-fixtures-c810d843.json",
+      "sha256": "558202670499d49955eba1c6afd3a0cd5a5c6c9c12707a0f1172979bfd534f77",
+      "sourceCommit": "c810d843ea1521d7801de9d82efa8e8fd822c247",
+      "workingTree": "clean",
+      "scope": "VERIFIED OFFLINE · fixture results include per-run revision",
+      "command": "node scripts/private-contacts/ui-test.js --sentinel / --signed-updates / --quick-send"
+    },
+    {
+      "path": "docs/screenshots/funded-testnet-review.webp",
+      "sha256": "19aa3c5968d7f456d6ef2d9450fda8d63dd510aee6bc220bf13bc3511bcf2057",
+      "sourceCommit": "05e3d574458e8d7e210a3203cfa460eb980efa64",
+      "workingTree": "modified",
+      "scope": "Production Electron UI with funded Testnet preview",
+      "command": "node scripts/private-contacts/ui-test.js --live-payment-preview"
+    },
+    {
+      "path": "docs/screenshots/observed-contact-history.webp",
+      "sha256": "90d99262b615c5db7a8b884382b3def6502693c46e1c15ba858c4684512f90c0",
+      "sourceCommit": "c810d843ea1521d7801de9d82efa8e8fd822c247",
+      "workingTree": "clean",
+      "scope": "Production Electron UI with synthetic Testnet contacts",
+      "command": "node scripts/private-contacts/ui-test.js --sentinel"
     }
   ]
 }

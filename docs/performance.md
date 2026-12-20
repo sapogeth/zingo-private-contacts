@@ -1,5 +1,34 @@
 # Performance
 
+## Contact history release rerun
+
+The application benchmark ran on clean `05e3d574` with an Apple M1, macOS 14.1.1, Node 22.24.0, Rust 1.95.0 and a release native addon. It used 120 recorded samples after 10 warmups per microbenchmark and a public synthetic signed file. Timings are in milliseconds and exclude network work. The machine also ran local verification during sampling. The high-tail values describe this run.
+
+| Stage | Min | Median | p95 | p99 | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Signed JSON parsing | 0.010250 | 0.012292 | 0.026833 | 0.236542 | 5.236000 |
+| Fingerprint processing | 0.020750 | 0.031229 | 0.635500 | 2.911916 | 10.310417 |
+| Native Bonsai signature verification | 0.126167 | 0.127979 | 0.590334 | 1.031542 | 1.666917 |
+| Complete in-memory migration staging | 0.247250 | 0.279229 | 1.597875 | 4.089000 | 21.113708 |
+| One bounded history update | 0.002583 | 0.003625 | 0.039041 | 0.355916 | 0.672875 |
+| Local lookup, 1 entry | 0.000188 | 0.000213 | 0.000759 | 0.003197 | 0.004217 |
+| Local lookup, 100 entries | 0.000255 | 0.000420 | 0.001322 | 0.002314 | 0.004035 |
+| Local lookup, 1000 entries | 0.000223 | 0.000373 | 0.001045 | 0.001540 | 0.004048 |
+| Local lookup, 10000 entries | 0.000430 | 0.000757 | 0.002323 | 0.003575 | 0.017971 |
+
+The history sample records one changed registry observation into a bounded in-memory history. It excludes safeStorage encryption, disk writes and renderer work. Local lookups are per-operation values from batches of 100 lookups.
+
+The distinct-address snapshot and funded mock-regtest proposal each used 30 timed samples after five warmups. The panel omits p99 for these sample sizes.
+
+| Workload | Min | Median | p95 | Max |
+| --- | ---: | ---: | ---: | ---: |
+| Initial snapshot, 100 contacts | 0.786 | 0.995 | 1.415 | 1.714 |
+| Initial snapshot, 1000 contacts | 9.629 | 14.957 | 181.001 | 182.509 |
+| Initial snapshot, 10000 contacts | 88.880 | 106.161 | 218.090 | 347.027 |
+| Funded native proposal validation | 1.469 | 1.488 | 1.838 | 2.212 |
+
+[Application raw samples](evidence/continuity-benchmark-05e3d574.json) · [Snapshot raw samples](evidence/continuity-snapshots-05e3d574.json) · [Native proposal samples](evidence/continuity-proposal-05e3d574.json)
+
 ## Clean revision rerun
 
 The clean implementation **3aecf1fd** repeated the same 120-sample workload. Median / p95 / p99 in ms were **0.007020 / 0.009708 / 0.021375** for JSON parsing, **0.016188 / 0.025125 / 0.092959** for fingerprint handling, **0.083187 / 0.097375 / 0.119583** for native verification, and **0.169625 / 0.200083 / 0.238625** for complete in-memory staging. [Raw implementation samples](evidence/benchmark-3aecf1f.json)

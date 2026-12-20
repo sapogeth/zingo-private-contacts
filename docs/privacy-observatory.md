@@ -8,6 +8,6 @@ The synthetic loopback experiment records resolver requests before and after two
 node scripts/private-contacts/privacy-lab.js --json
 ```
 
-Inspect `shared.requestsDuringLocalSearches`, `nameDependentRequests`, and `scheduledSnapshotRequests`. The first measures the request delta from the existing live fixture trace during just the two lookups. The byte counts cover response bodies across the experiment. Duration measures the combined loopback workload. [Fixture trace](contact-sentinel-privacy-lab.json)
+Inspect `shared.requestsDuringLocalSearches`, `nameDependentRequests`, and `scheduledSnapshotRequests`. The first measures the request delta from the existing live fixture trace during just the two lookups. The byte counts cover response bodies across the experiment. Duration measures the combined loopback workload. [Current fixture trace](evidence/privacy-observatory-c810d843.json)
 
 The independent live registry samples report Nym transport, snapshot counts, response bytes, native address validation and local lookup timings. Their timings include network work. The snapshot application benchmark measures processing separately. [Network run](mainnet-evidence.md) · [Performance](performance.md)
