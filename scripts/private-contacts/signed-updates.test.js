@@ -133,6 +133,11 @@ test("signed updates preserve trusted address until approval and persist only th
     fingerprint: digest(key),
     sequence: 1,
     verifiedAt: now,
+    verificationMethod: "signed-accepted",
+    history: [
+      { kind: "verified", at: now, address: A },
+      { kind: "signed-accepted", at: now, address: B },
+    ],
     shieldedAddress: false,
     transparentAddress: true,
   });

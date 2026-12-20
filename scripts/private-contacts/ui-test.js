@@ -7,6 +7,7 @@ const { setTimeout: delay } = require("node:timers/promises");
 const { once } = require("node:events");
 const fs = require("node:fs");
 const http = require("node:http");
+const os = require("node:os");
 const path = require("node:path");
 const { _electron } = require("playwright");
 const { A, B, C, MAX, MAX_CHANGED, rows } = require("./fixtures");
@@ -43,6 +44,17 @@ async function run() {
   const quickSend = process.argv.includes("--quick-send");
   const liveMainnet = process.argv.includes("--live-mainnet");
   const livePayment = process.argv.includes("--live-payment-preview");
+  const fundedPreview = process.env.ZINGO_PRIVATE_CONTACTS_FUNDED_PROFILE;
+  const recipientName = process.env.ZINGO_PRIVATE_CONTACTS_RECIPIENT_NAME;
+  const recipientAddress = process.env.ZINGO_PRIVATE_CONTACTS_RECIPIENT_ADDRESS;
+  const walletFile = "private-contacts-test.dat";
+  if (fundedPreview) {
+    assert.ok(livePayment && !liveMainnet, "Funded profile is only accepted for the isolated Testnet preview");
+    assert.match(recipientName ?? "", /^[a-z0-9]{1,62}$/);
+    assert.match(recipientAddress ?? "", /^utest1[a-z0-9]{80,500}$/);
+    assert.ok(fs.existsSync(path.join(fundedPreview, ".private-contacts-demo")));
+    assert.ok(fs.existsSync(path.join(fundedPreview, ".testnet-payment-rehearsal")));
+  }
   const liveRegistry = liveMainnet || livePayment || process.argv.includes("--live-registry");
   const sentinelDemo = process.argv.includes("--sentinel");
   const privacyDemo = process.argv.includes("--privacy-downgrade");
@@ -55,6 +67,15 @@ async function run() {
     mainnet: liveMainnet,
     livePayment,
   });
+  if (fundedPreview) {
+    const relativeWallet = path.join("wallets", "testnet3", walletFile);
+    const source = path.join(fundedPreview, relativeWallet);
+    assert.equal(fs.realpathSync(source), path.join(fs.realpathSync(fundedPreview), relativeWallet));
+    assert.ok(fs.statSync(source).isFile());
+    const copy = path.join(root, relativeWallet);
+    fs.copyFileSync(source, copy);
+    fs.chmodSync(copy, 0o600);
+  }
   const fixtureRoot = path.join(root, "public-signed-fixtures");
   const cli = path.join(
     project,
@@ -179,6 +200,74 @@ async function run() {
           await capture("testnet-sentinel", panel);
         }
       }
+      let fundedReview;
+      if (fundedPreview) {
+        const lookup = await rpc("zns:resolve", recipientName, "test");
+        assert.ok(
+          lookup.ok && lookup.address === recipientAddress && !lookup.fixture,
+          "Independent address differs from live snapshot",
+        );
+        const alias = recipientName + ".zec";
+        const memo = "Private Contacts Testnet review";
+        await page.getByRole("link", { name: "Send", exact: true }).click();
+        await page.getByRole("textbox", { name: "Recipient address", exact: true }).fill(alias);
+        await page.getByRole("button", { name: "Pay " + alias, exact: true }).click();
+        await page.getByRole("spinbutton", { name: "Amount", exact: true }).fill("0.0025");
+        await page.getByRole("textbox", { name: "Memo", exact: true }).fill(memo);
+        const review = page.getByRole("button", { name: "Review & send", exact: true });
+        await review.press("Space");
+        const first = page.getByRole("dialog", { name: "Not verified" });
+        await first.getByRole("button", { name: "Verify address separately" }).click();
+        const independent = first.getByRole("textbox", { name: "Independent address" });
+        assert.equal(await independent.inputValue(), "");
+        await independent.fill(recipientAddress);
+        await first.getByRole("button", { name: "Save verification" }).click();
+        await hidden(first);
+        await review.press("Space");
+        const final = page.getByRole("dialog", { name: "Confirm Transaction" });
+        await visible(final.getByText("Testnet rehearsal: review only. No transaction will be sent."));
+        await visible(final.getByText("Address matches your saved verification"));
+        await visible(final.getByText(memo, { exact: true }));
+        const address = final.getByRole("button", { name: "Copy address" });
+        assert.equal(await address.getAttribute("title"), recipientAddress);
+        const shown = await final.innerText();
+        assert.match(shown, /0\.0025 TAZ/);
+        assert.equal(await final.getByRole("button", { name: "Confirm & send" }).count(), 0);
+        await capture("funded-testnet-review", final);
+        await final.getByRole("button", { name: "Cancel", exact: true }).click();
+        const quote = await rpc("zns:review", "test", [
+          { name: recipientName, address: recipientAddress, amount: 250_000, memo },
+        ]);
+        assert.ok(quote.ok && quote.testnetPreview && quote.pools.length === 1);
+        assert.ok(shown.includes(String(quote.fee / 100_000_000)));
+        assert.ok(shown.includes(quote.pools[0]));
+        await rpc("zns:cancel", quote.token);
+        fundedReview = {
+          status: "PASS",
+          sourceCommit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: project, encoding: "utf8" }).trim(),
+          workingTree: execFileSync("git", ["status", "--porcelain"], { cwd: project, encoding: "utf8" }).trim()
+            ? "modified"
+            : "clean",
+          environment: {
+            electron: require("electron/package.json").version,
+            node: process.version,
+            os: os.type() + " " + os.release(),
+            arch: process.arch,
+            application: require("../../package.json").version,
+          },
+          sampledAtUtc: new Date().toISOString(),
+          recipientName: alias,
+          independentAddressMatched: true,
+          amountZat: 250_000,
+          memo,
+          feeZat: quote.fee,
+          nativePools: quote.pools,
+          finalReviewVisible: true,
+          sendButtonAvailable: false,
+          desktopSendClicked: false,
+          recipientConfirmation: false,
+        };
+      }
       assert.notEqual((await rpc("mixnet:get-status")).mode, "switched_off");
       await rpc("mixnet:disable");
       assert.equal((await probe()).reason, "disabled");
@@ -187,7 +276,13 @@ async function run() {
           status: "PASS",
           network: chain,
           liveNymWalletSnapshot: true,
-          ...(livePayment && { isolatedTestnetPreview: true, fundedProposal: "BLOCKED" }),
+          ...(livePayment && {
+            isolatedTestnetPreview: true,
+            fundedProposal: fundedReview ?? {
+              status: "REQUIRES OWNER",
+              reason: "Funded isolated wallet input omitted",
+            },
+          }),
           lookupAfterNymOff: "disabled",
           broadcast: false,
         }),
@@ -563,6 +658,12 @@ async function run() {
       await sentinelPanel.getByRole("button", { name: "Contact details for max.zec" }).press("Enter");
       const details = page.getByRole("dialog", { name: "Previously observed address change" });
       await visible(details.getByRole("button", { name: "Verify address separately" }));
+      await details.getByText("Verification details", { exact: true }).click();
+      const timeline = details.getByRole("list", { name: "Recent contact history" });
+      assert.equal(await timeline.getByRole("listitem").count(), 2);
+      assert.match(await timeline.getByRole("listitem").first().innerText(), new RegExp(MAX_CHANGED));
+      assert.match(await timeline.getByRole("listitem").last().innerText(), new RegExp(MAX));
+      await capture("observed-contact-history", details);
       await details.getByRole("button", { name: "Cancel", exact: true }).click();
       await dashboard.click();
       await page.getByRole("button", { name: "Hide amounts", exact: true }).click();
@@ -791,13 +892,14 @@ async function run() {
     );
   } catch (e) {
     const windows = app?.windows() ?? [];
-    if (windows[0] && !windows[0].isClosed()) {
+    if (!fundedPreview && windows[0] && !windows[0].isClosed()) {
       console.error((await windows[0].locator("body").innerText()).split("\n").slice(0, 55).join("\n"));
     }
     throw e;
   } finally {
     await stopCapture?.().catch(() => {});
     await app?.close();
+    if (fundedPreview) fs.rmSync(root, { recursive: true, force: true });
     assets.closeAllConnections();
     resolver?.closeAllConnections();
     assets.close();

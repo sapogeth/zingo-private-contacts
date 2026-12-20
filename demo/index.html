@@ -60,6 +60,7 @@
         </div>
         <div class="wallet-grid">
           <nav class="scenarios" aria-label="Wallet scenarios">
+            <button type="button" data-scenario="journey" aria-pressed="false">Walk through a changed address</button>
             <button type="button" data-scenario="verified" aria-pressed="true">Verified payment</button>
             <button type="button" data-scenario="changed" aria-pressed="false">Unexpected address change</button>
             <button type="button" data-scenario="signed" aria-pressed="false">Authenticated update</button>
@@ -81,6 +82,7 @@
               <dl id="outcome" aria-label="Payment details"></dl>
               <button type="button" id="next" class="primary" disabled>Open payment review</button>
             </div>
+            <a id="journey-evidence" href="#evidence" hidden>Open transaction and recorded evidence</a>
           </article>
         </div>
         <noscript
@@ -131,6 +133,32 @@
         <p class="eyebrow">Recorded evidence</p>
         <h2 id="evidence-title">Real results from the wallet code</h2>
         <div class="evidence-grid">
+          <article>
+            <h3>Privacy Observatory</h3>
+            <p>In a synthetic resolver trace, two local searches reused the same snapshot.</p>
+            <dl>
+              <div>
+                <dt>Remote requests during those searches</dt>
+                <dd>0</dd>
+              </div>
+              <div>
+                <dt>Scheduled refreshes plus initial snapshot</dt>
+                <dd>3 requests</dd>
+              </div>
+              <div>
+                <dt>Responses across those snapshots</dt>
+                <dd>28,965 bytes</dd>
+              </div>
+            </dl>
+            <p>
+              The fixture uses loopback. Live snapshot transport is shown separately. Wallet sync traffic is outside
+              this trace.
+            </p>
+            <a
+              href="https://github.com/sapogeth/zingo-private-contacts/blob/main/docs/contact-sentinel-privacy-lab.json"
+              >Recorded synthetic trace</a
+            >
+          </article>
           <article>
             <h3>Live registry through Nym</h3>
             <dl>

@@ -19,6 +19,13 @@ export type PrivateContactStatus = {
   current?: string;
   syncedAt?: number;
   verifiedAt?: number;
+  lastSuccess?: number;
+  verificationMethod?: "verified" | "signed-accepted";
+  history?: {
+    at: number;
+    kind: "verified" | "signed-accepted" | "observed" | "missing" | "expired";
+    address?: string;
+  }[];
   fixture?: boolean;
   revision?: number;
   enrolled?: boolean;

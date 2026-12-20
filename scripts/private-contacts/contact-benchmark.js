@@ -18,6 +18,8 @@ const summarize = (samplesMs) => {
     medianMs: (ordered[ordered.length / 2 - 1] + ordered[ordered.length / 2]) / 2,
     p95Ms: quantile(0.95),
     p99Ms: quantile(0.99),
+    minMs: ordered[0],
+    maxMs: ordered.at(-1),
     samplesMs,
   };
 };
@@ -40,8 +42,24 @@ async function run() {
       const parsed = JSON.parse(await native.contact_capability(address, "test"));
       return parsed.ok && parsed.capability;
     };
-    const rawSamples = { jsonParse: [], keyFingerprint: [], nativeSignature: [], stagedUpdate: [] };
+    const rawSamples = {
+      jsonParse: [],
+      keyFingerprint: [],
+      nativeSignature: [],
+      stagedUpdate: [],
+      historyObservation: [],
+    };
     const lookups = {};
+    let historyRecords = { [record.name]: { address: record.previous } };
+    const historySentinel = createContactSentinel({
+      read: () => historyRecords,
+      write: (_wallet, value) => {
+        historyRecords = value;
+      },
+    });
+    const observations = [record.destination, record.previous].map(
+      (address) => new Map([[record.name, { address, expiresAt: Infinity }]]),
+    );
     for (const size of [1, 100, 1000, 10_000]) {
       const entries = new Map(
         addresses.slice(0, size).map((address, index) => [`fixture${index}`, { address, expiresAt: Infinity }]),
@@ -92,12 +110,16 @@ async function run() {
           started = performance.now();
           assert.ok((await signed.stage("test", record.name, 1, async () => file)).ok);
           const reviewMs = performance.now() - started;
+          started = performance.now();
+          historySentinel.observe("test", observations[(i + warmups) % 2]);
+          const historyMs = performance.now() - started;
           if (i >= 0) {
             rawSamples.jsonParse.push(parseMs);
             rawSamples.keyFingerprint.push(keyMs);
             assert.ok(Number.isFinite(nativeMs));
             rawSamples.nativeSignature.push(nativeMs);
             rawSamples.stagedUpdate.push(reviewMs);
+            rawSamples.historyObservation.push(historyMs);
           }
         }
         lookups[size] = {
@@ -121,6 +143,8 @@ async function run() {
         bonsai: "0.4.0",
         rustc: execFileSync("rustc", ["--version"], { encoding: "utf8" }).trim(),
         source: execFileSync("git", ["hash-object", __filename], { encoding: "utf8" }).trim(),
+        commit: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+        workingTree: execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim() ? "modified" : "clean",
       },
       warmups,
       measuredSamples,

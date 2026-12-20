@@ -453,7 +453,7 @@ test("decoder work is reused only across valid snapshots and registration expiry
   registry.stop();
 });
 
-const { createContactSentinel } = require("../../public/contactSentinel");
+const { createContactSentinel, validContactHistory } = require("../../public/contactSentinel");
 const { compare } = require("./privacy-lab");
 const { MAX, MAX_CHANGED } = require("./fixtures");
 
@@ -514,14 +514,29 @@ test("Sentinel remembers changed, expired and missing observations without rewri
   sentinel.observe("wallet", h.snapshot(B, "expired", MAX_CHANGED));
   assert.equal(h.writes, initialWrites + 1, "one protected write for the whole snapshot");
   sentinel.observe("wallet", h.snapshot(B, "missing", MAX_CHANGED));
-  assert.equal(h.writes, initialWrites + 1, "unchanged warnings do not rewrite protected storage");
-  assert.deepEqual(sentinel.record("wallet", "alice"), { address: A, interrupted: true, verifiedAt: clock });
+  assert.equal(h.writes, initialWrites + 2, "missing and expired are different observations");
+  sentinel.observe("wallet", h.snapshot(B, "missing", MAX_CHANGED));
+  assert.equal(h.writes, initialWrites + 2, "identical observations do not rewrite protected storage");
+  assert.deepEqual(sentinel.record("wallet", "alice"), {
+    address: A,
+    interrupted: true,
+    verifiedAt: clock,
+    verificationMethod: "verified",
+    history: [
+      { kind: "verified", at: clock, address: A },
+      { kind: "observed", at: clock, address: B },
+    ],
+  });
   assert.deepEqual(sentinel.record("other", "alice"), { address: A });
   assert.equal(sentinel.status(sentinel.record("wallet", "bob"), { ok: false, reason: "expired" }), "expired");
   assert.equal(sentinel.status(sentinel.record("wallet", "bob"), { ok: false, reason: "not-found" }), "not-found");
 
   const restarted = createContactSentinel(h.storage);
   restarted.observe("wallet", h.snapshot());
+  assert.deepEqual(
+    restarted.record("wallet", "alice").history.map(({ address }) => address),
+    [A, B, A],
+  );
   for (const [name, address] of [
     ["alice", A],
     ["bob", C],
@@ -535,6 +550,25 @@ test("Sentinel remembers changed, expired and missing observations without rewri
   restarted.save("wallet", "max", MAX);
   assert.equal(restarted.status(restarted.record("wallet", "max"), { ok: true, address: MAX }), "matches");
   assert.equal(restarted.record("wallet", "alice").interrupted, true);
+  assert.equal(restarted.record("wallet", "bob"), undefined, "deleting trust deletes its observation history");
+});
+
+test("history stays bounded and leaves signed acceptance distinct from registry observations", () => {
+  const h = sentinelHarness();
+  const sentinel = createContactSentinel(h.storage);
+  sentinel.save("wallet", "alice", A);
+  for (let index = 0; index < 20; index++) sentinel.observe("wallet", h.snapshot(index % 2 ? A : B));
+  const saved = sentinel.record("wallet", "alice");
+  assert.equal(saved.history.length, 12);
+  assert.equal(saved.verificationMethod, "verified");
+  assert.equal(validContactHistory(saved.history, 512), true);
+  assert.equal(validContactHistory([...saved.history, { kind: "observed", at: clock, address: A }], 512), false);
+  assert.equal(validContactHistory([{ kind: "missing", at: clock, address: A }], 512), false);
+  sentinel.acceptUpdate("wallet", "alice", B, 5, { shieldedReceivers: [], transparentReceiver: true });
+  const accepted = sentinel.record("wallet", "alice");
+  assert.equal(accepted.verificationMethod, "signed-accepted");
+  assert.deepEqual(accepted.history.at(-1), { kind: "signed-accepted", at: clock, address: B });
+  assert.equal(accepted.interrupted, undefined);
 });
 
 test("Sentinel observes only accepted snapshots and fails closed through storage and registry failures", async () => {

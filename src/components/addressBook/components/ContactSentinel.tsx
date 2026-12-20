@@ -142,7 +142,7 @@ function Overview({ compact, chain }: { compact: boolean; chain: ServerChainName
       ) : (
         <>
           {error && <div role="alert">{t("privateContacts.storage")}</div>}
-          {!discreet && chain === ServerChainNameEnum.mainChainName && kind === "ready" && (
+          {!discreet && kind === "ready" && (
             <form
               className={styles.search}
               onSubmit={(event) => {

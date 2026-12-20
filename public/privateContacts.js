@@ -290,14 +290,18 @@ function createPaymentGuard({
   };
   function inspect(wallet, name, address) {
     const live = registry.lookup(name);
-    if (!live.ok) return { kind: live.reason };
+    const lastSuccess = registry.describe?.().lastSuccess;
+    if (!live.ok) return { kind: live.reason, ...(lastSuccess && { lastSuccess }) };
     const data = bindings.get(wallet, name);
     const saved = typeof data === "string" ? { address: data } : data;
     const detail = {
-      current: live.address,
       previous: saved?.address,
-      syncedAt: live.syncedAt,
+      ...(lastSuccess && { lastSuccess }),
       ...(saved?.verifiedAt && { verifiedAt: saved.verifiedAt }),
+      ...(saved?.verificationMethod && { verificationMethod: saved.verificationMethod }),
+      ...(saved?.history?.length && { history: saved.history }),
+      current: live.address,
+      syncedAt: live.syncedAt,
       fixture: live.fixture,
       revision: live.revision,
       ...(saved?.key && { enrolled: true, sequence: saved.sequence }),

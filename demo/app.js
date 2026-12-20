@@ -6,6 +6,67 @@ const supported =
   "utest1gslv0u0pgvt66e9f5e59hs9faag6qaflz0hq2sprjzfdmfzccljyrkzwvs0v3wrpmud94y4pem42dta4s4nlpvc4qn6xmnw8hy3vv7q2";
 const address = (label, value) => [label, value, "address"];
 const scenarios = {
+  journey: [
+    {
+      title: "You verified Alice’s address",
+      detail: "You checked the full address with Alice over a channel you already trust.",
+      rows: [address("Verified address", saved), ["Saved contact", "alice.zec", "good"]],
+      action: "Check the next snapshot",
+    },
+    {
+      title: "Same name. New destination.",
+      detail: "A new shared registry snapshot gives Alice a different address.",
+      rows: [address("Previously verified", saved), address("Registry destination", supported)],
+      action: "Try the old payment review",
+    },
+    {
+      title: "The old payment review is blocked",
+      detail:
+        "Alice’s saved verification still points to the previous address. Check the new destination separately or inspect Alice’s signed update.",
+      rows: [
+        ["Prior review", "Invalidated", "warning"],
+        ["Payment", "Paused", "warning"],
+      ],
+      action: "Inspect Alice’s signed update",
+    },
+    {
+      title: "Alice sent a signed migration",
+      detail: "You already pinned the fingerprint of Alice’s dedicated contact key.",
+      rows: [address("Signed destination", supported), ["Key", "Previously confirmed independently"]],
+      action: "Check the signature",
+    },
+    {
+      title: "The update matches the trusted key",
+      detail: "The signature authenticates Alice’s proposed address. You still choose whether to accept it.",
+      rows: [
+        ["Signature", "Verified", "good"],
+        ["Address", "Awaiting acceptance", "warning"],
+      ],
+      action: "Accept the reviewed address",
+    },
+    {
+      title: "The new address is saved",
+      detail: "Your payment approval stays separate from the contact update. Open a new payment review.",
+      rows: [address("New verified address", supported), ["Old review", "Retired", "warning"]],
+      action: "Open a fresh payment review",
+    },
+    {
+      title: "Fresh payment review",
+      detail: "The wallet can now compare this newly verified address, the amount and the selected output pool.",
+      rows: [address("Reviewed destination", supported), ["Amount", "0.0025 TAZ"], ["Approval", "Still required"]],
+      action: "See the recorded Testnet payment",
+    },
+    {
+      title: "A confirmed Testnet payment",
+      detail: "This is separate recorded evidence from two isolated wallets. The steps above use a simulated contact.",
+      rows: [
+        ["Recipient", "zpccontinuityba1b66.zec"],
+        ["Observed", "Three confirmations · block 4,765,346", "good"],
+      ],
+      action: "Walkthrough complete",
+      evidence: true,
+    },
+  ],
   verified: [
     {
       title: "Address matches your saved verification",
@@ -230,6 +291,7 @@ function renderWallet() {
   element("stage-detail").textContent = contractor ? view.detail.replaceAll("Alice", "the contractor") : view.detail;
   element("next").textContent = view.action;
   element("next").disabled = step === stages.length - 1;
+  element("journey-evidence").hidden = !view.evidence;
   element("outcome").replaceChildren(
     ...view.rows.map(([label, value, tone]) => {
       const row = document.createElement("div");

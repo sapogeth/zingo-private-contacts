@@ -76,7 +76,9 @@ async function compare({ monitored = 100, validateAddress = nativeValidation } =
     });
     started = performance.now();
     await registry.start();
+    const requestsBeforeSearch = trace.length;
     const locallyResolved = searches.filter((name) => registry.lookup(name).ok).length;
+    const requestsDuringLocalSearches = trace.length - requestsBeforeSearch;
     stage = "changed";
     await refresh();
     stage = "restored";
@@ -86,6 +88,7 @@ async function compare({ monitored = 100, validateAddress = nativeValidation } =
     const shared = {
       ...measure(trace, performance.now() - started),
       locallyResolved,
+      requestsDuringLocalSearches,
       monitored: summary.monitored,
       attention: summary.attention.length,
       matches: summary.matches,

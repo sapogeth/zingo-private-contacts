@@ -1,12 +1,36 @@
 // Each encrypted bucket is scoped to one wallet and network by the caller.
-// A legacy string is a verified address. The one additional bit remembers
-// that a complete snapshot showed a different, missing, or expired binding.
+// A legacy string is a verified address. Interruption and history are
+// updated only from accepted snapshots or explicit verification actions.
 const { destinationStatus, KEY, FINGERPRINT } = require("./signedContactUpdates");
 
 const MAX_CONTACTS = 10_000;
+const HISTORY_LIMIT = 12;
+const HISTORY_KINDS = new Set(["verified", "signed-accepted", "observed", "missing", "expired"]);
+
+function validContactHistory(history, maxAddressLength) {
+  return (
+    Array.isArray(history) &&
+    history.length <= HISTORY_LIMIT &&
+    history.every(
+      (event) =>
+        event &&
+        HISTORY_KINDS.has(event.kind) &&
+        Number.isSafeInteger(event.at) &&
+        event.at > 0 &&
+        event.at <= 8_640_000_000_000_000 &&
+        (event.kind === "missing"
+          ? event.address === undefined
+          : typeof event.address === "string" && event.address.length > 0 && event.address.length <= maxAddressLength),
+    )
+  );
+}
 
 function recordFrom(saved) {
   return typeof saved === "string" ? { address: saved } : saved;
+}
+
+function appendHistory(saved, event) {
+  return [...(saved?.history ?? []), event].slice(-HISTORY_LIMIT);
 }
 
 function createContactSentinel({ read, write, now = Date.now }) {
@@ -27,7 +51,14 @@ function createContactSentinel({ read, write, now = Date.now }) {
 
   function save(wallet, name, address, capability) {
     const saved = record(wallet, name);
-    const value = { ...saved, address, verifiedAt: now() };
+    const at = now();
+    const value = {
+      ...saved,
+      address,
+      verifiedAt: at,
+      verificationMethod: "verified",
+      history: appendHistory(saved, { kind: "verified", at, address }),
+    };
     if (capability) {
       value.shieldedAddress = capability.shieldedReceivers.length > 0;
       value.transparentAddress = !!capability.transparentReceiver;
@@ -69,11 +100,14 @@ function createContactSentinel({ read, write, now = Date.now }) {
 
   function acceptUpdate(wallet, name, address, sequence, capability) {
     const saved = record(wallet, name);
+    const at = now();
     const value = {
       ...saved,
       address,
       sequence,
-      verifiedAt: now(),
+      verifiedAt: at,
+      verificationMethod: "signed-accepted",
+      history: appendHistory(saved, { kind: "signed-accepted", at, address }),
       shieldedAddress: capability.shieldedReceivers.length > 0,
       transparentAddress: !!capability.transparentReceiver,
     };
@@ -97,23 +131,27 @@ function createContactSentinel({ read, write, now = Date.now }) {
     const clock = now();
     const earlier = pending.get(wallet);
     const observed = new Map();
-    for (const [name, saved] of Object.entries(records)) {
-      const address = typeof saved === "string" ? saved : saved.address;
+    for (const [name, raw] of Object.entries(records)) {
+      const stored = recordFrom(raw);
+      const retry = earlier?.get(name);
+      const saved = retry?.address === stored.address ? retry : stored;
       const current = entries.get(name);
-      if (
-        !saved.interrupted &&
-        (earlier?.get(name) === address || !current || current.address !== address || current.expiresAt <= clock)
-      )
-        observed.set(name, address);
+      if (!saved.interrupted && current?.address === saved.address && current.expiresAt > clock) continue;
+      const event = !current
+        ? { kind: "missing", at: clock }
+        : { kind: current.expiresAt <= clock ? "expired" : "observed", at: clock, address: current.address };
+      const last = saved.history?.at(-1);
+      if (last?.kind === event.kind && last.address === event.address) {
+        if (saved !== stored) observed.set(name, saved);
+        continue;
+      }
+      observed.set(name, { ...saved, interrupted: true, history: appendHistory(saved, event) });
     }
     if (observed.size) {
       // A failed write blocks the registry. Retry the observed marks even
       // when the next snapshot has already reverted to the saved address.
       pending.set(wallet, observed);
-      const changes = Object.fromEntries(
-        [...observed].map(([name, address]) => [name, { ...recordFrom(records[name]), address, interrupted: true }]),
-      );
-      write(wallet, { ...records, ...changes });
+      write(wallet, { ...records, ...Object.fromEntries(observed) });
     }
     pending.delete(wallet);
   }
@@ -186,4 +224,4 @@ function createContactSentinel({ read, write, now = Date.now }) {
   return { record, save, remove, observe, summary, status, enroll, setShielded, acceptUpdate };
 }
 
-module.exports = { createContactSentinel };
+module.exports = { createContactSentinel, validContactHistory };

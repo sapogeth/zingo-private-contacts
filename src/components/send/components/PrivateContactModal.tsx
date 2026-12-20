@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { TriangleAlertIcon } from "lucide-react";
+import { ShieldCheckIcon, TriangleAlertIcon } from "lucide-react";
 import { useI18n } from "../../../i18n/i18n";
 import Button from "../../ui/Button";
 import Icon from "../../ui/Icon";
@@ -40,7 +40,8 @@ export default function PrivateContactModal({
   useEffect(() => {
     if (separateCheck) independentInput.current?.focus();
   }, [separateCheck]);
-  const canVerify = !!name && !!status.current && status.kind !== "shielded-required";
+  const canVerify =
+    !!name && !!status.current && ["unverified", "changed", "restored", "recipient-changed"].includes(status.kind);
   const useVerified = status.kind === "recipient-changed";
 
   const submit = async () => {
@@ -84,7 +85,7 @@ export default function PrivateContactModal({
       }
     >
       <div className={styles.state}>
-        <Icon icon={TriangleAlertIcon} size="lg" />
+        <Icon icon={status.kind === "matches" ? ShieldCheckIcon : TriangleAlertIcon} size="lg" />
         <span>
           {t(chain === ServerChainNameEnum.mainChainName ? "privateContacts.mainnet" : "privateContacts.testnet")}
         </span>
@@ -106,17 +107,36 @@ export default function PrivateContactModal({
             <code className={styles.addressCheckValue}>{status.current}</code>
           </div>
         )}
-        {status.syncedAt && (
+        {(status.lastSuccess || status.syncedAt) && (
           <div>
-            {t(status.fixture ? "privateContacts.fixture-source" : "privateContacts.source", {
-              time: new Date(status.syncedAt).toLocaleTimeString(),
+            {t("privateContacts.last-successful-refresh", {
+              time: new Date((status.lastSuccess ?? status.syncedAt)!).toLocaleString(),
             })}
           </div>
         )}
-        {status.verifiedAt && (
+        {!status.current && status.previous && <div>{t("privateContacts.unavailable-reference")}</div>}
+        {(status.verifiedAt || !!status.history?.length) && (
           <details>
             <summary>{t("privateContacts.verification-details")}</summary>
-            {t("privateContacts.verified-at", { time: new Date(status.verifiedAt).toLocaleString() })}
+            {status.verifiedAt && (
+              <p>{t("privateContacts.verified-at", { time: new Date(status.verifiedAt).toLocaleString() })}</p>
+            )}
+            {status.verificationMethod && <p>{t(`privateContacts.history-${status.verificationMethod}`)}</p>}
+            {!!status.history?.length && (
+              <>
+                <p>{t("privateContacts.history-scope")}</p>
+                <ol aria-label={t("privateContacts.history-title")}>
+                  {status.history.map((event, index) => (
+                    <li key={`${event.at}:${index}`}>
+                      <strong>{t(`privateContacts.history-${event.kind}`)}</strong>
+                      {" · "}
+                      <time dateTime={new Date(event.at).toISOString()}>{new Date(event.at).toLocaleString()}</time>
+                      {event.address && <div className={styles.addressCheckValue}>{event.address}</div>}
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
           </details>
         )}
         {separateCheck && (

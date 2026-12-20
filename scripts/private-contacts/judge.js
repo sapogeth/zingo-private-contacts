@@ -1,12 +1,60 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
+const { createHash } = require("node:crypto");
+const { execFileSync, spawnSync } = require("node:child_process");
 const { businessScenario, cli } = require("./business-scenario");
 const { contactCapabilities } = require("../../public/privateContacts");
 const json = process.argv.includes("--json");
+const integrityOnly = process.argv.includes("--evidence");
+const root = path.resolve(__dirname, "../..");
+
+function evidenceIntegrity() {
+  const start = performance.now();
+  const evidence = "docs/evidence/SHA256SUMS";
+  const list = fs.readFileSync(path.join(root, evidence), "utf8").trim().split("\n");
+  for (const row of list) {
+    const match = /^([a-f0-9]{64})  ([a-zA-Z0-9_./-]+)$/.exec(row);
+    if (!match) throw new Error("Invalid evidence checksum entry");
+    const [, expected, filename] = match;
+    const resolved = path.resolve(root, filename);
+    if (!resolved.startsWith(root + path.sep)) throw new Error("Evidence path escapes the repository");
+    const sha = createHash("sha256").update(fs.readFileSync(resolved)).digest("hex");
+    if (sha !== expected) throw new Error(`Evidence checksum mismatch for ${filename}`);
+  }
+  return {
+    label: "Recorded evidence integrity",
+    status: "PASS",
+    files: list.length,
+    mode: "offline",
+    evidence,
+    durationMs: Math.round(performance.now() - start),
+  };
+}
+
+function sourceRevision() {
+  const git = (...args) =>
+    execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  try {
+    if (git("rev-parse", "--show-prefix") === "") {
+      return { commit: git("rev-parse", "HEAD"), workingTree: git("status", "--porcelain") ? "modified" : "clean" };
+    }
+  } catch {
+    // Source archives can still run the checks.
+  }
+  return { commit: null, workingTree: "NOT VERIFIED" };
+}
 
 async function main() {
-  const steps = [];
+  const source = sourceRevision();
+  const steps = [evidenceIntegrity()];
+  if (integrityOnly) {
+    console.log(
+      json
+        ? JSON.stringify({ status: "PASS", source, steps }, null, 2)
+        : `PASS  ${steps[0].files} evidence files verified · ${source.commit}`,
+    );
+    return;
+  }
   const addon = path.resolve(__dirname, "../../src/native.node");
   if (!fs.existsSync(addon) || !fs.existsSync(cli)) {
     const reason =
@@ -82,8 +130,15 @@ async function main() {
     evidence: "docs/mainnet-evidence.md",
     reason: "Use the separate mainnet-check command",
   });
+  steps.push({
+    label: "New desktop Testnet send and recipient receipt",
+    status: "REQUIRES OWNER",
+    mode: "live",
+    evidence: "docs/live-testnet-walkthrough.md",
+    reason: "The judge command never broadcasts",
+  });
   const capabilities = { testnet: contactCapabilities("test"), mainnetOptIn: contactCapabilities("main", true) };
-  if (json) console.log(JSON.stringify({ status: "PASS", steps, capabilities, business }, null, 2));
+  if (json) console.log(JSON.stringify({ status: "PASS", source, steps, capabilities, business }, null, 2));
   else {
     console.log("ZINGO PRIVATE CONTACTS — OFFLINE VERIFICATION");
     for (const step of steps) {

@@ -936,7 +936,7 @@ const {
   NAME, MAX_ADDRESS_LENGTH, readRegistry, collectRegistry, createRegistry, createPaymentGuard,
   contactCapabilities, contactWalletScope,
 } = require("./privateContacts");
-const { createContactSentinel } = require("./contactSentinel");
+const { createContactSentinel, validContactHistory } = require("./contactSentinel");
 const {
   createSignedContactUpdates, destinationStatus, privacyChange, keyId, KEY, FINGERPRINT, MAX_FILE,
 } = require("./signedContactUpdates");
@@ -1090,6 +1090,8 @@ function readVerifications(wallet) {
         (typeof record !== "string" && (
           (record.interrupted !== undefined && record.interrupted !== true) ||
           (record.verifiedAt !== undefined && (!Number.isSafeInteger(record.verifiedAt) || record.verifiedAt <= 0)) ||
+          (record.verificationMethod !== undefined && !["verified", "signed-accepted"].includes(record.verificationMethod)) ||
+          (record.history !== undefined && !validContactHistory(record.history, MAX_ADDRESS_LENGTH)) ||
           (record.shieldedOnly !== undefined && record.shieldedOnly !== true) ||
           (record.key !== undefined && (typeof record.key !== "string" || !KEY.test(record.key) ||
             typeof record.fingerprint !== "string" || !FINGERPRINT.test(record.fingerprint) ||
@@ -1121,7 +1123,7 @@ function writeVerifications(wallet, records) {
 }
 const sentinel = createContactSentinel({ read: readVerifications, write: writeVerifications });
 const privatePayments = createPaymentGuard({
-  registry: { lookup: lookupPrivateName },
+  registry: { lookup: lookupPrivateName, describe: privateRegistry.describe },
   bindings: { get: sentinel.record, set: sentinel.save },
   checkPrivacy: (capability, policy) => destinationStatus(capability, policy, Math.floor(Date.now() / 1000)),
   async propose(payload, shieldedOutputs) {
@@ -1345,6 +1347,7 @@ ipcMain.handle("zns:contact", (_e, chain, name) => {
   return {
     ...status, previous: status.previous ?? record?.address, enrolled: !!record?.key, fingerprint: record?.fingerprint,
     sequence: record?.sequence, shieldedOnly: record?.shieldedOnly === true, verifiedAt: record?.verifiedAt,
+    verificationMethod: record?.verificationMethod, history: record?.history,
   };
 });
 ipcMain.handle("zns:forget", (_e, chain, name) =>

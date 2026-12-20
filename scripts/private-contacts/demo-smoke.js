@@ -61,6 +61,11 @@ async function run() {
       await page.setViewportSize({ width, height: 820 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await nav.getByRole("button", { name: "Verified payment" }).press("Enter");
+      await nav.getByRole("button", { name: "Walk through a changed address" }).press("Enter");
+      for (let index = 0; index < 7; index++) await next.press("Enter");
+      await page.getByRole("heading", { name: "A confirmed Testnet payment" }).waitFor();
+      assert.equal(await page.getByRole("link", { name: "Open transaction and recorded evidence" }).isVisible(), true);
+      await nav.getByRole("button", { name: "Verified payment" }).press("Enter");
       await next.press("Enter");
       await page.getByRole("heading", { name: "Payment review ready" }).waitFor();
       assert.equal(await next.isEnabled(), false);
@@ -94,7 +99,7 @@ async function run() {
     await page.getByRole("button", { name: "Open payment review" }).press("Enter");
     await page.getByRole("heading", { name: "Payment review ready" }).waitFor();
     console.log(
-      "PASS Chromium: seven journeys, contractor queue, reset, keyboard, Pages subpath, standalone file and three viewports",
+      "PASS Chromium: eight journeys, contractor queue, reset, keyboard, Pages subpath, standalone file and three viewports",
     );
   } finally {
     await app?.close();
