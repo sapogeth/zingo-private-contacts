@@ -72,7 +72,7 @@ async function run() {
     const heading = page.getByRole("heading", { name: "Your contact’s address changed. Should you still trust it?" });
     await heading.waitFor();
     if (hosted) assert.equal(new URL(page.url()).pathname, prefix + "demo/index.html");
-    assert.equal(await page.locator(".hero img").evaluate((img) => img.complete && img.naturalWidth > 0), true);
+    await page.locator(".hero img").evaluate((img) => img.decode());
     const nav = page.getByRole("navigation", { name: "Wallet scenarios" });
     const next = page.locator("#next");
     const outcome = page.locator("#outcome");
