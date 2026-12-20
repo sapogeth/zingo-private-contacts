@@ -32,28 +32,36 @@ async function synchronizeFundedTestnetCopy(filename) {
   const state = JSON.parse(native.init_from_b64(server, "test", "High", 3, filename));
   assert.equal(state.chain_name, "test");
   try {
-    // Only the disposable copy is rescanned. Avoid relying on a pending
-    // change note or an old scan checkpoint from the source wallet.
-    await native.run_rescan();
-    const target = Number(await native.get_latest_block_server(server));
-    assert.ok(Number.isSafeInteger(target) && target > 0, "Testnet chain tip unavailable");
+    // Preserve the dedicated copy's scan state first. A full rescan can
+    // temporarily report the tip while older notes are still being scanned.
     let reachedTip = false;
-    for (let attempt = 0; attempt < 60; attempt++) {
-      const sync = await native.poll_sync();
-      if (sync.startsWith("{") && JSON.parse(sync).sync_failed) {
-        throw new Error("The isolated Testnet wallet rescan failed");
+    for (const mode of ["sync", "rescan"]) {
+      const target = Number(await native.get_latest_block_server(server));
+      assert.ok(Number.isSafeInteger(target) && target > 0, "Testnet chain tip unavailable");
+      if (mode === "sync") await native.run_sync();
+      else await native.run_rescan();
+      let complete = false;
+      for (let attempt = 0; attempt < 150; attempt++) {
+        const sync = await native.poll_sync();
+        const report = sync.startsWith("{") ? JSON.parse(sync) : {};
+        if (report.sync_failed) throw new Error(`Isolated Testnet ${mode} failed`);
+        if (report.sync_complete) {
+          complete = true;
+          const { height } = JSON.parse(await native.get_latest_block_wallet());
+          const balance = JSON.parse(await native.get_balance());
+          reachedTip = height >= target;
+          if (
+            reachedTip &&
+            ["ironwood", "orchard", "sapling"].some((pool) => balance[`confirmed_${pool}_balance`] >= 260_000)
+          ) {
+            await native.save_wallet_file();
+            return { mode, target, height, confirmationsRequired: 3, confirmedFundsReady: true };
+          }
+          break;
+        }
+        await delay(2000);
       }
-      const { height } = JSON.parse(await native.get_latest_block_wallet());
-      const balance = JSON.parse(await native.get_balance());
-      reachedTip ||= height >= target;
-      if (
-        height >= target &&
-        ["ironwood", "orchard", "sapling"].some((pool) => balance[`confirmed_${pool}_balance`] >= 260_000)
-      ) {
-        await native.save_wallet_file();
-        return;
-      }
-      await delay(2_000);
+      if (!complete) throw new Error(`Testnet ${mode} did not finish within five minutes`);
     }
     throw new Error(
       reachedTip
@@ -107,6 +115,7 @@ async function run() {
     mainnet: liveMainnet,
     livePayment,
   });
+  let readiness;
   if (fundedPreview) {
     const relativeWallet = path.join("wallets", "testnet3", walletFile);
     const source = path.join(fundedPreview, relativeWallet);
@@ -116,7 +125,7 @@ async function run() {
     fs.copyFileSync(source, copy);
     fs.chmodSync(copy, 0o600);
     try {
-      await synchronizeFundedTestnetCopy(walletFile);
+      readiness = await synchronizeFundedTestnetCopy(walletFile);
     } catch (error) {
       fs.rmSync(root, { recursive: true, force: true });
       throw error;
@@ -310,6 +319,7 @@ async function run() {
             application: require("../../package.json").version,
           },
           sampledAtUtc: new Date().toISOString(),
+          readiness,
           recipientName: alias,
           independentAddressMatched: true,
           amountZat: 250_000,
@@ -519,6 +529,7 @@ async function run() {
       }
       await matches.getByLabel("Fingerprint from a separate trusted channel").fill(reference.fingerprint);
       await matches.getByRole("button", { name: "Review and pin key" }).click();
+      await matches.getByText("Contact key details", { exact: true }).press("Enter");
       await visible(matches.getByText(reference.fingerprint, { exact: true }));
       if (!privacyDemo) await capture("verified-recipient", matches);
       await matches.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -564,6 +575,7 @@ async function run() {
       await visible(changed.getByText("The file signature did not verify against the pinned contact key."));
       if (privacyDemo) {
         await importButton.click();
+        await visible(changed.getByText(/Payment paused by your privacy preference/));
         await visible(changed.getByText(/This contact requires a shielded payment/));
         await visible(changed.getByText("Bonsai signature verified"));
         assert.equal(await changed.getByRole("button", { name: "Review signed update" }).count(), 0);

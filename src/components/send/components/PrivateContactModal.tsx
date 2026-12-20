@@ -109,6 +109,12 @@ export default function PrivateContactModal({
             <code className={styles.addressCheckValue}>{status.current}</code>
           </div>
         )}
+        {status.previous && typeof status.shieldedOnly === "boolean" && (
+          <p>
+            {t(status.enrolled ? "privateContacts.pinned-state" : "privateContacts.manual-state")} ·{" "}
+            {t(status.shieldedOnly ? "privateContacts.shielded-state" : "privateContacts.flexible-state")}
+          </p>
+        )}
         {(status.lastSuccess || status.syncedAt) && (
           <div>
             {t("privateContacts.last-successful-refresh", {

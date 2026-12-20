@@ -339,3 +339,14 @@
   padding-inline-start: 0.75rem;
   text-align: start;
 }
+
+.state details {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.state summary {
+  cursor: pointer;
+  padding-block: var(--space-4);
+  color: var(--fg-default);
+}

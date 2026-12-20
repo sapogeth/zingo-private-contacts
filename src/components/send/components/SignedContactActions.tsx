@@ -146,6 +146,7 @@ export default function SignedContactActions({
       {verifiedButBlocked && <strong role="status">{t("privateContacts.signature-verified")}</strong>}
       {notice && (
         <div role="alert" className={verifiedButBlocked ? styles.contactPrivacyWarning : undefined}>
+          {verifiedButBlocked && <p>{t("privateContacts.policy-pause")}</p>}
           {t(`privateContacts.${notice}`, { defaultValue: t("privateContacts.update-error") })}
         </div>
       )}
@@ -158,6 +159,7 @@ export default function SignedContactActions({
         <>
           <strong role="status">{t("privateContacts.signature-verified")}</strong>
           <span>{t("privateContacts.signature-signed-by")}</span>
+          <p>{t("privateContacts.update-ready")}</p>
           {downgrade && (
             <div className={styles.contactPrivacyWarning} role="alert">
               {t("privateContacts.privacy-warning")}
@@ -179,7 +181,8 @@ export default function SignedContactActions({
           )}
           <details>
             <summary>{t("privateContacts.signature-details")}</summary>
-            {t("privateContacts.update-sequence", { sequence: updated.sequence })}
+            <code className={styles.addressCheckValue}>{updated.keyId}</code>
+            <div>{t("privateContacts.update-sequence", { sequence: updated.sequence })}</div>
           </details>
           <div>
             {t("privateContacts.destination-capability", {
@@ -194,13 +197,14 @@ export default function SignedContactActions({
       {management && !updated && (
         <>
           {status.fingerprint && (
-            <div className={styles.addressCheck}>
+            <details className={styles.addressCheck}>
+              <summary>{t("privateContacts.key-details")}</summary>
               {t("privateContacts.pinned-fingerprint")}
               <br />
               <code className={styles.addressCheckValue}>{status.fingerprint}</code>
               <br />
               {t("privateContacts.update-sequence", { sequence: status.sequence ?? 0 })}
-            </div>
+            </details>
           )}
           {status.kind === "matches" && (
             <Button variant="quiet" size="small" disabled={busy} onClick={() => setOpenEnrollment(!openEnrollment)}>
@@ -218,6 +222,7 @@ export default function SignedContactActions({
           )}
           {openEnrollment && (
             <>
+              <p>{t("privateContacts.key-help")}</p>
               <p>{t("privateContacts.trust-explanation")}</p>
               <label className={styles.addressCheck}>
                 {t("privateContacts.qr-key-import")}
@@ -239,7 +244,10 @@ export default function SignedContactActions({
                   autoComplete="off"
                   spellCheck={false}
                   maxLength={80}
-                  onChange={(event) => setKey(event.target.value)}
+                  onChange={(event) => {
+                    setKey(event.target.value);
+                    setFingerprint("");
+                  }}
                 />
               </label>
               <label className={styles.addressCheck}>

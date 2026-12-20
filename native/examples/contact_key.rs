@@ -302,6 +302,24 @@ fn run(args: &[String]) -> Result<()> {
             let update = verify(&bytes, key).map_err(|error| format!("{error:?}"))?;
             println!("{}", serde_json::to_string_pretty(&update)?);
         }
+        [action, directory] if action == "browser-fixture" => {
+            fs::create_dir(directory)?;
+            let key = SigningKey::from_seed(KeyMode::Regular, &mut [0x42; 40], [0x81; 20]);
+            let other = SigningKey::from_seed(KeyMode::Regular, &mut [0x43; 40], [0x82; 20]);
+            let mut record = fixture(&key);
+            // Fixed teaching clock, 2026-12-20 UTC. Never enroll these public fixtures.
+            record.issued_at = 1797724800;
+            record.expires_at = record.issued_at + 86400;
+            sign(&key, &mut record)?;
+            write_new(&format!("{directory}/alice.zcontact"), &serde_json::to_vec_pretty(&record)?)?;
+            record.issued_at -= 172800;
+            record.expires_at -= 172800;
+            sign(&key, &mut record)?;
+            write_new(&format!("{directory}/expired.zcontact"), &serde_json::to_vec_pretty(&record)?)?;
+            write_new(&format!("{directory}/keys.json"), &serde_json::to_vec_pretty(&serde_json::json!({
+                "publicKey":hex::encode(key.public_key()), "otherPublicKey":hex::encode(other.public_key())
+            }))?)?;
+        }
         [action, directory] if action == "fixture" || action == "privacy-fixture" => {
             fs::create_dir(directory)?;
             let key = SigningKey::from_seed(KeyMode::Regular, &mut [0x42; 40], [0x81; 20]);
@@ -321,7 +339,7 @@ fn run(args: &[String]) -> Result<()> {
         }
         [action, directory] if action == "diversity-fixture" || action == "business-fixture" => judge_fixtures(action, directory)?,
         [action] if action == "benchmark" => benchmark()?,
-        _ => return Err("Use keygen <key-file>, public <key-file>, sign <key-file> <test|main> <name> <old> <new> <sequence> <expiry-unix-seconds> <output.zcontact>, verify <public-key-hex> <update.zcontact>, fixture <new-directory>, privacy-fixture <new-directory>, diversity-fixture <new-directory>, business-fixture <new-directory>, or benchmark".into()),
+        _ => return Err("Use keygen <key-file>, public <key-file>, sign <key-file> <test|main> <name> <old> <new> <sequence> <expiry-unix-seconds> <output.zcontact>, verify <public-key-hex> <update.zcontact>, fixture <new-directory>, privacy-fixture <new-directory>, diversity-fixture <new-directory>, business-fixture <new-directory>, browser-fixture <new-directory>, or benchmark".into()),
     }
     Ok(())
 }
