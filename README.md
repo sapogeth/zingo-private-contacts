@@ -39,14 +39,16 @@ ZNS SDK 0.19 already resolves names from a local cache. Zingo Labs provides the 
 <a id="install-from-a-clean-checkout"></a>
 ## 4. Installation
 
-Use `yarn --silent private-contacts:doctor --json` for machine-readable desktop diagnostics or add `--verifier` for WASM build prerequisites. Run `yarn private-contacts:doctor` to check native build prerequisites.
+Use `node scripts/private-contacts/doctor.js --preflight` before installing dependencies. Run `yarn private-contacts:doctor --json` after setup, or use `--verifier` if rebuilding WASM. [System packages and setup](docs/judge-guide.md#clean-ubuntu-2404-prerequisites)
 
 Use Node 22.12+, Yarn Classic 1.22.22, stable Rust, CMake and platform build tools. From the reviewed revision:
 
 ```sh
 git clone https://github.com/sapogeth/zingo-private-contacts.git
 cd zingo-private-contacts
+node scripts/private-contacts/doctor.js --preflight
 yarn setup
+yarn private-contacts:doctor
 yarn neon
 cargo build --locked --release --manifest-path native/Cargo.toml --example contact_key
 ```

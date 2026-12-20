@@ -3,7 +3,10 @@
 function verifyPublicRecord() {
   self.onmessage = async ({ data: { wasm, bytes, key, benchmark } }) => {
     try {
-      const { instance } = await WebAssembly.instantiate(Uint8Array.from(atob(wasm), (c) => c.charCodeAt(0)));
+      const binary = Uint8Array.from(atob(wasm), (c) => c.charCodeAt(0));
+      const initializing = performance.now();
+      const { instance } = await WebAssembly.instantiate(binary);
+      const initMs = performance.now() - initializing;
       const { memory, input, verify } = instance.exports;
       const buffer = new Uint8Array(memory.buffer, input(), 18080);
       buffer.set(new TextEncoder().encode(key));
@@ -26,7 +29,14 @@ function verifyPublicRecord() {
         Uint8Array.from(key.match(/../g), (part) => parseInt(part, 16)),
       );
       const fingerprint = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-      self.postMessage({ result, fingerprint, wasmMs, samples });
+      self.postMessage({
+        result,
+        fingerprint,
+        wasmMs,
+        initMs,
+        sizes: [binary.byteLength, memory.buffer.byteLength, bytes.byteLength],
+        samples,
+      });
     } catch {
       self.postMessage({ result: -1 });
     }
@@ -116,7 +126,7 @@ function verifyPublicRecord() {
         URL.revokeObjectURL(url);
       }
       worker.onerror = fail;
-      worker.onmessage = ({ data: { result, fingerprint, wasmMs, samples } }) => {
+      worker.onmessage = ({ data: { result, fingerprint, wasmMs, initMs, sizes, samples } }) => {
         if (current !== generation) return;
         worker.terminate();
         if (result === -1) return fail();
@@ -133,7 +143,13 @@ function verifyPublicRecord() {
             "Measured locally on this device · 30 warm WASM checks · 5 warmups",
             "Median " + elapsed((samples[14] + samples[15]) / 2) + " · p95 " + elapsed(samples[28]),
           );
+        row("WASM compile and instantiate", elapsed(initMs));
         row("WASM record verification", elapsed(wasmMs));
+        if (samples) {
+          row("WASM binary", sizes[0].toLocaleString() + " bytes");
+          row("WASM linear memory after verification", sizes[1].toLocaleString() + " bytes");
+          row("Signed record in benchmark", sizes[2].toLocaleString() + " bytes");
+        }
         requestAnimationFrame(() => {
           if (current === generation) row("Click to result frame", elapsed(performance.now() - clicked));
         });
@@ -142,6 +158,7 @@ function verifyPublicRecord() {
           "Wallet network and saved address",
           "Sequence against wallet history",
           "Shielded payment policy",
+          "Wallet update eligibility",
           "Payment authorization",
         ])
           row(label, "Not evaluated");

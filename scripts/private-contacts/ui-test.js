@@ -2,6 +2,7 @@
 // Playwright is an optional test-only dependency, loaded from NODE_PATH.
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
+const { createHash } = require("node:crypto");
 const { exportPublicQr } = require("./contact-key-qr");
 const { setTimeout: delay } = require("node:timers/promises");
 const { once } = require("node:events");
@@ -12,6 +13,7 @@ const path = require("node:path");
 const { _electron } = require("playwright");
 const { A, B, C, MAX, MAX_CHANGED, rows } = require("./fixtures");
 const { prepare, fixture } = require("./demo");
+const { TESTNET_ENDPOINT } = require("../../public/privateContacts");
 
 const project = path.resolve(__dirname, "../..");
 const build = path.join(project, "build");
@@ -25,6 +27,20 @@ const mime = {
 };
 const visible = (locator) => locator.waitFor({ state: "visible" });
 const hidden = (locator) => locator.waitFor({ state: "hidden" });
+
+async function sha256(file) {
+  const digest = createHash("sha256");
+  for await (const chunk of fs.createReadStream(file)) digest.update(chunk);
+  return digest.digest("hex");
+}
+
+async function openQuickSend(page) {
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("button", { name: "Customize Dashboard" }).click();
+  const customize = page.getByRole("dialog", { name: "Customize Dashboard" });
+  await customize.getByRole("button", { name: /^Quick Send/ }).click();
+  await page.keyboard.press("Escape");
+}
 
 async function synchronizeFundedTestnetCopy(filename) {
   const native = require("../../src/native.node");
@@ -246,16 +262,17 @@ async function run() {
     if (liveRegistry) {
       const chain = liveMainnet ? "main" : "test";
       const probe = () => rpc("zns:resolve", "privatecontactsintegrationprobe", chain);
+      const deadline = performance.now() + 180_000;
       let response;
-      for (let attempt = 0; attempt < 180; attempt++) {
+      do {
         response = await probe();
         if (response.ok || response.reason === "not-found") break;
-        await delay(500);
+        await delay(1000);
+      } while (performance.now() < deadline);
+      if (!response?.ok && response?.reason !== "not-found") {
+        const { mode } = await rpc("mixnet:get-status");
+        throw new Error(`Live Nym snapshot did not arrive (lookup: ${response?.reason}, transport: ${mode})`);
       }
-      assert.ok(
-        response?.ok || response?.reason === "not-found",
-        `Live Nym snapshot did not arrive (${response?.reason})`,
-      );
       if (liveMainnet) {
         assert.equal((await rpc("zns:sentinel", "main", false, false)).monitored, 0);
         assert.equal((await rpc("zns:resolve", "privatecontactsintegrationprobe", "test")).reason, "disabled");
@@ -296,6 +313,7 @@ async function run() {
           lookup.ok && lookup.address === recipientAddress && !lookup.fixture,
           "Independent address differs from live snapshot",
         );
+        assert.equal((await rpc("zns:contact", "test", recipientName)).kind, "unverified");
         const alias = recipientName + ".zec";
         const memo = "Private Contacts Testnet review";
         await page.getByRole("link", { name: "Send", exact: true }).click();
@@ -312,24 +330,50 @@ async function run() {
         await independent.fill(recipientAddress);
         await first.getByRole("button", { name: "Save verification" }).click();
         await hidden(first);
+        const verified = await rpc("zns:contact", "test", recipientName);
+        assert.equal(verified.kind, "matches");
+        assert.equal(verified.verificationMethod, "verified");
+        assert.equal(verified.enrolled, false);
         await review.click();
         const final = page.getByRole("dialog", { name: "Confirm Transaction" });
-        await visible(final.getByText("Testnet rehearsal: review only. No transaction will be sent."));
-        await visible(final.getByText("Address matches your saved verification"));
-        await visible(final.getByText(memo, { exact: true }));
-        const address = final.getByRole("button", { name: "Copy address" });
-        assert.equal(await address.getAttribute("title"), recipientAddress);
-        const shown = await final.innerText();
-        assert.match(shown, /0\.0025 TAZ/);
-        assert.equal(await final.getByRole("button", { name: "Confirm & send" }).count(), 0);
-        await capture("funded-testnet-review", final);
-        await final.getByRole("button", { name: "Cancel", exact: true }).click();
+        const inspectReview = async (screenshot) => {
+          await visible(final.getByText("Testnet rehearsal: review only. No transaction will be sent."));
+          await visible(final.getByText("Address matches your saved verification"));
+          await visible(final.getByText(memo, { exact: true }));
+          const address = final.getByRole("button", { name: "Copy address" });
+          assert.equal(await address.getAttribute("title"), recipientAddress);
+          assert.match(await final.innerText(), /0\.0025 TAZ/);
+          assert.equal(await final.getByRole("button", { name: "Confirm & send" }).count(), 0);
+          const valueOf = (label) =>
+            final
+              .locator("dl > div")
+              .filter({ has: page.locator("dt").filter({ hasText: label }) })
+              .locator("dd");
+          const feeText = await valueOf(/^Network fee$/).innerText();
+          const poolText = await valueOf(/^Selected output pools in proposal order$/).innerText();
+          await capture(screenshot, final);
+          await final.getByRole("button", { name: "Cancel", exact: true }).click();
+          await hidden(final);
+          return { feeText, poolText };
+        };
+        const send = await inspectReview("funded-testnet-review");
+        await openQuickSend(page);
+        await page.getByRole("textbox", { name: "Zcash address", exact: true }).fill(alias);
+        await page.getByRole("button", { name: "Pay " + alias, exact: true }).click();
+        await page.getByRole("textbox", { name: "ZEC amount", exact: true }).fill("0.0025");
+        await page.getByRole("textbox", { name: "Encrypted memo (optional)", exact: true }).fill(memo);
+        await review.click();
+        const quick = await inspectReview("funded-testnet-quick-review");
+        assert.deepEqual(quick, send);
+        const started = performance.now();
         const quote = await rpc("zns:review", "test", [
           { name: recipientName, address: recipientAddress, amount: 250_000, memo },
         ]);
+        const nativeQuoteRoundTripMs = Math.round((performance.now() - started) * 100) / 100;
         assert.ok(quote.ok && quote.testnetPreview && quote.pools.length === 1);
-        assert.ok(shown.includes(String(quote.fee / 100_000_000)));
-        assert.ok(shown.includes(quote.pools[0]));
+        assert.ok(["Sapling", "Orchard", "Ironwood"].includes(quote.pools[0]));
+        assert.ok(send.feeText.startsWith(`${quote.fee / 100_000_000} TAZ`));
+        assert.equal(send.poolText, quote.pools[0]);
         await rpc("zns:cancel", quote.token);
         fundedReview = {
           status: "PASS",
@@ -343,16 +387,22 @@ async function run() {
             os: os.type() + " " + os.release(),
             arch: process.arch,
             application: require("../../package.json").version,
+            nativeAddonSha256: await sha256(path.join(project, "src", "native.node")),
           },
           sampledAtUtc: new Date().toISOString(),
           readiness,
+          registry: { endpoint: TESTNET_ENDPOINT, transport: "nym", fixture: false },
           recipientName: alias,
           independentAddressMatched: true,
+          contactTransitions: ["unverified", "independently-verified", "native-review"],
           amountZat: 250_000,
           memo,
           feeZat: quote.fee,
           nativePools: quote.pools,
+          nativeQuoteRoundTripMs,
           finalReviewVisible: true,
+          quickSendReviewVisible: true,
+          sendAndQuickSendNativeQuoteAgreed: true,
           sendButtonAvailable: false,
           desktopSendClicked: false,
           recipientConfirmation: false,
@@ -842,11 +892,7 @@ async function run() {
       return;
     }
     if (quickSend) {
-      await page.getByRole("link", { name: "Dashboard", exact: true }).click();
-      await page.getByRole("button", { name: "Customize Dashboard" }).click();
-      const customize = page.getByRole("dialog", { name: "Customize Dashboard" });
-      await customize.getByRole("button", { name: /^Quick Send/ }).click();
-      await page.keyboard.press("Escape");
+      await openQuickSend(page);
     } else {
       await page.getByRole("link", { name: "Send", exact: true }).click();
     }

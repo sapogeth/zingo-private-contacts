@@ -247,7 +247,6 @@ test("fresh proposal receives shielded output indices and unchanged snapshots on
   assert.equal(h.nativeCalls, 0);
   assert.equal(requests, 2);
   assert.equal(registry.lookup("alice").capability, shielded);
-  h.sentinel.setShielded(wallet, "alice", true);
   const proposals = [];
   let executor = 0;
   const guard = createPaymentGuard({
@@ -267,10 +266,18 @@ test("fresh proposal receives shielded output indices and unchanged snapshots on
     { address: C, amount: 30_000 },
     { name: "alice", address: A, amount: 30_000 },
   ];
+  const beforePolicy = await guard.review(wallet, outputs, 5);
+  assert.equal(beforePolicy.ok, true);
+  h.sentinel.setShielded(wallet, "alice", true);
+  await assert.rejects(
+    guard.execute(wallet, beforePolicy.token, outputs, () => true, 5),
+    /stale-review/,
+  );
+  assert.equal(executor, 0);
   const review = await guard.review(wallet, outputs, 5);
   assert.ok(review.ok);
   assert.equal(executor, 0);
   assert.equal(await guard.execute(wallet, review.token, outputs, () => true, 5), 1);
-  assert.deepEqual(proposals, [[1], [1]]);
+  assert.deepEqual(proposals, [[], [1], [1]]);
   registry.stop();
 });

@@ -5,7 +5,7 @@ const { once } = require("node:events");
 const os = require("node:os");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { _electron } = require("playwright");
+const { _electron, chromium, firefox, webkit } = require("playwright");
 
 async function run() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zingo-demo-browser-"));
@@ -38,19 +38,31 @@ async function run() {
     .listen(0, "127.0.0.1");
   await once(server, "listening");
   const url = `http://127.0.0.1:${server.address().port}${prefix}`;
+  const hosted = process.env.DEMO_HOSTED === "1";
+  const target = hosted ? "https://sapogeth.github.io/zingo-private-contacts/" : url;
+  const engine = process.env.DEMO_ENGINE || "electron";
+  const browserTypes = new Map(Object.entries({ chromium, firefox, webkit }));
   fs.writeFileSync(
     entry,
     `const { app, BrowserWindow } = require("electron");
     app.whenReady().then(() => new BrowserWindow({ width: 1120, height: 820, show: false,
-      webPreferences: { sandbox: true, contextIsolation: true } }).loadURL(${JSON.stringify(url)}));`,
+      webPreferences: { sandbox: true, contextIsolation: true } }).loadURL(${JSON.stringify(target)}));`,
   );
-  let app;
+  let app, browser;
   try {
-    app = await _electron.launch({
-      executablePath: require("electron"),
-      args: [entry, `--user-data-dir=${dir}/profile`],
-    });
-    const page = await app.firstWindow();
+    let page;
+    if (engine === "electron") {
+      app = await _electron.launch({
+        executablePath: require("electron"),
+        args: [entry, `--user-data-dir=${dir}/profile`],
+      });
+      page = await app.firstWindow();
+    } else {
+      assert.ok(browserTypes.has(engine), "Unknown browser engine");
+      browser = await browserTypes.get(engine).launch();
+      page = await browser.newPage();
+      await page.goto(target);
+    }
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("response", (response) => {
@@ -59,6 +71,7 @@ async function run() {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const heading = page.getByRole("heading", { name: "Same name. Different address. Should you still pay?" });
     await heading.waitFor();
+    if (hosted) assert.equal(new URL(page.url()).pathname, prefix + "demo/index.html");
     assert.equal(await page.locator(".hero img").evaluate((img) => img.complete && img.naturalWidth > 0), true);
     const nav = page.getByRole("navigation", { name: "Wallet scenarios" });
     const next = page.locator("#next");
@@ -87,7 +100,8 @@ async function run() {
       ]) {
         await page.locator("#" + sample + "-sample").press("Enter");
         await page.locator("#verdict").filter({ hasText: expected }).waitFor({ timeout: 5000 });
-        assert.equal(await page.locator("#fields").getByText("Not evaluated", { exact: true }).count(), 5);
+        const notEvaluated = await page.locator("#fields").getByText("Not evaluated", { exact: true }).count();
+        assert.ok(hosted ? notEvaluated >= 5 : notEvaluated === 6);
         if (sample === "expired") assert.match(await page.locator("#fields").innerText(), /Expired/);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       }
@@ -130,6 +144,9 @@ async function run() {
     await page.locator("#benchmark").press("Enter");
     await page.getByText(/Measured locally on this device/).waitFor({ timeout: 5000 });
     await page.getByText("Click to result frame").waitFor();
+    if (!hosted)
+      for (const label of ["WASM compile and instantiate", "WASM binary", "WASM linear memory after verification"])
+        assert.ok(await page.getByText(label, { exact: true }).isVisible());
     console.log(await page.locator("#fields").innerText());
     await page.evaluate(fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8"));
     const violations = await page.evaluate(async () =>
@@ -141,10 +158,12 @@ async function run() {
     );
     console.log("Accessibility", JSON.stringify(violations));
     assert.deepEqual(violations, []);
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(2));
-    await page.setViewportSize({ width: 1366, height: 768 });
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1));
+    if (app) {
+      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(2));
+      await page.setViewportSize({ width: 1366, height: 768 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1));
+    }
     assert.deepEqual(errors, []);
     const keys = JSON.parse(fs.readFileSync(path.join(root, "examples/keys.json")));
     await page.locator("#public-key").fill(keys.publicKey);
@@ -156,8 +175,12 @@ async function run() {
       .setInputFiles({ name: "too-large.zcontact", mimeType: "application/json", buffer: Buffer.alloc(18001) });
     await page.locator("#check").click();
     await page.locator("#verdict").filter({ hasText: "18,000" }).waitFor();
-    const report = await (await fetch(new URL("data/business.json", url))).json();
+    const report = await (await fetch(new URL("data/business.json", page.url()))).json();
     assert.deepEqual(Object.values(report.aggregate), [100, 97, 1, 1, 1, 0]);
+    await page.goto(new URL("#verify", page.url()).href);
+    await page.reload();
+    assert.equal(new URL(page.url()).hash, "#verify");
+    await page.locator("#verify").waitFor();
     await page.goto(pathToFileURL(path.join(root, "index.html")).href);
     await heading.waitFor();
     await page.locator("#valid-sample").click();
@@ -168,10 +191,11 @@ async function run() {
     await page.getByRole("button", { name: "Open payment review" }).press("Enter");
     await page.getByRole("heading", { name: "Payment review ready" }).waitFor();
     console.log(
-      "PASS Chromium: eight journeys, contractor queue, reset, keyboard, Pages subpath, standalone file and eight viewports and real offline WASM checks",
+      `PASS ${engine} (${hosted ? "public Pages" : "local"}): journeys, contractor queue, keyboard, eight viewports, section reload and WASM`,
     );
   } finally {
     await app?.close();
+    await browser?.close();
     server.close();
     fs.rmSync(dir, { recursive: true, force: true });
   }

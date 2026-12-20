@@ -341,7 +341,12 @@ function createPaymentGuard({
   }
   function stillValid(intent) {
     const current = check(intent.wallet, intent.outputs);
-    return current.ok && [...current.revisions].every(([name, revision]) => intent.revisions.get(name) === revision);
+    return (
+      current.ok &&
+      current.shieldedOutputs.length === intent.shieldedOutputs.length &&
+      current.shieldedOutputs.every((index, position) => index === intent.shieldedOutputs[position]) &&
+      [...current.revisions].every(([name, revision]) => intent.revisions.get(name) === revision)
+    );
   }
   async function quote(intent) {
     const result = await propose(intent.payload, intent.shieldedOutputs);

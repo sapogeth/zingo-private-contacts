@@ -61,6 +61,7 @@ const {
 const os = require("os");
 const path = require("path");
 const fs = require("fs");
+const { pathToFileURL } = require("node:url");
 const settings = require("electron-settings");
 const storage = require("electron-json-storage");
 const { createServerRegistry } = require("./serverRegistry");
@@ -71,8 +72,13 @@ const { deriveWalletFingerprint, recordKeyForBucket, isV2, encryptV2, decryptV2 
 const { appOriginFor, isTrustedSender: isTrustedSenderFrom, guardIpcHandle } = require("./ipcSender");
 
 const STORAGE_KEY = "wallets";
-const isDev = !app.isPackaged;
-const demoRoot = isDev ? process.env.ZINGO_PRIVATE_CONTACTS_DEMO_DIR : undefined;
+const portableDemo = !app.isPackaged && process.env.ZINGO_PRIVATE_CONTACTS_PORTABLE_DEMO === "1";
+const isDev = !app.isPackaged && !portableDemo;
+const demoRoot = !app.isPackaged ? process.env.ZINGO_PRIVATE_CONTACTS_DEMO_DIR : undefined;
+const productionEntry = path.join(__dirname, "../build/index.html");
+if (portableDemo && (!demoRoot || process.env.ZINGO_PRIVATE_CONTACTS_FIXTURE !== "1")) {
+  throw new Error("The portable demo requires a disposable Testnet fixture");
+}
 if (demoRoot) {
   const isolated = path.resolve(demoRoot);
   if (!fs.existsSync(path.join(isolated, ".private-contacts-demo"))) throw new Error("Missing isolated demo marker");
@@ -82,7 +88,7 @@ if (demoRoot) {
   app.setPath("userData", profile);
 }
 
-const APP_ORIGIN = appOriginFor(isDev);
+const APP_ORIGIN = portableDemo ? pathToFileURL(productionEntry).href : appOriginFor(isDev);
 // Before any handler registers, so none slips past it.
 guardIpcHandle(ipcMain, APP_ORIGIN);
 const isTrustedSender = (event) => isTrustedSenderFrom(event, APP_ORIGIN);
@@ -950,7 +956,8 @@ const sentinelFixture = fixtureZns && fs.existsSync(path.join(demoRoot, ".sentin
 const recordZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_RECORDING === "1";
 const smokeZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_SMOKE === "1";
 const uiTestZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_UI_TEST === "1";
-const requestedFixturePort = uiTestZns ? Number(process.env.ZINGO_PRIVATE_CONTACTS_UI_FIXTURE_PORT) : 0;
+const requestedFixturePort =
+  uiTestZns || portableDemo ? Number(process.env.ZINGO_PRIVATE_CONTACTS_UI_FIXTURE_PORT) : 0;
 const fixturePort = Number.isInteger(requestedFixturePort) && requestedFixturePort > 0 && requestedFixturePort <= 65535
   ? requestedFixturePort
   : 38861;
@@ -3090,7 +3097,8 @@ function createWindow() {
 
   // Load from localhost if in development
   // Otherwise load index.html file
-  mainWindow.loadURL(isDev ? "http://localhost:3000" : `file://${path.join(__dirname, "../build/index.html")}`);
+  if (isDev) mainWindow.loadURL("http://localhost:3000");
+  else mainWindow.loadFile(productionEntry);
 
   // Diagnostic logging for MAS/sandbox builds — writes to userData so we can
   // read it from ~/Library/Containers/co.zingo.pc/Data/Library/Application Support/Zingo PC/startup.log

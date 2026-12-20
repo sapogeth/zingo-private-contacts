@@ -134,7 +134,8 @@ function createContactSentinel({ read, write, now = Date.now }) {
     for (const [name, raw] of Object.entries(records)) {
       const stored = recordFrom(raw);
       const retry = earlier?.get(name);
-      const saved = retry?.address === stored.address ? retry : stored;
+      const saved =
+        retry?.address === stored.address ? { ...stored, interrupted: true, history: retry.history } : stored;
       const current = entries.get(name);
       if (!saved.interrupted && current?.address === saved.address && current.expiresAt > clock) continue;
       const event = !current
@@ -148,9 +149,9 @@ function createContactSentinel({ read, write, now = Date.now }) {
       observed.set(name, { ...saved, interrupted: true, history: appendHistory(saved, event) });
     }
     if (observed.size) {
-      // A failed write blocks the registry. Retry the observed marks even
-      // when the next snapshot has already reverted to the saved address.
-      pending.set(wallet, observed);
+      // Retry only the observation fields. A protected key or policy may
+      // have changed since the failed write.
+      pending.set(wallet, new Map([...observed].map(([name, { address, history }]) => [name, { address, history }])));
       write(wallet, { ...records, ...Object.fromEntries(observed) });
     }
     pending.delete(wallet);

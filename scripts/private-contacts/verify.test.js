@@ -615,9 +615,16 @@ test("Sentinel observes only accepted snapshots and fails closed through storage
   await refresh();
   assert.equal(registry.lookup("alice").reason, "storage");
   h.failWrite(false);
+  assert.equal(sentinel.setShielded("wallet", "alice", true), true);
   entries = h.snapshot();
   await refresh();
-  assert.equal(sentinel.status(sentinel.record("wallet", "alice"), registry.lookup("alice")), "restored");
+  const restored = sentinel.record("wallet", "alice");
+  assert.equal(sentinel.status(restored, registry.lookup("alice")), "restored");
+  assert.equal(restored.shieldedOnly, true, "retry preserves the policy written after storage recovered");
+  assert.deepEqual(
+    restored.history.map(({ address }) => address),
+    [A, B, A],
+  );
   registry.stop();
 });
 

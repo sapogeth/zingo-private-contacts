@@ -23,7 +23,7 @@ The command generates a new Testnet wallet in a disposable directory. It prints 
 
 ## Repeat the funded Electron review
 
-The production renderer test accepts a dedicated rehearsal profile and an independently supplied public address. Close Zingo first, build the production renderer with `yarn script:build`, and use Playwright 1.45.3 from an optional test installation on `NODE_PATH`. The test creates a disposable copy of the sender wallet, syncs that copy and rescans only if needed, launches Zingo, verifies the recipient in the UI, and matches the preview against a native quote. Authorization remains disabled and the wallet copy is removed after the test.
+The production renderer test accepts a dedicated rehearsal profile and an independently supplied public address. Close Zingo first, build the production renderer with `yarn script:build`, and use Playwright 1.45.3 from an optional test installation on `NODE_PATH`. The test creates a disposable copy of the sender wallet, syncs that copy and rescans only if needed. It verifies the recipient through Send, opens the same payment through Quick Send, and checks that both reviews match a fresh native quote for the exact destination, amount and memo. The two reviews must agree on fee and pool. Authorization remains disabled and the wallet copy is removed after the test.
 
 ```sh
 ZINGO_PRIVATE_CONTACTS_FUNDED_PROFILE="$rehearsal" \
@@ -32,7 +32,9 @@ ZINGO_PRIVATE_CONTACTS_RECIPIENT_ADDRESS="$independently_verified_address" \
 node scripts/private-contacts/ui-test.js --live-payment-preview
 ```
 
-Use the bare Testnet registry name without `.zec`. The recipient must support a shielded output; the test uses a public demo memo and an amount of 0.0025 TAZ. The existing Testnet profile must have enough confirmed funds for the amount and fee. With the funded profile omitted, the test still exercises real registry transport and Nym-off behavior. Omit the optional capture directory for any recipient whose address or name should stay private.
+Use the bare Testnet registry name without `.zec`. The recipient must support a shielded output. The test uses the public memo `Private Contacts Testnet review` and an amount of 0.0025 TAZ. The profile needs confirmed shielded funds for the amount and fee. With the funded profile omitted, the test still exercises real registry transport and Nym-off behavior. Set `ZINGO_PRIVATE_CONTACTS_CAPTURE_DIR` only for a public recipient to capture the two reviews. This will capture the actual Electron window. The JSON includes a native addon SHA-256 and one round-trip timing for the fresh quote. That timing includes IPC and wallet processing.
+
+For the address-change portion, run `node scripts/private-contacts/ui-test.js --signed-updates` and `node scripts/private-contacts/ui-test.js --privacy-downgrade` in separate disposable profiles. These loops exercise real signature verification and the stale-review guard with a controlled loopback registry and a simulated executor. Keep their results separate from the public Testnet review. The app requires the live registry in funded Testnet rehearsal mode. It cannot select a loopback fixture in a mode that permits a later broadcast.
 
 ## Optional real Testnet transaction
 
