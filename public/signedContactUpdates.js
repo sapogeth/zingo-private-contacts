@@ -55,7 +55,8 @@ function createSignedContactUpdates({
     if (update.previous !== saved.address || update.destination !== live.address || saved.address === live.address)
       return "address-mismatch";
     const seconds = Math.floor(now() / 1000);
-    if (update.issuedAt > seconds || update.expiresAt <= seconds) return "update-time";
+    if (update.expiresAt <= seconds) return "update-expired";
+    if (update.issuedAt > seconds) return "update-time";
     return destinationStatus(update.destinationCapability, saved.shieldedOnly, seconds);
   }
 

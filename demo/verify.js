@@ -123,21 +123,28 @@ function verifyPublicRecord() {
         row("Public key fingerprint", fingerprint.match(/.{8}/g).join(" "));
         status.textContent = [
           "Rejected. Check the file, network and address encoding.",
-          "Bonsai signature verified with the supplied public key.",
-          "Different contact key. The fingerprint does not match this file.",
+          "Signature verified — wallet trust has not been evaluated",
+          "Update rejected — signing key mismatch. The fingerprint does not match this file.",
           "Invalid signature. The signed data or signature changed.",
         ][result];
         const elapsed = (ms) => (ms === 0 ? "Below timer resolution" : ms.toFixed(2) + " ms");
         if (samples)
           row(
-            "30 warm WASM checks · 5 warmups",
+            "Measured locally on this device · 30 warm WASM checks · 5 warmups",
             "Median " + elapsed((samples[14] + samples[15]) / 2) + " · p95 " + elapsed(samples[28]),
           );
         row("WASM record verification", elapsed(wasmMs));
         requestAnimationFrame(() => {
           if (current === generation) row("Click to result frame", elapsed(performance.now() - clicked));
         });
-        row("Key enrollment, wallet context and privacy policy", "Not evaluated");
+        for (const label of [
+          "Independently trusted key",
+          "Wallet network and saved address",
+          "Sequence against wallet history",
+          "Shielded payment policy",
+          "Payment authorization",
+        ])
+          row(label, "Not evaluated");
         if (result !== 1) return;
         row("Signature", "Valid under the supplied public key");
         const record = JSON.parse(new TextDecoder().decode(bytes));

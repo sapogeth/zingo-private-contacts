@@ -48,6 +48,9 @@ jobs:
       - name: Install dependencies
         run: yarn setup
 
+      - name: Check desktop build environment
+        run: node scripts/private-contacts/doctor.js --json
+
       - name: Changed files format
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -99,3 +102,26 @@ jobs:
           SWAPKIT_API_KEY: ${{ secrets.SWAPKIT_API_KEY }}
           LAVAMOAT_GENERATE_POLICY: "1"
         run: yarn script:build && git diff --exit-code -- lavamoat/webpack/policy.json
+
+      - name: Validate TypeScript and main process
+        run: |
+          yarn tsc --noEmit
+          yarn lint:main
+
+      - name: Check shipped WASM against the native CLI and public examples
+        run: |
+          node scripts/private-contacts/verifier-check.js
+          node scripts/private-contacts/public-demo-check.js
+          node scripts/private-contacts/judge.js --evidence
+
+      - name: Summarize native build
+        run: echo "Ubuntu native addon, contact CLI, published vector, funded mock proposal and shipped WASM checked at \`$GITHUB_SHA\`." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Exercise browser and isolated Electron fixtures on manual runs
+        if: github.event_name == 'workflow_dispatch'
+        timeout-minutes: 12
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ui-tools" --ignore-scripts --no-audit --no-fund playwright@1.45.3 axe-core@4.11.3
+          export NODE_PATH="$RUNNER_TEMP/ui-tools/node_modules"
+          xvfb-run -a node scripts/private-contacts/demo-smoke.js
+          xvfb-run -a yarn private-contacts:demo

@@ -39,7 +39,7 @@ ZNS SDK 0.19 already resolves names from a local cache. Zingo Labs provides the 
 <a id="install-from-a-clean-checkout"></a>
 ## 4. Installation
 
-Run `yarn private-contacts:doctor` to check native build prerequisites.
+Use `yarn --silent private-contacts:doctor --json` for machine-readable desktop diagnostics or add `--verifier` for WASM build prerequisites. Run `yarn private-contacts:doctor` to check native build prerequisites.
 
 Use Node 22.12+, Yarn Classic 1.22.22, stable Rust, CMake and platform build tools. From the reviewed revision:
 
@@ -53,6 +53,8 @@ cargo build --locked --release --manifest-path native/Cargo.toml --example conta
 
 <a id="reproduce-the-demo"></a>
 ## 5. Running the Project
+
+**Desktop rehearsal.** Follow the [isolated setup](docs/judge-guide.md#desktop-rehearsal) to run `yarn private-contacts:demo` for Send and Quick Send. Transactions are simulated. [Packaging limitations](docs/experimental-release.md)
 
 **Browser demo.** Open the local `demo/index.html` in a browser or serve the directory below. The eight scenarios run without a wallet, package install or credentials. Start with **Walk through a changed address** to see the old review blocked, a signed migration accepted and a fresh review prepared. The live and offline results are linked next to the simulations.
 

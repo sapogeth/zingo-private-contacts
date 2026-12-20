@@ -608,6 +608,7 @@ async function run() {
       await visible(changed.getByText("The file signature did not verify against the pinned contact key."));
       if (privacyDemo) {
         await importButton.click();
+        await visible(changed.getByText("Update blocked — shielded destination required"));
         await visible(changed.getByText(/Payment paused by your privacy preference/));
         await visible(changed.getByText(/This contact requires a shielded payment/));
         await visible(changed.getByText("Bonsai signature verified"));

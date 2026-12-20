@@ -160,7 +160,7 @@ test("signed update binds scope, addresses, clock, registry freshness, and pinne
     [{ previous: C }, "address-mismatch"],
     [{ destination: C }, "address-mismatch"],
     [{ issuedAt: now / 1000 + 1 }, "update-time"],
-    [{ expiresAt: now / 1000 }, "update-time"],
+    [{ expiresAt: now / 1000 }, "update-expired"],
     [{ sequence: 0 }, "sequence"],
   ])
     assert.equal((await h.stage(patch)).error, expected, JSON.stringify(patch));

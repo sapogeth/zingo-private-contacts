@@ -1,6 +1,12 @@
 # Zingo Private Contacts — Build Weekend Edition
 
+**BLOCKED for distribution.** On macOS arm64 the extracted adecd142 candidate passed static signature checks but failed to launch. Library validation rejected the Electron Framework because the team IDs differed. Do not distribute that ZIP or disable platform protections. Use the browser demo or source rehearsal. Distribution needs consistent signing, notarization and a fresh launch test.
+
 ## Release notes
+
+- Wallet refusals now lead with the policy decision, with separate expired and missing-key messages in five languages.
+- The browser separates the supplied key from wallet trust and reports local verification timing. Desktop and verifier build checks have separate diagnostic modes.
+- For a local macOS arm64 automation rehearsal only, use a clean placeholder-only production build, a trusted compatible packaged ASAR and the test tools in the judge guide. Run `bash scripts/private-contacts/prepare-rehearsal.sh "/path/to/Zingo Private Contacts.app" /tmp/NewRehearsal` then `/tmp/NewRehearsal/Rehearse.command`. The folder uses stock Electron and bundled Node, extracted runtime dependencies and the current build. Keep it local. This is a test harness with simulated payments.
 
 - Named reviews display the native proposal's selected output pools and require a new review if the recreated proposal selects different pools or changes the fee.
 - An isolated Testnet rehearsal uses the live registry and starts in review-only mode. Mainnet named execution remains disabled.

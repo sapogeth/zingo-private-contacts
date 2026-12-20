@@ -51,6 +51,12 @@ async function run() {
       args: [entry, `--user-data-dir=${dir}/profile`],
     });
     const page = await app.firstWindow();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("response", (response) => {
+      if (response.status() >= 400) errors.push(response.url());
+    });
+    await page.emulateMedia({ reducedMotion: "reduce" });
     const heading = page.getByRole("heading", { name: "Same name. Different address. Should you still pay?" });
     await heading.waitFor();
     assert.equal(await page.locator(".hero img").evaluate((img) => img.complete && img.naturalWidth > 0), true);
@@ -62,6 +68,7 @@ async function run() {
       [375, 812],
       [390, 844],
       [768, 1024],
+      [1024, 768],
       [1366, 768],
       [1440, 900],
       [1920, 1080],
@@ -73,13 +80,14 @@ async function run() {
         await page.screenshot({ path: `${process.env.DEMO_SCREENSHOT}-hero-${width}.png` });
       }
       for (const [sample, expected] of [
-        ["valid", "Bonsai signature verified"],
-        ["other", "Different contact key"],
+        ["valid", "Signature verified — wallet trust has not been evaluated"],
+        ["other", "Update rejected — signing key mismatch"],
         ["changed", "Invalid signature"],
         ["expired", "Update rejected — expired"],
       ]) {
         await page.locator("#" + sample + "-sample").press("Enter");
         await page.locator("#verdict").filter({ hasText: expected }).waitFor({ timeout: 5000 });
+        assert.equal(await page.locator("#fields").getByText("Not evaluated", { exact: true }).count(), 5);
         if (sample === "expired") assert.match(await page.locator("#fields").innerText(), /Expired/);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       }
@@ -119,6 +127,25 @@ async function run() {
       await page.getByRole("button", { name: "Restart demo" }).press("Enter");
       assert.equal(await next.isEnabled(), true);
     }
+    await page.locator("#benchmark").press("Enter");
+    await page.getByText(/Measured locally on this device/).waitFor({ timeout: 5000 });
+    await page.getByText("Click to result frame").waitFor();
+    console.log(await page.locator("#fields").innerText());
+    await page.evaluate(fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8"));
+    const violations = await page.evaluate(async () =>
+      (
+        await window.axe.run(document, {
+          runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] },
+        })
+      ).violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+    );
+    console.log("Accessibility", JSON.stringify(violations));
+    assert.deepEqual(violations, []);
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(2));
+    await page.setViewportSize({ width: 1366, height: 768 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1));
+    assert.deepEqual(errors, []);
     const keys = JSON.parse(fs.readFileSync(path.join(root, "examples/keys.json")));
     await page.locator("#public-key").fill(keys.publicKey);
     await page.locator("#record").setInputFiles(path.join(root, "examples/alice.zcontact"));
@@ -134,11 +161,14 @@ async function run() {
     await page.goto(pathToFileURL(path.join(root, "index.html")).href);
     await heading.waitFor();
     await page.locator("#valid-sample").click();
-    await page.locator("#verdict").filter({ hasText: "Bonsai signature verified" }).waitFor({ timeout: 5000 });
+    await page
+      .locator("#verdict")
+      .filter({ hasText: "Signature verified — wallet trust has not been evaluated" })
+      .waitFor({ timeout: 5000 });
     await page.getByRole("button", { name: "Open payment review" }).press("Enter");
     await page.getByRole("heading", { name: "Payment review ready" }).waitFor();
     console.log(
-      "PASS Chromium: eight journeys, contractor queue, reset, keyboard, Pages subpath, standalone file and seven viewports and real offline WASM checks",
+      "PASS Chromium: eight journeys, contractor queue, reset, keyboard, Pages subpath, standalone file and eight viewports and real offline WASM checks",
     );
   } finally {
     await app?.close();

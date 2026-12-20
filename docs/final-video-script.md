@@ -1,6 +1,6 @@
-# Final presentation · 2:55
+# Final presentation · 2:45
 
-Use the English narration verbatim. [English captions](final-video.en.srt) · [Wallet captures](screenshots/) · [Preview scope](testnet-payment-evidence.md) · [Submission copy](telegram-submission.md)
+Use the English narration verbatim. [English captions](final-video.en.srt) · [Wallet captures](screenshots/) · [Preview scope](testnet-payment-evidence.md) · [Submission copy](submission-text.md)
 
 ## 00:00–00:15
 
@@ -73,14 +73,6 @@ Of a hundred synthetic contractors, ninety-seven stayed unchanged. Three need re
 **Screen** — Show contractor-sentinel.webp. Select the three rows in the synthetic queue. No bulk payment.
 
 **RU** — Из ста условных подрядчиков у 97 ничего не изменилось. Проверки требуют трое. Подписанное обновление, неподтверждённая смена и риск приватности.
-
-## 02:45–02:55
-
-As Zcash evolves, payment destinations will change. Your wallet should remember what you verified.
-
-**Screen** — Hold on Zingo Private Contacts and the repository URL. Keep the experimental label visible.
-
-**RU** — Zcash развивается, и платёжные адреса будут меняться. Кошелёк должен помнить, что вы проверили.
 
 ## Recording fallback
 

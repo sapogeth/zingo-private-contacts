@@ -143,11 +143,16 @@ export default function SignedContactActions({
 
   return (
     <section className={styles.state} aria-label={t("privateContacts.signed-updates")}>
-      {verifiedButBlocked && <strong role="status">{t("privateContacts.signature-verified")}</strong>}
       {notice && (
         <div role="alert" className={verifiedButBlocked ? styles.contactPrivacyWarning : undefined}>
-          {verifiedButBlocked && <p>{t("privateContacts.policy-pause")}</p>}
+          {verifiedButBlocked && <strong>{t("privateContacts.policy-blocked")}</strong>}
           {t(`privateContacts.${notice}`, { defaultValue: t("privateContacts.update-error") })}
+          {verifiedButBlocked && (
+            <>
+              <p>{t("privateContacts.policy-pause")}</p>
+              <p>{t("privateContacts.signature-verified")}</p>
+            </>
+          )}
         </div>
       )}
       {canImport && !review && (

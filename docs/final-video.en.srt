@@ -147,12 +147,3 @@ ninety-seven stayed unchanged. Three
 00:02:40,000 --> 00:02:45,000
 need review. A signed move, an
 unverified change and a privacy warning.
-
-32
-00:02:45,000 --> 00:02:50,000
-As Zcash evolves, payment destinations
-will change. Your wallet should
-
-33
-00:02:50,000 --> 00:02:55,000
-remember what you verified.

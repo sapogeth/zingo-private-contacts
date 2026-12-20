@@ -1,5 +1,7 @@
 # Judge guide
 
+[Start at the homepage](https://sapogeth.github.io/zingo-private-contacts/) · [Verify](https://sapogeth.github.io/zingo-private-contacts/demo/index.html#verify) · [Contractors](https://sapogeth.github.io/zingo-private-contacts/demo/index.html#contractors) · [Evidence](https://sapogeth.github.io/zingo-private-contacts/demo/index.html#evidence)
+
 ## 30 seconds
 
 Compare [both addresses](screenshots/blocked-2f8150ba.webp). The saved key signed a change, but the shielded-only rule still pauses payment.
@@ -11,6 +13,21 @@ Open `demo/index.html` locally. Choose Try interactive demo, step through the ch
 ## 5 minutes
 
 Run the evidence command below. It compares bytes against the included list. It cannot establish authorship, reproduce a benchmark or validate the chain. Compare [clean preview runs](evidence/preview-adecd142.json) with the [earlier transaction](testnet-payment-evidence.md). Open [performance](performance.md) for source revisions and exclusions.
+
+## Desktop rehearsal
+
+After the native setup below, use an isolated development checkout with placeholder SwapKit credentials. Run these commands in a graphical session.
+
+```sh
+tools="$(mktemp -d)"
+npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund playwright@1.45.3 axe-core@4.11.3
+export NODE_PATH="$tools/node_modules"
+yarn script:build
+node scripts/private-contacts/demo-smoke.js
+yarn private-contacts:demo
+```
+
+Expect three PASS records. Observe the saved key check, policy rejection and expired payment review in Send and Quick Send. Each run uses a fresh profile, a loopback registry and simulated execution. The signed examples use native verification. The separate funded mock proposal tests amount, fee and receiver selection. [Recording steps](recording-checklist.md) · [Package status](experimental-release.md)
 
 ## Technical review
 

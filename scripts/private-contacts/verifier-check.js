@@ -23,6 +23,7 @@ const { input, verify, memory } = new WebAssembly.Instance(binary).exports;
 const run = (text, key = data.publicKey) => {
   const bytes = Buffer.from(text);
   const target = new Uint8Array(memory.buffer, input(), 18080);
+  target.fill(0, 0, 80);
   target.set(Buffer.from(key));
   if (bytes.length <= 18000) target.set(bytes, 80);
   return verify(bytes.length);
@@ -51,5 +52,27 @@ for (const [file, expired] of [
   const verified = JSON.parse(text);
   assert.equal(verified.expiresAt <= 1797768000, expired);
   assert.ok(verified.issuedAt <= 1797768000);
+}
+const tmp = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "contact-parity-"));
+try {
+  const file = path.join(tmp, "negative.zcontact");
+  for (const [payload, key] of [
+    [data.valid, ""],
+    [data.valid, data.otherPublicKey],
+    [data.valid.replace('"alice"', '"bob"'), data.publicKey],
+    [data.valid.replace('"test"', '"main"'), data.publicKey],
+    ["{", data.publicKey],
+    [" ".repeat(18001), data.publicKey],
+  ]) {
+    assert.notEqual(run(payload, key), 1);
+    fs.writeFileSync(file, payload);
+    const result = require("node:child_process").spawnSync(require("./business-scenario").cli, ["verify", key, file], {
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /Contact key command failed/);
+  }
+} finally {
+  fs.rmSync(tmp, { recursive: true, force: true });
 }
 console.log("PASS  Local WASM and native CLI agree on signed examples. Expiry is checked separately.");

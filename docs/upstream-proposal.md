@@ -16,6 +16,17 @@ Upstream `c784cc43b8802e73ebe2c9649fcc1a2a379fc0f6` supplies Electron, wallet-sc
 - Existing locks supply Bonsai `zpq-blake2-160` 0.4.0 for contact authentication, Zingolib for proposal and decoding, Nym for transport and the existing ZNS SDK. The optional Playwright runner is test-only. QR carries the public key; signed updates travel by file.
 - At most 12 recent events are kept. Registry changes between accepted snapshots may go unseen. The registry still provides its own view and initial address/key trust requires confirmation through an independent channel.
 
+## Proposed pull requests
+
+| Scope | Acceptance test | Rollback boundary |
+| --- | --- | --- |
+| Wallet-scoped continuity | Restore A after B and restart | Preserve history and require independent review |
+| Shared Nym snapshots | Disable Nym during refresh | Stop refresh and invalidate reviews |
+| Native proposal guard | Change a fee or pool after review | Block named execution |
+| Experimental signed updates | Reject expired and wrong-key files | Disable import, preserve pins and sequence floors |
+| Optional contractor queue | Reproduce 97 + 3 without extra queries | Hide queue, retain per-payment checks |
+| Competition assets | Offline browser smoke test | Keep demo outside wallet builds |
+
 ## Integration path
 
 1. Isolate shared Nym reads, cancellation, snapshot bounds and lifecycle.
