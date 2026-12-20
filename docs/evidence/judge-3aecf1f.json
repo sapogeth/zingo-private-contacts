@@ -1,0 +1,106 @@
+{
+  "status": "PASS",
+  "steps": [
+    {
+      "label": "Published Bonsai vector and native protocol",
+      "checks": [
+        "test contact_update_tests::published_bonsai_vector_130 ... ok",
+        "test contact_update_tests::decoded_network_and_transparent_capability ... ok",
+        "test contact_update_tests::mainnet_record_round_trip_with_independent_contact_key ... ok",
+        "test contact_update_tests::contact_update_wire_format_and_signature ... ok"
+      ],
+      "status": "PASS",
+      "durationMs": 5444,
+      "mode": "offline",
+      "evidence": "native/src/contact_update/tests.rs"
+    },
+    {
+      "label": "Contact continuity and payment review regression",
+      "checks": [
+        "ok 1 - Mainnet is opt-in with proposal review and without named execution",
+        "ok 2 - network switches retire old loads, reviews and applicable contact signatures",
+        "ok 3 - signed updates preserve trusted address until approval and persist only the approved sequence",
+        "ok 4 - signed update binds scope, addresses, clock, registry freshness, and pinned key",
+        "ok 5 - a signature cannot override capability or shielded policy",
+        "ok 6 - wallet switch, changed snapshot, elapsed approval and write failure fail closed",
+        "ok 7 - fresh proposal receives shielded output indices and unchanged snapshots only decode once",
+        "ok 8 - test resolver sees identical POSTs for five inputs over cold start, refresh and failure",
+        "ok 9 - partial, empty-with-total, wrong-network, format and timeout failures invalidate the snapshot",
+        "ok 10 - the HTTP transport aborts a pending response without retrying",
+        "ok 11 - closing or switching transport discards an older in-flight response",
+        "ok 12 - payment guard binds outputs, blocks changed or unavailable names and consumes review once",
+        "ok 13 - 500, 501 and 10,000 rows use the same name-independent page protocol",
+        "ok 14 - pagination refuses truncation, duplicate pages and observed churn with the same total",
+        "ok 15 - offline recovery cannot resurrect a review; an unobserved A-B-A has no identity claim",
+        "ok 16 - a second renderer cannot cancel or execute the first renderer's review token",
+        "ok 17 - a changed memo, proposal fee or selected output pool cannot reach the native executor",
+        "ok 18 - decoder work is reused only across valid snapshots and registration expiry remains enforced",
+        "ok 19 - Sentinel remembers changed, expired and missing observations without rewriting trusted addresses",
+        "ok 20 - Sentinel observes only accepted snapshots and fails closed through storage and registry failures",
+        "ok 21 - a restored contact invalidates an open review and only independent reverification permits one fresh execution",
+        "ok 22 - Privacy Lab observes real SDK requests and identical shared traces with zero or 100 contacts"
+      ],
+      "status": "PASS",
+      "durationMs": 993,
+      "mode": "offline",
+      "evidence": "scripts/private-contacts/verify.test.js"
+    },
+    {
+      "label": "Funded mock-regtest proposal; no broadcast",
+      "checks": [
+        "test private_contact_proposal_test::funded_private_contact_proposal_matches_exact_payment_and_never_broadcasts ... ok"
+      ],
+      "status": "PASS",
+      "durationMs": 8012,
+      "mode": "offline",
+      "evidence": "native/src/private_contact_proposal_test.rs"
+    },
+    {
+      "label": "100 contractors, native imports, recovery and fresh review",
+      "status": "PASS",
+      "mode": "synthetic",
+      "durationMs": 243,
+      "evidence": "demo/data/business.json"
+    },
+    {
+      "label": "Live Testnet and Mainnet",
+      "status": "SKIPPED",
+      "mode": "live",
+      "evidence": "docs/mainnet-evidence.md",
+      "reason": "Use the separate mainnet-check command"
+    }
+  ],
+  "capabilities": {
+    "testnet": {
+      "registryRead": true,
+      "localSearch": true,
+      "contactVerification": true,
+      "contactMonitoring": true,
+      "signedUpdates": true,
+      "privacyPolicy": true,
+      "proposalReview": true,
+      "broadcast": true
+    },
+    "mainnetOptIn": {
+      "registryRead": true,
+      "localSearch": true,
+      "contactVerification": true,
+      "contactMonitoring": true,
+      "signedUpdates": true,
+      "privacyPolicy": true,
+      "proposalReview": true,
+      "broadcast": false
+    }
+  },
+  "business": {
+    "provenance": "Synthetic business scenario with local native Bonsai verification; no payments",
+    "aggregate": {
+      "totalMonitoredContacts": 100,
+      "unchangedVerifiedContacts": 97,
+      "pendingSignedUpdates": 1,
+      "unverifiedDestinationChanges": 1,
+      "privacyWarnings": 1,
+      "additionalResolverQueries": 0
+    }
+  }
+}

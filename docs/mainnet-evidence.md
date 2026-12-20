@@ -2,6 +2,8 @@
 
 ## Clean revision rerun
 
+On clean **3aecf1fd064a62a1a95316807e26caa0edb14592**, the final implementation again validated 439 Mainnet records and 27 Testnet records. Mainnet took **15.965 / 10.210 s** and Testnet **9.642 / 5.268 s** for the new and reused Nym clients. Each complete response took one shared request. The live Electron checks separately exercised network retirement, disabled lookup on Nym-off and the isolated Testnet preview route. [Mainnet JSON](evidence/mainnet-3aecf1f.json) · [Testnet JSON](evidence/testnet-3aecf1f.json) · [Electron observations](evidence/electron-3aecf1f.json)
+
 On clean **67a50c92d5b7ab2cc9b992090ad8e97a9c5e5029**, Mainnet validated 439 of 439 records (140,545 bytes) in **21.128 s** with a new Nym client and **9.595 s** with the same client. Testnet validated 27 of 27 records (8,173 bytes) in **6.584 s** and **3.605 s**. Each retrieval took one shared request. Both had no direct fallback or broadcast. Each snapshot check also ran 1,000 local lookups. These are individual network observations. [Mainnet clean JSON](evidence/mainnet-67a50c9.json) · [Testnet clean JSON](evidence/testnet-67a50c9.json)
 
 ## Earlier working-tree observations

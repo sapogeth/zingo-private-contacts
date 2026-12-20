@@ -2,6 +2,8 @@
 
 ## Clean revision rerun
 
+The clean implementation **3aecf1fd** repeated the same 120-sample workload. Median / p95 / p99 in ms were **0.007020 / 0.009708 / 0.021375** for JSON parsing, **0.016188 / 0.025125 / 0.092959** for fingerprint handling, **0.083187 / 0.097375 / 0.119583** for native verification, and **0.169625 / 0.200083 / 0.238625** for complete in-memory staging. [Raw implementation samples](evidence/benchmark-3aecf1f.json)
+
 On clean `67a50c92`, 120 samples after 10 warmups gave the following results in milliseconds on Apple M1. The benchmark used the same public synthetic address and signed-file fixtures. [Raw clean run](evidence/benchmark-67a50c9.json) · [Source SHA and file checksums](evidence-index.md)
 
 | Stage | Median | p95 | p99 |
@@ -10,6 +12,8 @@ On clean `67a50c92`, 120 samples after 10 warmups gave the following results in 
 | Fingerprint processing | 0.013313 | 0.021042 | 0.077208 |
 | Native Bonsai verification | 0.080000 | 0.084042 | 0.087208 |
 | Complete in-memory staging | 0.159292 | 0.188208 | 0.200334 |
+
+The clean implementation also repeated the unique-address snapshot benchmark (30 samples after five warmups). Unchanged refresh median / p95 was **0.177 / 0.493 ms** for 100 contacts, **0.384 / 1.045 ms** for 1,000, and **5.722 / 19.278 ms** for 10,000. The run overlapped with local build and test work. [Raw snapshot processing samples](evidence/diversity-3aecf1f.json)
 
 ## Earlier timings and methodology
 

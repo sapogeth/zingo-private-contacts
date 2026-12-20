@@ -6,9 +6,11 @@ Zingo remembers the recipient you independently verified. It pauses a named paym
 
 [Try the interactive demo](#5-running-the-project) · [Technical evidence](docs/evidence-index.md) · [Installation](#4-installation)
 
+**Testnet and opt-in Mainnet.** Both registries were read live over Nym. Mainnet named payments are preview-only. Public Testnet payment evidence is pending. Run `yarn private-contacts:judge` after setup.
+
 [![CI](https://github.com/sapogeth/zingo-private-contacts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sapogeth/zingo-private-contacts/actions/workflows/ci.yml)
 
-![Zingo PC shows an authentic update to a transparent destination with a warning before approval, in an isolated synthetic Testnet profile](docs/screenshots/privacy-review.webp)
+![Zingo PC verifies the Bonsai signature for an update and blocks the transparent destination under the shielded-only policy in a synthetic Testnet profile](docs/screenshots/privacy-policy-blocked.webp)
 
 ## 1. Team
 

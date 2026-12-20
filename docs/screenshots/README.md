@@ -7,7 +7,7 @@ Captured with the production renderer in Electron on an isolated profile. WebP c
 | Verified contact | [Pinned fingerprint and verified address](verified-recipient.webp) |
 | Changed address | [Old and new destinations in the paused review](changed-destination.webp) |
 | Authentic update | [Verified signature before independent approval](signed-update.webp) |
-| Privacy rule | [Shielded-only preference blocks the import](privacy-policy-blocked.webp) |
+| Privacy rule | [Signature verified and shielded-only preference blocks the import](privacy-policy-blocked.webp) |
 | Privacy warning | [Valid update after the test explicitly changes the preference](privacy-review.webp) |
 | Payment review | [Synthetic review after accepting the updated destination](synthetic-payment-review.webp) |
 | Contact Sentinel | [97 matches and three warnings in the 100-contact fixture](contractor-sentinel.webp) |

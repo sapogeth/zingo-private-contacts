@@ -1,0 +1,254 @@
+{
+  "schema": 1,
+  "application": "Zingo Private Contacts",
+  "applicationVersion": "3.1.1",
+  "baselineCommit": "67a50c92d5b7ab2cc9b992090ad8e97a9c5e5029",
+  "implementationCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+  "environment": {
+    "os": "macOS 14.1.1 (23B81)",
+    "arch": "arm64",
+    "cpu": "Apple M1",
+    "ramGiB": 8,
+    "node": "22.24.0",
+    "yarn": "1.22.22",
+    "rust": "1.95.0",
+    "electron": "45.6.1",
+    "playwright": "1.45.3",
+    "bonsai": "zpq-blake2-160 0.4.0",
+    "nym": "4.0.0",
+    "zingolibCommit": "a71bd053d4d5d177d787066d9abaf2552ec1753d"
+  },
+  "electronModes": [
+    "--live-mainnet",
+    "--live-payment-preview",
+    "--signed-updates",
+    "--privacy-downgrade",
+    "--sentinel",
+    "--recovery",
+    "--quick-send"
+  ],
+  "artifacts": [
+    {
+      "path": "docs/evidence/mainnet-67a50c9.json",
+      "sha256": "1fa94afa9bf5324d6d7a6764308c00fa9ac32e0d1a4c3d79c1b0ff21d80ce871",
+      "sourceCommit": "67a50c92d5b7ab2cc9b992090ad8e97a9c5e5029",
+      "workingTree": "clean",
+      "command": "yarn --silent private-contacts:mainnet-check --warm --json",
+      "network": "Mainnet",
+      "scope": "VERIFIED LIVE",
+      "samples": 2,
+      "outputRecordedUtc": "2026-12-20T07:35:12.500267+00:00"
+    },
+    {
+      "path": "docs/evidence/testnet-67a50c9.json",
+      "sha256": "2422686a26c6bd8e7c0b363e8a832a95b65d49aadc7fd7c7a329d96d84eb8607",
+      "sourceCommit": "67a50c92d5b7ab2cc9b992090ad8e97a9c5e5029",
+      "workingTree": "clean",
+      "command": "yarn --silent private-contacts:mainnet-check --testnet --warm --json",
+      "network": "Testnet",
+      "scope": "VERIFIED LIVE",
+      "samples": 2,
+      "outputRecordedUtc": "2026-12-20T07:34:52.396725+00:00"
+    },
+    {
+      "path": "docs/evidence/benchmark-67a50c9.json",
+      "sha256": "9b5a994492f38c587ec7c70eeada6ff6759af97a88f883823699ad6f7faf5828",
+      "sourceCommit": "67a50c92d5b7ab2cc9b992090ad8e97a9c5e5029",
+      "workingTree": "clean",
+      "command": "yarn --silent private-contacts:benchmark",
+      "network": "synthetic Testnet",
+      "scope": "VERIFIED OFFLINE",
+      "samples": 120,
+      "outputRecordedUtc": "2026-12-20T07:34:57.293878+00:00"
+    },
+    {
+      "path": "docs/evidence/mainnet-3aecf1f.json",
+      "sha256": "c53001fe1638729dcbac0eb845dbb35ad042f57118d458846a92911f68224146",
+      "sourceCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+      "workingTree": "clean",
+      "command": "yarn --silent private-contacts:mainnet-check --warm --json",
+      "network": "Mainnet",
+      "scope": "VERIFIED LIVE",
+      "samples": 2,
+      "outputRecordedUtc": "2026-12-20T08:01:26.348656+00:00"
+    },
+    {
+      "path": "docs/evidence/testnet-3aecf1f.json",
+      "sha256": "2ca4d112b4960ed9fc5c182efe0511d3d5e76fdc5b9373be199a8807e27fc9cb",
+      "sourceCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+      "workingTree": "clean",
+      "command": "yarn --silent private-contacts:mainnet-check --testnet --warm --json",
+      "network": "Testnet",
+      "scope": "VERIFIED LIVE",
+      "samples": 2,
+      "outputRecordedUtc": "2026-12-20T08:01:13.305088+00:00"
+    },
+    {
+      "path": "docs/evidence/benchmark-3aecf1f.json",
+      "sha256": "0defe2f65d23c06d120dbaed359c9e384ff2e251513adb2ecdda02334c092c9d",
+      "sourceCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+      "workingTree": "clean",
+      "command": "yarn --silent private-contacts:benchmark",
+      "network": "synthetic Testnet",
+      "scope": "VERIFIED OFFLINE",
+      "samples": 120,
+      "outputRecordedUtc": "2026-12-20T08:01:25.311734+00:00"
+    },
+    {
+      "path": "docs/evidence/diversity-3aecf1f.json",
+      "sha256": "f2f32613fa0bd368758091024b27b2499377d67329d69c1d2de853703397ffb9",
+      "sourceCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+      "workingTree": "clean",
+      "command": "node scripts/private-contacts/migration-benchmark.js --generate-diverse",
+      "network": "synthetic Testnet",
+      "scope": "VERIFIED OFFLINE",
+      "samples": 30,
+      "outputRecordedUtc": "2026-12-20T08:06:43.587918+00:00"
+    },
+    {
+      "path": "docs/evidence/judge-3aecf1f.json",
+      "sha256": "e2289201e41e5a2d1f548a01bd04f27babae2d8ba1c4125f4e0363d0db7644d7",
+      "sourceCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+      "workingTree": "clean",
+      "command": "yarn --silent private-contacts:judge --json",
+      "network": "loopback and mock-regtest",
+      "scope": "VERIFIED OFFLINE",
+      "samples": null,
+      "outputRecordedUtc": "2026-12-20T07:57:12.068616+00:00"
+    },
+    {
+      "path": "docs/evidence/electron-3aecf1f.json",
+      "sha256": "79a85b0fa53e4b7e9c880f6044c48cf2ff5706c6fca81d1714e309bb58f33e77",
+      "sourceCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+      "workingTree": "clean",
+      "command": "node scripts/private-contacts/ui-test.js (seven modes below)",
+      "network": "Mainnet, Testnet and synthetic Testnet",
+      "scope": "mixed verified live and offline",
+      "samples": 7,
+      "outputRecordedUtc": "2026-12-20T08:03:07.010083+00:00"
+    },
+    {
+      "path": "docs/evidence/verification-3aecf1f.md",
+      "sha256": "a11ea05e2b49f0d323fdaf991940978c641e6c983aacfb5b60781eac74d00cd5",
+      "sourceCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+      "workingTree": "clean",
+      "command": "Local gate inventory",
+      "network": "Mainnet, Testnet, loopback and mock-regtest",
+      "scope": "record of executed checks",
+      "samples": null,
+      "outputRecordedUtc": "2026-12-20T08:06:54.156105+00:00"
+    },
+    {
+      "path": "docs/screenshots/changed-destination.webp",
+      "sha256": "dd03b918ac6733019a772e63dab1dadf0af00ebe4a507eebdf833ee9f375d7d8",
+      "sourceCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+      "workingTree": "clean",
+      "command": "ZINGO_PRIVATE_CONTACTS_CAPTURE_DIR=<output> node scripts/private-contacts/ui-test.js",
+      "scope": "real wallet capture; network or fixture labeled in screenshot guide"
+    },
+    {
+      "path": "docs/screenshots/contractor-sentinel.webp",
+      "sha256": "ce985b0a75f77d502323199630b2a8244ce0670e668d393bf1fe88c610b06b84",
+      "sourceCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+      "workingTree": "clean",
+      "command": "ZINGO_PRIVATE_CONTACTS_CAPTURE_DIR=<output> node scripts/private-contacts/ui-test.js",
+      "scope": "real wallet capture; network or fixture labeled in screenshot guide"
+    },
+    {
+      "path": "docs/screenshots/mainnet-sentinel.webp",
+      "sha256": "1f71a8023bcc67a653a8fb129e6044f3c63021f4f082b01d80d6aafc11e6de6e",
+      "sourceCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+      "workingTree": "clean",
+      "command": "ZINGO_PRIVATE_CONTACTS_CAPTURE_DIR=<output> node scripts/private-contacts/ui-test.js",
+      "scope": "real wallet capture; network or fixture labeled in screenshot guide"
+    },
+    {
+      "path": "docs/screenshots/privacy-policy-blocked.webp",
+      "sha256": "b4bd1be8899eb62dc6d7e746ef54d7d52776a4d7964536e0766f28ac5177e441",
+      "sourceCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+      "workingTree": "clean",
+      "command": "ZINGO_PRIVATE_CONTACTS_CAPTURE_DIR=<output> node scripts/private-contacts/ui-test.js",
+      "scope": "real wallet capture; network or fixture labeled in screenshot guide"
+    },
+    {
+      "path": "docs/screenshots/privacy-review.webp",
+      "sha256": "c9380f2fcf8f736aff6c9f8cbcef3cd1158158a9ca7095c947092a27331d76b1",
+      "sourceCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+      "workingTree": "clean",
+      "command": "ZINGO_PRIVATE_CONTACTS_CAPTURE_DIR=<output> node scripts/private-contacts/ui-test.js",
+      "scope": "real wallet capture; network or fixture labeled in screenshot guide"
+    },
+    {
+      "path": "docs/screenshots/signed-update.webp",
+      "sha256": "5827626a6b55e141226e224ade63eb0d9b0caf2414cfe7a2748a51d9df8a6646",
+      "sourceCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+      "workingTree": "clean",
+      "command": "ZINGO_PRIVATE_CONTACTS_CAPTURE_DIR=<output> node scripts/private-contacts/ui-test.js",
+      "scope": "real wallet capture; network or fixture labeled in screenshot guide"
+    },
+    {
+      "path": "docs/screenshots/synthetic-payment-review.webp",
+      "sha256": "48e08eccbeafdc6968d3d7707eebea50ac33f08ac73d573c3b763e67d54c7fe6",
+      "sourceCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+      "workingTree": "clean",
+      "command": "ZINGO_PRIVATE_CONTACTS_CAPTURE_DIR=<output> node scripts/private-contacts/ui-test.js",
+      "scope": "real wallet capture; network or fixture labeled in screenshot guide"
+    },
+    {
+      "path": "docs/screenshots/testnet-sentinel.webp",
+      "sha256": "760e486e8f64576af835ceba2ff3f6399b73ae833efd41a5e35c52e5977712e7",
+      "sourceCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+      "workingTree": "clean",
+      "command": "ZINGO_PRIVATE_CONTACTS_CAPTURE_DIR=<output> node scripts/private-contacts/ui-test.js",
+      "scope": "real wallet capture; network or fixture labeled in screenshot guide"
+    },
+    {
+      "path": "docs/screenshots/verified-recipient.webp",
+      "sha256": "3777eb9a08bc730d41e6656f76669ac0ba20f79b36685b6941999172380b4c2c",
+      "sourceCommit": "3aecf1fd064a62a1a95316807e26caa0edb14592",
+      "workingTree": "clean",
+      "command": "ZINGO_PRIVATE_CONTACTS_CAPTURE_DIR=<output> node scripts/private-contacts/ui-test.js",
+      "scope": "real wallet capture; network or fixture labeled in screenshot guide"
+    },
+    {
+      "path": "demo/assets/sentinel.webp",
+      "sha256": "c2b5d1534244d1b403c68384a409df4d11f9d2a34d138941a5ea407582357930",
+      "scope": "static demo reproduction or prior recorded evidence"
+    },
+    {
+      "path": "demo/data/business.json",
+      "sha256": "81d85ae43b5703068e1c9c809b283a49aeee83b9489dff8760fafd1d0d8c6fd6",
+      "scope": "static demo reproduction or prior recorded evidence"
+    },
+    {
+      "path": "demo/data/mainnet.json",
+      "sha256": "1fa94afa9bf5324d6d7a6764308c00fa9ac32e0d1a4c3d79c1b0ff21d80ce871",
+      "scope": "static demo reproduction or prior recorded evidence"
+    },
+    {
+      "path": "demo/data/testnet.json",
+      "sha256": "2422686a26c6bd8e7c0b363e8a832a95b65d49aadc7fd7c7a329d96d84eb8607",
+      "scope": "static demo reproduction or prior recorded evidence"
+    },
+    {
+      "path": "demo/data/application.json",
+      "sha256": "9b5a994492f38c587ec7c70eeada6ff6759af97a88f883823699ad6f7faf5828",
+      "scope": "static demo reproduction or prior recorded evidence"
+    },
+    {
+      "path": "demo/data/diversity.json",
+      "sha256": "0b1f8e0791e38ae69eab40784455896f15063c91abf0e358d9fbef23120d51c6",
+      "scope": "static demo reproduction or prior recorded evidence"
+    },
+    {
+      "path": "demo/data/crypto.json",
+      "sha256": "a3caa3ac87d0de2a68e802839593d172e6eea7324c2836b6f2de9186a0fdbb3a",
+      "scope": "static demo reproduction or prior recorded evidence"
+    },
+    {
+      "path": "demo/data/sdk.json",
+      "sha256": "b780e4c8e72c529589097c151e94b2ac1b2d15c1792b3a48af5f6474034d5b6a",
+      "scope": "static demo reproduction or prior recorded evidence"
+    }
+  ]
+}
