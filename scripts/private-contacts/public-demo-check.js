@@ -55,4 +55,11 @@ for (const [, attribute, url] of html.matchAll(/\b(href|src)="([^"]+)"/g)) {
 }
 assert.ok(bytes <= 250_000, `initial assets exceed 250 kB (${bytes})`);
 assert.ok(fs.existsSync(path.join(root, ".nojekyll")));
+const trustPage = fs.readFileSync(path.join(root, "trust.html"), "utf8");
+assert.ok(html.includes('href="trust.html"'));
+assert.ok(trustPage.includes("connect-src 'none'"));
+for (const [, url] of trustPage.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
+  const asset = path.resolve(root, url);
+  assert.ok(asset.startsWith(root + path.sep) && fs.statSync(asset).isFile(), `missing trust demo resource ${url}`);
+}
 console.log(JSON.stringify({ status: "PASS", relativeAssets: assets, initialAssetBytes: bytes }));

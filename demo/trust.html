@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Zcash trust examples · Private Contacts</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="assets/verifier.js" defer></script>
+    <script src="assets/trust-layer.js" defer></script>
+  </head>
+  <body>
+    <header class="wrap site-header">
+      <a href="index.html">Back to Private Contacts</a>
+    </header>
+    <main class="wrap">
+      <h1>One local verifier for contact updates and device access</h1>
+      <p>Try two signed examples with the same API. Both use a fixed sample clock and synthetic identities.</p>
+      <section id="trust-scenarios">
+        <h2>Contact update</h2>
+        <p>
+          The existing Bonsai WASM checks Alice’s proposed address change against a configured public key and contact
+          context.
+        </p>
+        <div class="actions">
+          <button data-sample="contact-valid">Review signed update</button>
+          <button data-sample="contact-expired">Check expired update</button>
+        </div>
+        <h2>Device access</h2>
+        <p>
+          STVOR Core checks an ES256 grant to read a specific workspace. Run it twice to see replay protection within
+          this tab.
+        </p>
+        <div class="actions">
+          <button data-sample="device">Check workspace access</button>
+          <button data-sample="wrong-resource">Request a different workspace</button>
+          <button data-sample="wrong-domain">Use a different application</button>
+          <button data-sample="changed-device">Modify signed data</button>
+          <button data-sample="wrong-key">Use a different key</button>
+          <button data-sample="expired-device">Check expired grant</button>
+          <button data-sample="reset">Reset demo state</button>
+        </div>
+      </section>
+      <section aria-labelledby="results">
+        <h2 id="results">Verification result</h2>
+        <p id="trust-decision" role="status">Choose an example.</p>
+        <dl id="trust-checks"></dl>
+        <p>
+          Device authorization is a sample policy decision. Contact review requires the wallet’s own policy and user
+          approval. These examples run without network requests or wallet access.
+        </p>
+      </section>
+      <p><a href="assets/trust-layer.NOTICES.txt">Third-party notices</a></p>
+    </main>
+  </body>
+</html>

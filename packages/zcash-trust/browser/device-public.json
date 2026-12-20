@@ -1,0 +1,28 @@
+{
+  "raw": "{\"payload\":{\"action\":\"read\",\"algorithm\":\"ES256\",\"audience\":\"fixture-gateway\",\"domain\":\"stvor.example.access\",\"expiresAt\":1797768060,\"issuedAt\":1797767940,\"issuer\":\"fixture-admin\",\"keyId\":\"Kr-cVX0r-X1GMa9y_rFpmKXIkyCcQcP5yiBpJMQYpkg\",\"network\":\"test\",\"purpose\":\"device-access\",\"resource\":\"workspace:demo\",\"sequence\":1,\"subject\":\"fixture-device\",\"version\":1},\"signature\":\"0nOlEIEVq_V5bbC13BynRibzG4vIPLgF5dZSayasjM_I04Z1qr8rK1sE-bTEE7IEYZAieeIF2RfqfS4BDeCWgg\"}",
+  "key": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "S2UGfpcot34OLIN4iZyu85oJHodawI76SDxf_LR9Png",
+    "y": "TkBUlkrDNaXbEby2cqKcYuMYUsS9YhMyOGPO9CJcxCM",
+    "kid": "key_Kr-cVX0r-X1GMa9y"
+  },
+  "alternate": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "aUmWo_4JRWuGTbdpQTuhXRn__PziR4bJ6eUvkYwELSY",
+    "y": "b5LBXm168zaTI4Qr2Od-qnCbrY3ZBmMtpj-wjb41eRI",
+    "kid": "key_GJNOVj5qYP2yoPBx"
+  },
+  "now": 1797768000,
+  "expected": {
+    "domain": "stvor.example.access",
+    "purpose": "device-access",
+    "network": "test",
+    "issuer": "fixture-admin",
+    "subject": "fixture-device",
+    "audience": "fixture-gateway",
+    "resource": "workspace:demo",
+    "action": "read"
+  }
+}

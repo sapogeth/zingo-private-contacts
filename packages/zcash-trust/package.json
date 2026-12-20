@@ -1,0 +1,38 @@
+{
+  "name": "@stvor/zcash-trust",
+  "version": "0.1.0",
+  "description": "Local experimental verification for Zcash contact updates and scoped device access",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "examples",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.txt",
+    "npm-shrinkwrap.json"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@stvor/core": "0.2.0"
+  },
+  "overrides": {
+    "@noble/curves": "2.2.0",
+    "@noble/hashes": "2.2.0",
+    "canonicalize": "2.1.0"
+  },
+  "bundleDependencies": [
+    "@stvor/core"
+  ]
+}

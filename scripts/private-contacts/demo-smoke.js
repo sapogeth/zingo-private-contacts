@@ -192,6 +192,25 @@ async function run() {
     await page.reload();
     assert.equal(new URL(page.url()).hash, "#verify");
     await page.locator("#verify").waitFor();
+    if (!hosted) {
+      await page.getByRole("link", { name: /same verification API/ }).click();
+      await page.locator("#trust-scenarios").waitFor();
+      const checkTrust = async (sample, expected) => {
+        await page.locator(`button[data-sample="${sample}"]`).press("Enter");
+        await page.locator("#trust-decision").filter({ hasText: expected }).waitFor({ timeout: 5000 });
+      };
+      await checkTrust("contact-valid", /^REVIEW/);
+      await checkTrust("contact-expired", /^BLOCK.*time window/);
+      await checkTrust("device", /^ALLOW/);
+      await checkTrust("device", /^BLOCK.*consumed/);
+      await checkTrust("wrong-resource", /^BLOCK.*resource/);
+      await checkTrust("wrong-domain", /^BLOCK.*application/);
+      await checkTrust("changed-device", /^BLOCK.*changed/);
+      await checkTrust("wrong-key", /^BLOCK.*key/);
+      await checkTrust("expired-device", /^BLOCK.*time window/);
+      await checkTrust("reset", /reset/);
+      await checkTrust("device", /^ALLOW/);
+    }
     await page.goto(pathToFileURL(path.join(root, "index.html")).href);
     await heading.waitFor();
     await page.locator("#valid-sample").click();

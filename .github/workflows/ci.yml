@@ -68,6 +68,15 @@ jobs:
       - name: Private Contacts registry, Sentinel, Privacy Lab and payment guard
         run: node --test scripts/private-contacts/*.test.js
 
+      - name: Verify the isolated Zcash trust package
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --prefix packages/zcash-trust
+          node --test packages/zcash-trust/test/*.test.js
+          node packages/zcash-trust/examples/run.js
+          demo_build="$(mktemp -d)"
+          node scripts/private-contacts/build-trust-demo.js "$demo_build"
+          cmp demo/assets/trust-layer.js "$demo_build/trust-layer.js"
+
       # The app build compiles only the library. Packagers run `cargo test`,
       # which also compiles the examples and tests (issue #527).
       - name: Native examples and tests compile
