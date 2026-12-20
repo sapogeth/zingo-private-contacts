@@ -6,11 +6,11 @@
 
 You paid Alice last month. Today, her Zcash Name points to a different address. Zingo remembers the recipient you independently verified and pauses payment when a destination changes. A recipient can authenticate an update with an independently pinned Bonsai contact key. A valid signature still cannot override a shielded-only preference.
 
-We verified live Mainnet and Testnet registry reads through Nym. Lookup stays local, and Mainnet named payments are preview-only. Median native verification was 0.080 ms on an Apple M1. The demo triages three changes across 100 synthetic contractors. Funded payment proposal evidence comes from mock-regtest.
+We verified live Mainnet and Testnet registry reads through Nym. Lookup stays local, and Mainnet named payments are preview-only. Median native verification was 0.080 ms on an Apple M1. The demo triages three changes across 100 synthetic contractors. A live named payment delivered 0.0025 TAZ to a dedicated Testnet recipient and reached three confirmations.
 
 Category II · Zingo Challenge. Ilyas (@sapogeth), with OpenAI Codex assistance.
 
-[Repository](https://github.com/sapogeth/zingo-private-contacts)
+[Repository](https://github.com/sapogeth/zingo-private-contacts) · [Confirmed Testnet transaction](https://testnet.zcashexplorer.app/transactions/26be220ae80f3a4a38caf699c069d5f179d36c92ec8a70e109b8d9d5604949ac)
 
 Append the exact publicly reviewed SHA and the actual video or Pages URL only once each is available. The [checklist](submission-checklist.md) explains how to obtain those links.
 
@@ -18,6 +18,6 @@ Append the exact publicly reviewed SHA and the actual video or Pages URL only on
 
 Zingo Private Contacts is a Zingo PC feature for people and teams who pay the same recipients repeatedly. It combines a shared Zcash Names snapshot delivered over Nym, local name matching, persistent contact continuity, independently authenticated address updates and native proposal checks. Contact Sentinel remembers an observed interruption even when a previous destination returns. The sender explicitly reviews and accepts eligible updates signed with a dedicated experimental Bonsai key. A shielded-only preference still applies to the destination and the native output pool.
 
-An isolated native benchmark and public Mainnet and Testnet reads can be reproduced separately from the browser simulation. Testnet payment proposal correctness is verified in funded local mock-regtest. Mainnet named payments are opt-in and preview-only. The business demo explains which three updates need attention among 100 synthetic contractors.
+An isolated native benchmark and public Mainnet and Testnet reads can be reproduced separately from the browser simulation. A live 0.0025 TAZ payment reached a dedicated Testnet recipient after local name and address verification. The sender and recipient wallet records matched at three confirmations. The offline mock-regtest additionally exercises exact proposal checks. Mainnet named payments are opt-in and preview-only. The business demo explains which three updates need attention among 100 synthetic contractors.
 
 **Team:** Ilyas (@sapogeth), owner and submitter. OpenAI Codex assisted implementation, testing and documentation. **Tracks:** Category II — Identity, Access & Communication, plus Integrating Zcash Names into Zingo. [Technical evidence](evidence-index.md) · [Submission form](https://buildz.cash/submit)

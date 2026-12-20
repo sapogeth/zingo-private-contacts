@@ -1,5 +1,7 @@
 # Testnet and local payment evidence
 
+The independent live run on `c8988153` confirmed a named payment on public Testnet. The earlier runs below retain their original scope. [Confirmed payment](testnet-payment-evidence.md)
+
 Use three independent evidence types.
 
 - **Live registry.** Run `node scripts/private-contacts-live.js --nym`. It checks the real ZNS testnet listing, native address decoding and distinct local results. The Electron `--live-registry` journey also checks that disabling Nym disables name resolution.

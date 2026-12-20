@@ -6,6 +6,16 @@ const root = path.resolve(__dirname, "../../demo");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((hit) => hit[1]);
 assert.equal(ids.length, new Set(ids).size, "duplicate HTML ids");
+const evidencePath = html.match(/href="(data\/testnet-payment-[a-f0-9]{7}\.json)"/)?.[1];
+assert.ok(evidencePath, "missing recorded Testnet payment");
+const payment = JSON.parse(fs.readFileSync(path.join(root, evidencePath), "utf8"));
+assert.equal(payment.status, "VERIFIED LIVE");
+assert.equal(payment.network, "Zcash Testnet");
+assert.match(payment.payment.txid, /^[a-f0-9]{64}$/);
+assert.ok(payment.payment.confirmationsObserved >= 3);
+const explorerUrl = `https://testnet.zcashexplorer.app/transactions/${payment.payment.txid}`;
+assert.equal(payment.publicVerification.explorer, explorerUrl);
+assert.ok(html.includes(`href="${explorerUrl}"`), "missing recorded transaction link");
 let assets = 0;
 let bytes = Buffer.byteLength(html);
 
@@ -16,7 +26,10 @@ for (const [, attribute, url] of html.matchAll(/\b(href|src)="([^"]+)"/g)) {
   }
   if (url.startsWith("https://")) {
     assert.equal(attribute, "href", "active remote asset");
-    assert.ok(url.startsWith("https://github.com/sapogeth/zingo-private-contacts"), "unexpected outbound link");
+    assert.ok(
+      url.startsWith("https://github.com/sapogeth/zingo-private-contacts") || url === explorerUrl,
+      "unexpected outbound link",
+    );
     continue;
   }
   const filename = path.resolve(root, url);

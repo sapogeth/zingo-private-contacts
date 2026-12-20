@@ -1,4 +1,6 @@
-# Live Testnet payment rehearsal
+# Live Testnet payment walkthrough
+
+The recorded Testnet payment to the dedicated name was reviewed through Zingo’s payment guard and native addon, broadcast with owner authorization through a local Node harness, and confirmed in both wallets. This walkthrough gives the equivalent owner-operated desktop journey for a new disposable wallet. [Recorded payment](testnet-payment-evidence.md)
 
 Use a disposable wallet and a cooperating recipient who controls a public **Testnet** Zcash Name. Ask the recipient to confirm their current full destination over a channel you already trust. Select a shielded-capable destination for a memo and obtain Testnet TAZ through a supported faucet or from a participating Testnet wallet. Keep the destination, payment amount and memo entirely within this intentionally public demonstration.
 

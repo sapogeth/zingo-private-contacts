@@ -1,0 +1,48 @@
+{
+  "status": "VERIFIED LIVE",
+  "network": "Zcash Testnet",
+  "mode": "live",
+  "samples": 1,
+  "sourceCommit": "c8988153c693b57ceab95c3b33da1615e5b00024",
+  "workingTree": "clean",
+  "applicationVersion": "3.1.1",
+  "environment": {
+    "os": "macOS 14.1.1 (23B81)",
+    "arch": "arm64",
+    "cpu": "Apple M1",
+    "node": "20.17.0",
+    "zingolibCommit": "a71bd053d4d5d177d787066d9abaf2552ec1753d",
+    "nym": "4.0.0"
+  },
+  "broadcastAttemptedUtc": "2026-12-20T09:08:00.471Z",
+  "registration": {
+    "name": "zpccontinuityba1b66.zec",
+    "treasuryPaymentTxid": "d78900e90c2db27459961a7bd3d047cae6f47f7e689fd2d71960fb4708cf191d",
+    "treasuryPaymentHeight": 4765298,
+    "registryRecordTxid": "2814ddcec43e127c3206a62d44b66188bda725c621b6db0df29b1d0b833473cd",
+    "registryRecordHeight": 4765300
+  },
+  "payment": {
+    "txid": "26be220ae80f3a4a38caf699c069d5f179d36c92ec8a70e109b8d9d5604949ac",
+    "minedHeight": 4765346,
+    "confirmationsObserved": 3,
+    "amountZat": 250000,
+    "feeZat": 2000,
+    "memo": "empty",
+    "proposalOutputPools": [
+      "Ironwood"
+    ]
+  },
+  "localVerification": {
+    "nameLookup": "native Zingo Nym snapshot",
+    "matchingDestination": "dedicated receiver wallet and ZNS resolver",
+    "sameTxidInSenderAndReceiver": true,
+    "review": "Zingo named-payment guard and native proposal through Node",
+    "authorization": "explicit owner delegation in chat",
+    "desktopSendClickRecorded": false
+  },
+  "publicVerification": {
+    "explorer": "https://testnet.zcashexplorer.app/transactions/26be220ae80f3a4a38caf699c069d5f179d36c92ec8a70e109b8d9d5604949ac",
+    "scope": "Transaction inclusion and block height. The shielded destination, amount and memo were verified in the isolated wallets."
+  }
+}

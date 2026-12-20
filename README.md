@@ -6,7 +6,7 @@ Zingo remembers the recipient you independently verified. It pauses a named paym
 
 [Try the interactive demo](#5-running-the-project) · [Technical evidence](docs/evidence-index.md) · [Installation](#4-installation)
 
-**Testnet and opt-in Mainnet.** Both registries were read live over Nym. Mainnet named payments are preview-only. Public Testnet payment evidence is pending. Run `yarn private-contacts:judge` after setup.
+**Testnet and opt-in Mainnet.** Both registries were read live over Nym. Mainnet named payments are preview-only. A public named Testnet payment reached three confirmations. [Payment evidence](docs/testnet-payment-evidence.md) Run `yarn private-contacts:judge` after setup.
 
 [![CI](https://github.com/sapogeth/zingo-private-contacts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sapogeth/zingo-private-contacts/actions/workflows/ci.yml)
 
@@ -29,8 +29,8 @@ Ilyas ([@sapogeth](https://github.com/sapogeth)) is the project owner and submit
 | --- | --- | --- |
 | Shared Nym snapshot and local name lookup | Verified live | Verified live with opt-in |
 | Independent contact trust and signed updates | Verified offline | Same network-scoped workflow; native Mainnet fixture verified offline |
-| Named review and selected pool checks | Funded mock-regtest evidence; public rehearsal ready | Preview-only; funded Mainnet proposal unverified |
-| Public named transaction | Pending an authorized Testnet payment | Disabled |
+| Named review and selected pool checks | Funded mock-regtest and live Testnet evidence | Preview-only; funded Mainnet proposal unverified |
+| Public named transaction | Confirmed 0.0025 TAZ to a controlled Zcash Name | Disabled |
 
 **Recorded on clean `67a50c92`** · 439 Mainnet and 27 Testnet records, one shared request per read. Bonsai verification median **0.080 ms**, complete in-memory staging **0.159 ms**, 120 samples on Apple M1. [Recorded evidence](docs/evidence-index.md) · [Performance](docs/performance.md)
 

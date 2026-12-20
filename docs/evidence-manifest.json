@@ -249,6 +249,16 @@
       "path": "demo/data/sdk.json",
       "sha256": "b780e4c8e72c529589097c151e94b2ac1b2d15c1792b3a48af5f6474034d5b6a",
       "scope": "static demo reproduction or prior recorded evidence"
+    },
+    {
+      "path": "demo/data/testnet-payment-c898815.json",
+      "sha256": "017f06608900e8b03a32584974867465a1abfd374dd15557eaafb30155fbe015",
+      "sourceCommit": "c8988153c693b57ceab95c3b33da1615e5b00024",
+      "workingTree": "clean",
+      "network": "Testnet",
+      "scope": "VERIFIED LIVE",
+      "samples": 1,
+      "command": "Zingo named-payment guard and native addon through local Node harness; sender and recipient native transaction records"
     }
   ]
 }

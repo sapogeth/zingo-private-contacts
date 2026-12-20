@@ -8,6 +8,6 @@
 
 **What does Bonsai protect?** Experimental application-level contact authentication. Initial trust comes from separately confirming the recipient's public-key fingerprint. Existing Zcash consensus and transaction protections are upstream. [Protocol and attribution](bonsai-contact-updates.md)
 
-**What payment was verified?** The production proposal rules were checked in funded local mock-regtest. The genuine public Mainnet and Testnet evidence is registry retrieval and wallet behavior. No public payment or explorer confirmation is asserted. [Payment scope](testnet-payment-evidence.md)
+**What payment was verified?** A real public Testnet payment delivered 0.0025 TAZ with three confirmations. The named review and broadcast used the existing wallet guard and native addon through a local Node harness. The explorer establishes block inclusion. The isolated wallets establish the shielded payment details. Funded local mock-regtest independently checks the exact proposal rules. [Payment scope](testnet-payment-evidence.md)
 
 **Can I try it quickly?** Open the local static demo or run the offline judge command after building native prerequisites. [Judge guide](judge-guide.md)
