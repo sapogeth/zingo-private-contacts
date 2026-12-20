@@ -10,9 +10,9 @@ Lookup stays local, and Mainnet named payments are preview-only. <!-- results --
 
 Category II · Zingo Challenge. Ilyas (@sapogeth), with OpenAI Codex assistance.
 
-[Repository](https://github.com/sapogeth/zingo-private-contacts) · [Confirmed Testnet transaction](https://testnet.zcashexplorer.app/transactions/26be220ae80f3a4a38caf699c069d5f179d36c92ec8a70e109b8d9d5604949ac)
+[Try the interactive demo](https://sapogeth.github.io/zingo-private-contacts/demo/index.html) · [Repository](https://github.com/sapogeth/zingo-private-contacts) · [Confirmed Testnet transaction](https://testnet.zcashexplorer.app/transactions/26be220ae80f3a4a38caf699c069d5f179d36c92ec8a70e109b8d9d5604949ac)
 
-Append the exact publicly reviewed SHA and the actual video or Pages URL only once each is available. The [checklist](submission-checklist.md) explains how to obtain those links.
+
 
 ## Detailed form description
 

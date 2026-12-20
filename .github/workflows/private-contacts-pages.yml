@@ -1,6 +1,9 @@
 name: Publish Private Contacts demo
 
 on:
+  push:
+    branches: [main]
+    paths: ['demo/**', 'index.html', '.github/workflows/private-contacts-pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -21,10 +24,15 @@ jobs:
           node-version: '24'
       - name: Verify static site and relative assets
         run: node scripts/private-contacts/public-demo-check.js
+      - name: Assemble homepage and direct demo entry
+        run: |
+          mkdir _site
+          cp index.html _site/
+          cp -R demo _site/demo
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: demo
+          path: _site
 
   deploy:
     if: github.ref == 'refs/heads/main'

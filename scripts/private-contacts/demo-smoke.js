@@ -57,8 +57,16 @@ async function run() {
     const nav = page.getByRole("navigation", { name: "Wallet scenarios" });
     const next = page.locator("#next");
     const outcome = page.locator("#outcome");
-    for (const width of [1440, 1280, 1120, 768, 375, 320]) {
-      await page.setViewportSize({ width, height: 820 });
+    for (const [width, height] of [
+      [320, 568],
+      [375, 812],
+      [390, 844],
+      [768, 1024],
+      [1366, 768],
+      [1440, 900],
+      [1920, 1080],
+    ]) {
+      await page.setViewportSize({ width, height });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       if (process.env.DEMO_SCREENSHOT) {
         await page.evaluate(() => window.scrollTo(0, 0));
@@ -68,7 +76,7 @@ async function run() {
         ["valid", "Bonsai signature verified"],
         ["other", "Different contact key"],
         ["changed", "Invalid signature"],
-        ["expired", "Bonsai signature verified"],
+        ["expired", "Update rejected — expired"],
       ]) {
         await page.locator("#" + sample + "-sample").press("Enter");
         await page.locator("#verdict").filter({ hasText: expected }).waitFor({ timeout: 5000 });
@@ -115,7 +123,7 @@ async function run() {
     await page.locator("#public-key").fill(keys.publicKey);
     await page.locator("#record").setInputFiles(path.join(root, "examples/alice.zcontact"));
     await page.locator("#check").click();
-    await page.locator("#verdict").filter({ hasText: "Bonsai signature verified" }).waitFor({ timeout: 5000 });
+    await page.locator("#fields").filter({ hasText: "Valid under the supplied public key" }).waitFor({ timeout: 5000 });
     await page
       .locator("#record")
       .setInputFiles({ name: "too-large.zcontact", mimeType: "application/json", buffer: Buffer.alloc(18001) });
@@ -130,7 +138,7 @@ async function run() {
     await page.getByRole("button", { name: "Open payment review" }).press("Enter");
     await page.getByRole("heading", { name: "Payment review ready" }).waitFor();
     console.log(
-      "PASS Chromium: eight journeys, contractor queue, reset, keyboard, Pages subpath, standalone file and six viewports and real offline WASM checks",
+      "PASS Chromium: eight journeys, contractor queue, reset, keyboard, Pages subpath, standalone file and seven viewports and real offline WASM checks",
     );
   } finally {
     await app?.close();

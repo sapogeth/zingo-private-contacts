@@ -37,6 +37,7 @@
   "scripts": {
     "postinstall": "node set-resolutions-macos.js && (electron-builder install-app-deps || true) && patch-package",
     "setup": "yarn install --frozen-lockfile && yarn allow-scripts",
+    "private-contacts:doctor": "node scripts/private-contacts/doctor.js",
     "private-contacts:judge": "node scripts/private-contacts/judge.js",
     "private-contacts:mainnet-check": "node scripts/private-contacts/mainnet-check.js",
     "private-contacts:benchmark": "node scripts/private-contacts/contact-benchmark.js",

@@ -1,4 +1,5 @@
 :root {
+  --judge-accent: #f4ce79;
   color-scheme: dark;
   --bg: #0a121c;
   --panel: #101d2a;
@@ -533,4 +534,17 @@ meter {
     font-size: clamp(2.25rem, 4.35vw, 3.45rem);
     max-width: none;
   }
+}
+
+.hero h1 span,
+.hero-image a strong {
+  color: var(--judge-accent);
+}
+.hero-image a {
+  display: block;
+  margin-bottom: 1rem;
+  text-decoration: none;
+}
+#verdict {
+  font-size: 1.3rem;
 }

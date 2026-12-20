@@ -1,20 +1,32 @@
 "use strict";
 // A disposable worker keeps verification away from the UI, including file://.
 function verifyPublicRecord() {
-  self.onmessage = async ({ data: { wasm, bytes, key } }) => {
+  self.onmessage = async ({ data: { wasm, bytes, key, benchmark } }) => {
     try {
       const { instance } = await WebAssembly.instantiate(Uint8Array.from(atob(wasm), (c) => c.charCodeAt(0)));
       const { memory, input, verify } = instance.exports;
       const buffer = new Uint8Array(memory.buffer, input(), 18080);
       buffer.set(new TextEncoder().encode(key));
       buffer.set(bytes, 80);
+      const start = performance.now();
       const result = verify(bytes.length);
+      const wasmMs = performance.now() - start;
+      let samples;
+      if (benchmark && result === 1) {
+        samples = [];
+        for (let i = 0; i < 35; i++) {
+          const before = performance.now();
+          if (verify(bytes.length) !== 1) throw Error("Verification failed");
+          if (i >= 5) samples.push(performance.now() - before);
+        }
+        samples.sort((a, b) => a - b);
+      }
       const digest = await crypto.subtle.digest(
         "SHA-256",
         Uint8Array.from(key.match(/../g), (part) => parseInt(part, 16)),
       );
       const fingerprint = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-      self.postMessage({ result, fingerprint });
+      self.postMessage({ result, fingerprint, wasmMs, samples });
     } catch {
       self.postMessage({ result: -1 });
     }
@@ -57,9 +69,10 @@ function verifyPublicRecord() {
     item.append(dt, dd);
     fields.append(item);
   }
-  async function check(example) {
+  async function check(example, benchmark = false) {
     clear();
     const current = generation;
+    const clicked = performance.now();
     status.textContent = "Checking locally…";
     const fail = () => {
       if (current === generation) status.textContent = "Verification unavailable. Use the native CLI.";
@@ -103,7 +116,7 @@ function verifyPublicRecord() {
         URL.revokeObjectURL(url);
       }
       worker.onerror = fail;
-      worker.onmessage = ({ data: { result, fingerprint } }) => {
+      worker.onmessage = ({ data: { result, fingerprint, wasmMs, samples } }) => {
         if (current !== generation) return;
         worker.terminate();
         if (result === -1) return fail();
@@ -114,11 +127,25 @@ function verifyPublicRecord() {
           "Different contact key. The fingerprint does not match this file.",
           "Invalid signature. The signed data or signature changed.",
         ][result];
+        const elapsed = (ms) => (ms === 0 ? "Below timer resolution" : ms.toFixed(2) + " ms");
+        if (samples)
+          row(
+            "30 warm WASM checks · 5 warmups",
+            "Median " + elapsed((samples[14] + samples[15]) / 2) + " · p95 " + elapsed(samples[28]),
+          );
+        row("WASM record verification", elapsed(wasmMs));
+        requestAnimationFrame(() => {
+          if (current === generation) row("Click to result frame", elapsed(performance.now() - clicked));
+        });
+        row("Key enrollment, wallet context and privacy policy", "Not evaluated");
         if (result !== 1) return;
+        row("Signature", "Valid under the supplied public key");
         const record = JSON.parse(new TextDecoder().decode(bytes));
         const now = example ? 1797768000 : Math.floor(Date.now() / 1000);
         const time = (value) =>
           value > 8640000000000 ? String(value) + " Unix seconds" : new Date(value * 1000).toISOString();
+        if (now >= record.expiresAt) status.textContent = "Update rejected — expired";
+        else if (now < record.issuedAt) status.textContent = "Update rejected — not yet valid";
         row(
           "Time check",
           now >= record.expiresAt
@@ -134,11 +161,12 @@ function verifyPublicRecord() {
         row("Issued", time(record.issuedAt));
         row("Expires", time(record.expiresAt));
       };
-      worker.postMessage({ wasm: data.wasm, bytes, key: publicKey });
+      worker.postMessage({ wasm: data.wasm, bytes, key: publicKey, benchmark });
     } catch {
       fail();
     }
   }
+  get("benchmark").onclick = () => check("valid", true);
   get("check").onclick = () => check();
   for (const button of document.querySelectorAll("[data-sample]")) button.onclick = () => check(button.dataset.sample);
   get("clear").onclick = () => {

@@ -13,6 +13,7 @@
       content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <script src="verify.js" defer></script>
+    <link rel="icon" href="assets/sentinel.webp" />
     <title>Zingo Private Contacts · Zcash wallet demo</title>
     <link rel="stylesheet" href="styles.css" />
     <script src="app.js" defer></script>
@@ -33,15 +34,19 @@
           <div class="eyebrow">Zingo PC · Private contacts</div>
           <h1 id="headline">Same name. Different address. <span>Should you still pay?</span></h1>
           <p>
-            Monitor Zcash Names privately, recognize signed address updates and review destination changes before
-            sending funds.
+            Zingo remembers the address you verified and pauses a payment when the destination changes. Try the browser
+            simulation without a wallet or funds.
           </p>
           <div class="actions">
-            <a class="button primary" href="#walkthrough">Try interactive demo</a>
-            <a class="button" href="#verify">Verify a signed update</a>
+            <a class="button primary" href="#walkthrough">Try the interactive demo</a>
+            <a class="button" href="#evidence">View technical evidence</a>
           </div>
         </div>
         <figure class="hero-image">
+          <a href="#verify"
+            ><strong>Experimental post-quantum contact authentication</strong><br />Verify signed address updates
+            directly in your browser using Rust and WebAssembly.</a
+          >
           <img
             src="assets/sentinel.webp"
             width="1150"
@@ -115,7 +120,7 @@
 
       <section id="verify" aria-labelledby="verify-title">
         <p class="eyebrow">Local Rust verifier · WebAssembly</p>
-        <h2 id="verify-title">Who signed the change?</h2>
+        <h2 id="verify-title">Can you trust a changed address?</h2>
         <p>
           Check a public update against a key you obtained separately. Files stay in this tab. Never enter a private key
           or recovery phrase.
@@ -141,13 +146,14 @@
                 maxlength="80"
             /></label>
             <div class="actions">
-              <button class="primary" id="check">Verify locally</button><button id="clear">Clear</button>
+              <button id="benchmark">Run verification benchmark on this device</button
+              ><button class="primary" id="check">Verify locally</button><button id="clear">Clear</button>
             </div>
           </div>
           <div class="queue-detail">
-            <h3>Signature result</h3>
+            <h3>Update assessment</h3>
             <div role="status" aria-live="polite">
-              <p id="verdict">Choose an example or supply both inputs.</p>
+              <p id="verdict" role="heading" aria-level="4">Choose an example or supply both inputs.</p>
               <dl id="fields"></dl>
             </div>
             <p>

@@ -4,7 +4,7 @@
 
 Zingo remembers the address you independently verified. It pauses a named payment when the destination changes and checks signed updates and privacy preferences before you pay.
 
-[Judge guide](docs/judge-guide.md) · [Verify a signed update](docs/contact-verifier.md) · [Try the interactive demo](#5-running-the-project) · [Technical evidence](docs/evidence-index.md) · [Installation](#4-installation)
+[Judge guide](docs/judge-guide.md) · [Verify a signed update](https://sapogeth.github.io/zingo-private-contacts/demo/index.html#verify) · [Try the interactive demo](https://sapogeth.github.io/zingo-private-contacts/demo/index.html) · [Technical evidence](docs/evidence-index.md) · [Installation](#4-installation)
 
 **Testnet and opt-in Mainnet.** Both registries were read live over Nym. Mainnet named payments are preview-only. A public named Testnet payment reached three confirmations. [Payment evidence](docs/testnet-payment-evidence.md) Run `yarn private-contacts:judge` after setup.
 
@@ -38,6 +38,8 @@ ZNS SDK 0.19 already resolves names from a local cache. Zingo Labs provides the 
 
 <a id="install-from-a-clean-checkout"></a>
 ## 4. Installation
+
+Run `yarn private-contacts:doctor` to check native build prerequisites.
 
 Use Node 22.12+, Yarn Classic 1.22.22, stable Rust, CMake and platform build tools. From the reviewed revision:
 

@@ -10,6 +10,6 @@
 
 ## Optional authorized publication
 
-For Pages, first enable **GitHub Actions** as the Pages source in the repository settings. On the reviewed public `main`, manually run **Publish Private Contacts demo**. It uploads only `demo/`. Confirm the resulting URL and the evidence links before adding that URL to the submission. The workflow has no push trigger. [GitHub Pages workflow documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
+Share the [interactive demo](https://sapogeth.github.io/zingo-private-contacts/demo/index.html). Pages publishes the root entry and the demo together after site changes on main.
 
 The confirmed Testnet evidence and the offline verification are ready for judging. Publishing the prepared macOS package requires owner authorization. [Release instructions](experimental-release.md)
