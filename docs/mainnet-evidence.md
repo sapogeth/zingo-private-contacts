@@ -1,6 +1,10 @@
 # Live Mainnet and Testnet evidence
 
-## Clean revision rerun
+## Recorded reads on 16404c03
+
+[Mainnet](../demo/data/main-16404c03.json) and [Testnet](../demo/data/test-16404c03.json) each completed two reads. Cold and reused connection retrieval times were 9.039 and 6.373 seconds for Mainnet, 5.524 and 2.339 for Testnet. Each snapshot used one request through Nym. Counts can change. See [current results](../README.md#3-zcash-integration).
+
+## Historical clean revisions
 
 On clean **3aecf1fd064a62a1a95316807e26caa0edb14592**, the final implementation again validated 439 Mainnet records and 27 Testnet records. Mainnet took **15.965 / 10.210 s** and Testnet **9.642 / 5.268 s** for the new and reused Nym clients. Each complete response took one shared request. The live Electron checks separately exercised network retirement, disabled lookup on Nym-off and the isolated Testnet preview route. [Mainnet JSON](evidence/mainnet-3aecf1f.json) · [Testnet JSON](evidence/testnet-3aecf1f.json) · [Electron observations](evidence/electron-3aecf1f.json)
 

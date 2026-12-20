@@ -16,6 +16,15 @@ Upstream `c784cc43b8802e73ebe2c9649fcc1a2a379fc0f6` supplies Electron, wallet-sc
 - Existing locks supply Bonsai `zpq-blake2-160` 0.4.0 for contact authentication, Zingolib for proposal and decoding, Nym for transport and the existing ZNS SDK. The optional Playwright runner is test-only. QR carries the public key; signed updates travel by file.
 - At most 12 recent events are kept. Registry changes between accepted snapshots may go unseen. The registry still provides its own view and initial address/key trust requires confirmation through an independent channel.
 
+## Integration path
+
+1. Isolate shared Nym reads, cancellation, snapshot bounds and lifecycle.
+2. Introduce contact history, privacy rules and proposal review together. Keep independent manual checks available.
+3. Offer experimental signed migrations separately. Users can leave the key unenrolled. There is no global kill switch in this build. An upstream split should gate both IPC and UI, preserving existing policy, interruption state and sequence floors when disabled.
+4. For 2027 planning, reuse the capability decoder and review invalidation interface when upstream officially supports new receivers. Reject unknown types pending support. Preserve shielded preferences across formats and insist on a new proposal. No network date is assumed.
+
+Monitoring uses shared refreshes plus local comparisons. [Measurements](performance.md) distinguish cold decoding and changed or unchanged refreshes. Large registries increase bandwidth and memory. The browser-only verifier is isolated from the desktop build.
+
 ## Review order
 
 1. Review typed registry reads, bounds, network lifecycle and Nym-off behavior.

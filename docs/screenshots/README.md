@@ -20,3 +20,9 @@ To reproduce, build the renderer and run `scripts/private-contacts/ui-test.js` w
 
 - [Observed contact history](observed-contact-history.webp) shows the B and A observations after the registered name points back to the saved address. This is the actual Zingo PC Address Book using synthetic Testnet contacts.
 - [Funded Testnet review](funded-testnet-review.webp) shows a production Electron confirmation screen reviewing a real Testnet name before any send. The native fee is visible, and preview mode disables broadcast. [Execution path and clean repeat](../testnet-payment-evidence.md#separate-funded-electron-preview)
+
+## Build Weekend captures
+
+- [Signed change](signed-2f8150ba.webp) and [privacy pause](blocked-2f8150ba.webp) are genuine Electron dialogs with synthetic contacts.
+- [Funded Testnet review](funded-adecd142.webp) uses the dedicated public demo contact. No broadcast.
+- [Desktop](site-desktop.webp) and [mobile viewport](site-mobile.webp) show the Chromium demo. The simulated wallet and the separate WASM signature verifier have different scopes.

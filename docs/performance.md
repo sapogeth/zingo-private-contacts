@@ -1,6 +1,37 @@
 # Performance
 
-## Contact history release rerun
+## Build Weekend sample · 16404c03
+
+Clean Apple M1, 8 GiB, macOS Darwin 23.1, release addon, Rust 1.95, Node 22.24. Synthetic public 15,988-byte Testnet update, 10 warmups, 120 measured samples. Milliseconds. [Raw timings](../demo/data/bench-16404c03.json). Staging includes checks and signature verification. It excludes file reads, persistence, network and UI. No speedup is inferred across machines or loads.
+
+| Stage | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| jsonParse | 0.007291 | 0.009583 | 0.012375 |
+| keyFingerprint | 0.015604 | 0.038666 | 0.137083 |
+| nativeSignature | 0.081646 | 0.084250 | 0.085292 |
+| stagedUpdate | 0.172229 | 0.203250 | 0.246625 |
+| historyObservation | 0.001917 | 0.002917 | 0.005500 |
+
+[Distinct addresses](../demo/data/snap-16404c03.json), 5 warmups, 30 measurements each. Changed and unchanged are separate local snapshot workloads. Decoding is measured independently. No p99 for 30 samples.
+
+| Contacts and operation | Median ms | p95 ms |
+| --- | ---: | ---: |
+| 100 · decoding | 0.6975 | 0.8905 |
+| 100 · initial | 0.7458 | 0.8465 |
+| 100 · unchanged | 0.0463 | 0.0627 |
+| 100 · changed | 0.1412 | 0.3008 |
+| 1000 · decoding | 6.8827 | 7.3546 |
+| 1000 · initial | 6.7909 | 7.2132 |
+| 1000 · unchanged | 0.1910 | 0.2289 |
+| 1000 · changed | 1.0890 | 1.2135 |
+| 10000 · decoding | 68.9351 | 88.4343 |
+| 10000 · initial | 69.7862 | 83.5261 |
+| 10000 · unchanged | 3.4843 | 4.2796 |
+| 10000 · changed | 14.4784 | 19.3507 |
+
+[Electron observations](evidence/electron-fixtures-final.json) use separate workloads. For 100 synthetic contacts with one repeated address, safeStorage encryption, serialization, writing and renaming a temporary file took 0.2007 ms median and 0.3704 ms p95 (30 writes, zero dedicated warmups, no fsync, 16404c03). The signed fixture at 2f8150ba took 76.74 ms from import click to visible verification and 80.05 ms from acceptance to state. These are individual UI observations including Playwright, not distributions. [Separate network timings](mainnet-evidence.md). Check displayed values with `node scripts/private-contacts/metrics.js`. Use `--write` to regenerate from the pinned samples.
+
+## Historical contact history release rerun
 
 The application benchmark ran on clean `05e3d574` with an Apple M1, macOS 14.1.1, Node 22.24.0, Rust 1.95.0 and a release native addon. It used 120 recorded samples after 10 warmups per microbenchmark and a public synthetic signed file. Timings are in milliseconds and exclude network work. The machine also ran local verification during sampling. The high-tail values describe this run.
 

@@ -1,6 +1,18 @@
 # Judge guide
 
-## Start here
+## 30 seconds
+
+Compare [both addresses](screenshots/blocked-2f8150ba.webp). The saved key signed a change, but the shielded-only rule still pauses payment.
+
+## 2 minutes
+
+Open `demo/index.html` locally. Choose Try interactive demo, step through the change, then try Restored address. Under Verify a signed update compare valid, modified, different-key and expired examples. Finish with the three contractor exceptions. [Verifier boundaries](contact-verifier.md)
+
+## 5 minutes
+
+Run the evidence command below. It compares bytes against the included list. It cannot establish authorship, reproduce a benchmark or validate the chain. Compare [clean preview runs](evidence/preview-adecd142.json) with the [earlier transaction](testnet-payment-evidence.md). Open [performance](performance.md) for source revisions and exclusions.
+
+## Technical review
 
 Run `yarn private-contacts:judge --evidence` for checksum integrity without a native addon.
 

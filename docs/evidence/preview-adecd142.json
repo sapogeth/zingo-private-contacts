@@ -1,0 +1,133 @@
+{
+  "runs": [
+    {
+      "status": "PASS",
+      "network": "test",
+      "liveNymWalletSnapshot": true,
+      "isolatedTestnetPreview": true,
+      "fundedProposal": {
+        "status": "PASS",
+        "sourceCommit": "e3f59a7e216d3c2bbbfcf050e1ad4a5b3992edd2",
+        "workingTree": "clean",
+        "environment": {
+          "electron": "45.6.1",
+          "node": "v22.24.0",
+          "os": "Darwin 23.1.0",
+          "arch": "arm64",
+          "application": "3.1.1"
+        },
+        "sampledAtUtc": "2026-12-20T11:33:36.761Z",
+        "readiness": {
+          "mode": "sync",
+          "target": 4765711,
+          "height": 4765711,
+          "scanComplete": true,
+          "confirmationsRequired": 3,
+          "confirmedFundsReady": true
+        },
+        "recipientName": "zpccontinuityba1b66.zec",
+        "independentAddressMatched": true,
+        "amountZat": 250000,
+        "memo": "Private Contacts Testnet review",
+        "feeZat": 2000,
+        "nativePools": [
+          "Ironwood"
+        ],
+        "finalReviewVisible": true,
+        "sendButtonAvailable": false,
+        "desktopSendClicked": false,
+        "recipientConfirmation": false
+      },
+      "lookupAfterNymOff": "disabled",
+      "broadcast": false
+    },
+    {
+      "status": "PASS",
+      "network": "test",
+      "liveNymWalletSnapshot": true,
+      "isolatedTestnetPreview": true,
+      "fundedProposal": {
+        "status": "PASS",
+        "sourceCommit": "adecd1427ee94abfe5f1ec4e86c53f8b80a523a7",
+        "workingTree": "clean",
+        "environment": {
+          "electron": "45.6.1",
+          "node": "v22.24.0",
+          "os": "Darwin 23.1.0",
+          "arch": "arm64",
+          "application": "3.1.1"
+        },
+        "sampledAtUtc": "2026-12-20T11:41:01.273Z",
+        "readiness": {
+          "mode": "sync",
+          "target": 4765728,
+          "height": 4765728,
+          "scanComplete": true,
+          "confirmationsRequired": 3,
+          "confirmedFundsReady": true
+        },
+        "recipientName": "zpccontinuityba1b66.zec",
+        "independentAddressMatched": true,
+        "amountZat": 250000,
+        "memo": "Private Contacts Testnet review",
+        "feeZat": 2000,
+        "nativePools": [
+          "Ironwood"
+        ],
+        "finalReviewVisible": true,
+        "sendButtonAvailable": false,
+        "desktopSendClicked": false,
+        "recipientConfirmation": false
+      },
+      "lookupAfterNymOff": "disabled",
+      "broadcast": false
+    },
+    {
+      "status": "PASS",
+      "network": "test",
+      "liveNymWalletSnapshot": true,
+      "isolatedTestnetPreview": true,
+      "fundedProposal": {
+        "status": "PASS",
+        "sourceCommit": "adecd1427ee94abfe5f1ec4e86c53f8b80a523a7",
+        "workingTree": "clean",
+        "environment": {
+          "electron": "45.6.1",
+          "node": "v22.24.0",
+          "os": "Darwin 23.1.0",
+          "arch": "arm64",
+          "application": "3.1.1"
+        },
+        "sampledAtUtc": "2026-12-20T11:41:18.627Z",
+        "readiness": {
+          "mode": "sync",
+          "target": 4765729,
+          "height": 4765729,
+          "scanComplete": true,
+          "confirmationsRequired": 3,
+          "confirmedFundsReady": true
+        },
+        "recipientName": "zpccontinuityba1b66.zec",
+        "independentAddressMatched": true,
+        "amountZat": 250000,
+        "memo": "Private Contacts Testnet review",
+        "feeZat": 2000,
+        "nativePools": [
+          "Ironwood"
+        ],
+        "finalReviewVisible": true,
+        "sendButtonAvailable": false,
+        "desktopSendClicked": false,
+        "recipientConfirmation": false
+      },
+      "lookupAfterNymOff": "disabled",
+      "broadcast": false
+    }
+  ],
+  "earlierAttempts": [
+    "faa808b5 rescan reached tip without sufficient funds",
+    "16404c03 timed out waiting for continuous sync to terminate",
+    "2f8150ba copy started at zero and did not expose sufficient funds after rescan"
+  ],
+  "scope": "Separate disposable copies. No new send or receipt."
+}

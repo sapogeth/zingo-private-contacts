@@ -10,7 +10,7 @@ Zingo remembers the address you independently verified. It pauses a named paymen
 
 [![CI](https://github.com/sapogeth/zingo-private-contacts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sapogeth/zingo-private-contacts/actions/workflows/ci.yml)
 
-![Zingo PC verifies the Bonsai signature for an update and blocks the transparent destination under the shielded-only policy in a synthetic Testnet profile](docs/screenshots/privacy-policy-blocked.webp)
+![Zingo PC verifies the Bonsai signature for an update and blocks the transparent destination under the shielded-only policy in a synthetic Testnet profile](docs/screenshots/blocked-2f8150ba.webp)
 
 ## 1. Team
 

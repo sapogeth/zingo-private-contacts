@@ -23,7 +23,7 @@ The command generates a new Testnet wallet in a disposable directory. It prints 
 
 ## Repeat the funded Electron review
 
-The production renderer test accepts a dedicated rehearsal profile and an independently supplied public address. Close Zingo first, build the production renderer with `yarn script:build`, and use Playwright 1.45.3 from an optional test installation on `NODE_PATH`. The test creates a disposable copy of the sender wallet, rescans that copy, launches Zingo, verifies the recipient in the UI, and matches the preview against a native quote. Authorization remains disabled and the wallet copy is removed after the test.
+The production renderer test accepts a dedicated rehearsal profile and an independently supplied public address. Close Zingo first, build the production renderer with `yarn script:build`, and use Playwright 1.45.3 from an optional test installation on `NODE_PATH`. The test creates a disposable copy of the sender wallet, syncs that copy and rescans only if needed, launches Zingo, verifies the recipient in the UI, and matches the preview against a native quote. Authorization remains disabled and the wallet copy is removed after the test.
 
 ```sh
 ZINGO_PRIVATE_CONTACTS_FUNDED_PROFILE="$rehearsal" \

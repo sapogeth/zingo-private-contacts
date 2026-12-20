@@ -1,0 +1,158 @@
+1
+00:00:00,000 --> 00:00:08,000
+You verified Alice's Zcash address
+yesterday. Today her name points
+
+2
+00:00:08,000 --> 00:00:15,000
+somewhere else. Tomorrow it points back.
+Would your wallet remember?
+
+3
+00:00:15,000 --> 00:00:20,000
+Zingo Private Contacts downloads a
+shared Zcash Names list through Nym.
+
+4
+00:00:20,000 --> 00:00:25,000
+Your wallet searches it locally. In this
+controlled trace, two searches
+
+5
+00:00:25,000 --> 00:00:30,000
+added zero resolver requests. The
+service still sees batch requests and
+
+6
+00:00:30,000 --> 00:00:35,000
+timing.
+
+7
+00:00:35,000 --> 00:00:40,000
+Here's Alice's verified address. Zingo
+observed a change, then saw the old
+
+8
+00:00:40,000 --> 00:00:45,000
+address return. The warning survived a
+restart. The old payment review is
+
+9
+00:00:45,000 --> 00:00:50,000
+invalid. Changes between snapshots can
+go unseen, so I check with Alice
+
+10
+00:00:50,000 --> 00:00:55,000
+again.
+
+11
+00:00:55,000 --> 00:01:00,000
+Alice can sign a move with a dedicated
+contact key. I confirmed its
+
+12
+00:01:00,000 --> 00:01:05,000
+fingerprint with her separately. This
+local Rust verifier checks a real
+
+13
+00:01:05,000 --> 00:01:10,000
+Bonsai signature. Change the signed data
+and it fails. An expired update
+
+14
+00:01:10,000 --> 00:01:15,000
+can still have a valid signature. I
+review both addresses before accepting
+
+15
+00:01:15,000 --> 00:01:20,000
+a change in Zingo.
+
+16
+00:01:20,000 --> 00:01:25,000
+Now the signature matches, but this
+contact requires shielded payments.
+
+17
+00:01:25,000 --> 00:01:30,000
+Alice's new address would make payment
+details public. Zingo pauses the
+
+18
+00:01:30,000 --> 00:01:35,000
+payment. I ask for a compatible address.
+The signature cannot override my
+
+19
+00:01:35,000 --> 00:01:40,000
+privacy preference.
+
+20
+00:01:40,000 --> 00:01:47,000
+An eligible change needs a fresh review.
+This separate funded Testnet
+
+21
+00:01:47,000 --> 00:01:53,000
+preview shows a real native proposal in
+Electron. Check the name, the
+
+22
+00:01:53,000 --> 00:02:00,000
+amount, the Ironwood output and the fee.
+Sending is disabled here.
+
+23
+00:02:00,000 --> 00:02:05,000
+Earlier, a separate native test harness
+sent a named Testnet payment. Both
+
+24
+00:02:05,000 --> 00:02:10,000
+wallets matched the transaction ID and
+saw three confirmations. The
+
+25
+00:02:10,000 --> 00:02:15,000
+explorer shows inclusion. Our recorded
+Mainnet registry read used Nym.
+
+26
+00:02:15,000 --> 00:02:20,000
+Mainnet named payments remain preview
+only.
+
+27
+00:02:20,000 --> 00:02:25,000
+The charts separate native signature
+verification from complete staging.
+
+28
+00:02:25,000 --> 00:02:30,000
+Inspect the raw Apple M1 samples or run
+the offline judge command to test
+
+29
+00:02:30,000 --> 00:02:35,000
+the implementation yourself.
+
+30
+00:02:35,000 --> 00:02:40,000
+Of a hundred synthetic contractors,
+ninety-seven stayed unchanged. Three
+
+31
+00:02:40,000 --> 00:02:45,000
+need review. A signed move, an
+unverified change and a privacy warning.
+
+32
+00:02:45,000 --> 00:02:50,000
+As Zcash evolves, payment destinations
+will change. Your wallet should
+
+33
+00:02:50,000 --> 00:02:55,000
+remember what you verified.
