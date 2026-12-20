@@ -139,6 +139,7 @@ async function run() {
     recovery,
     mainnet: liveMainnet,
     livePayment,
+    reserveFundedCopy: !!fundedPreview,
   });
   let readiness;
   if (fundedPreview) {
@@ -147,7 +148,7 @@ async function run() {
     assert.equal(fs.realpathSync(source), path.join(fs.realpathSync(fundedPreview), relativeWallet));
     assert.ok(fs.statSync(source).isFile());
     const copy = path.join(root, relativeWallet);
-    fs.copyFileSync(source, copy);
+    fs.copyFileSync(source, copy, fs.constants.COPYFILE_EXCL);
     fs.chmodSync(copy, 0o600);
     try {
       readiness = await synchronizeFundedTestnetCopy(walletFile);

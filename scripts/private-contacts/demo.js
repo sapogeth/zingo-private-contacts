@@ -6,7 +6,15 @@ const { A, B, C, rows, rpcReply, sentinelRows, MAX } = require("./fixtures");
 
 const SERVER = "https://testnet.zec.rocks:443";
 
-function prepare({ sentinel = false, recovery = false, mainnet = false, livePayment = false } = {}) {
+function prepare({
+  sentinel = false,
+  recovery = false,
+  mainnet = false,
+  livePayment = false,
+  reserveFundedCopy = false,
+} = {}) {
+  if (reserveFundedCopy && (!livePayment || mainnet || recovery || sentinel))
+    throw new Error("Only a dedicated Testnet preview may reserve a wallet path");
   const native = require("../../src/native.node");
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "zingo-private-contacts-"));
   const walletDir = path.join(root, "wallets");
@@ -19,14 +27,18 @@ function prepare({ sentinel = false, recovery = false, mainnet = false, livePaym
   const chain = mainnet ? "main" : "test";
   const uri = mainnet ? "" : SERVER;
   const selection = mainnet ? "custom" : "list";
-  if (mainnet) {
+  // A new wallet can asynchronously save over a restored wallet at the same path.
+  // Never create a placeholder client for a funded rehearsal.
+  if (reserveFundedCopy) {
+    fs.mkdirSync(path.join(walletDir, "testnet3"), { mode: 0o700 });
+  } else if (mainnet) {
     // Public BIP39 test vector; use isolated offline files only.
     const mnemonic = `${"abandon ".repeat(11)}about`;
     native.init_from_seed(mnemonic, 419200, "", "main", "High", 3, fileName);
     native.deinitialize();
     native.init_from_seed(mnemonic, 419200, "", "test", "High", 3, "network-switch-test.dat");
   } else native.init_new(SERVER, "test", "High", 3, fileName);
-  native.deinitialize();
+  if (!reserveFundedCopy) native.deinitialize();
   if (recovery) {
     native.init_new(SERVER, "test", "High", 3, "recovery-second-test.dat");
     native.deinitialize();
