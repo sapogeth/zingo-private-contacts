@@ -1,6 +1,6 @@
 # Evidence index
 
-[Current verification report](build-weekend-verification.md) · [Independent verifier](contact-verifier.md) · [Latest funded previews](evidence/preview-adecd142.json)
+[Local verification at a7535ec3](final-local-review.md) · [Evidence manifest](evidence/a7535ec3/manifest.json) · [Earlier verification report](build-weekend-verification.md) · [Independent verifier](contact-verifier.md) · [Latest funded previews](evidence/preview-adecd142.json)
 
 Start here during judging. [Continuity readiness](continuity-readiness.md) · [Privacy Observatory](privacy-observatory.md) · [Final video script](final-video-script.md) · [Upstream proposal](upstream-proposal.md) The measurements state when and how they were produced. Use the check output or raw JSON for the precise scope of each claim.
 

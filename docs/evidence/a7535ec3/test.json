@@ -1,0 +1,60 @@
+{
+  "status": "PASS",
+  "applicationVersion": "3.1.1",
+  "sampledAtUtc": "2026-12-20T14:27:58.291Z",
+  "runtime": {
+    "node": "v22.24.0",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "commit": "a7535ec3365dc7c9e8bbd3a89cf1e37bdb649dc9",
+  "workingTree": "clean",
+  "network": "Testnet",
+  "deployment": "https://light.zcash.me/zns-testnet",
+  "rpc": "list_names",
+  "transport": "nym",
+  "nymConnection": "registry responded over Nym",
+  "directFallback": false,
+  "requiredSpendingAuthority": false,
+  "broadcast": false,
+  "snapshots": [
+    {
+      "temperature": "new Nym client",
+      "complete": true,
+      "validatedRecords": 31,
+      "networkValidation": "pass",
+      "retrievalMs": 20688.766542,
+      "responseBodyBytes": 9333,
+      "requests": 1,
+      "records": 31,
+      "nativeValidationMs": 14.481959000000643,
+      "activeRecords": 31,
+      "localLookup": {
+        "samples": 1000,
+        "warmups": 5,
+        "medianMs": 0.0002499999973224476,
+        "p95Ms": 0.0004579999986162875,
+        "p99Ms": 0.0019160000010742806
+      }
+    },
+    {
+      "temperature": "same Nym client",
+      "complete": true,
+      "validatedRecords": 31,
+      "networkValidation": "pass",
+      "retrievalMs": 3398.5035830000015,
+      "responseBodyBytes": 9333,
+      "requests": 1,
+      "records": 31,
+      "nativeValidationMs": 2.705915999998979,
+      "activeRecords": 31,
+      "localLookup": {
+        "samples": 1000,
+        "warmups": 5,
+        "medianMs": 0.0003749999996216502,
+        "p95Ms": 0.00041700000292621553,
+        "p99Ms": 0.0020839999997406267
+      }
+    }
+  ]
+}

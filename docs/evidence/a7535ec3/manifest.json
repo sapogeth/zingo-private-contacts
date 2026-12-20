@@ -1,0 +1,133 @@
+{
+  "timestampPolicy": "Embedded UTC or log completion time. Integrity does not authenticate the publisher or rerun tests.",
+  "unverified": [
+    "Ubuntu CI on this revision",
+    "Notarized desktop distribution",
+    "Mainnet named execution is disabled"
+  ],
+  "entries": [
+    {
+      "id": "main",
+      "claim": "Mainnet shared snapshots and local lookups",
+      "category": "LIVE READ",
+      "sourceCommit": "a7535ec3365dc7c9e8bbd3a89cf1e37bdb649dc9",
+      "utc": "2026-12-20T14:27:36.893Z",
+      "environment": "macOS arm64, Apple M1, Node 22.24.0, release addon, Rust 1.95.0",
+      "command": "node scripts/private-contacts/mainnet-check.js --warm --json",
+      "result": "PASS",
+      "limitations": "Read-only registry view at sample time. No payment or ownership proof.",
+      "path": "docs/evidence/a7535ec3/main.json",
+      "sha256": "830089090363e0820a4d0e325946c496f791743befcb5bbbe4051f6bbda9602c"
+    },
+    {
+      "id": "test",
+      "claim": "Testnet shared snapshots and local lookups",
+      "category": "LIVE READ",
+      "sourceCommit": "a7535ec3365dc7c9e8bbd3a89cf1e37bdb649dc9",
+      "utc": "2026-12-20T14:27:58.291Z",
+      "environment": "macOS arm64, Apple M1, Node 22.24.0, release addon, Rust 1.95.0",
+      "command": "node scripts/private-contacts/mainnet-check.js --testnet --warm --json",
+      "result": "PASS",
+      "limitations": "Read-only registry view at sample time. No payment or ownership proof.",
+      "path": "docs/evidence/a7535ec3/test.json",
+      "sha256": "614a39795ca6680d29dddcb3c158d89973f74a5d21a6d9ac57f7eab66020f7f1"
+    },
+    {
+      "id": "benchmark",
+      "claim": "Native signature and in-memory staging",
+      "category": "LOCAL REPRODUCTION",
+      "sourceCommit": "a7535ec3365dc7c9e8bbd3a89cf1e37bdb649dc9",
+      "utc": "2026-12-20T14:28:23.290Z",
+      "environment": "macOS arm64, Apple M1, Node 22.24.0, release addon, Rust 1.95.0",
+      "command": "node scripts/private-contacts/contact-benchmark.js",
+      "result": "PASS",
+      "limitations": "Synthetic inputs. Excludes UI, Nym and persistence. Machine load varies.",
+      "path": "docs/evidence/a7535ec3/benchmark.json",
+      "sha256": "00aacb484365bc7c2a12cd7ec367d75c715bb4e06c48883165b78b0f14c22e3e"
+    },
+    {
+      "id": "judge",
+      "claim": "Native vector, funded mock proposal, continuity, parity and business scenario",
+      "category": "LOCAL REPRODUCTION",
+      "sourceCommit": "a7535ec3365dc7c9e8bbd3a89cf1e37bdb649dc9",
+      "utc": "2026-12-20T14:27:36.766664+00:00",
+      "environment": "macOS arm64, Apple M1, Node 22.24.0, release addon, Rust 1.95.0",
+      "command": "yarn private-contacts:judge",
+      "result": "PASS",
+      "limitations": "No public send. Recorded digests checked before adding this set.",
+      "path": "docs/evidence/a7535ec3/judge.txt",
+      "sha256": "a134214d8796f274566276ae284fa5f590b009be3a91bbd1c27f13f7fe06e239"
+    },
+    {
+      "id": "browser",
+      "claim": "Keyboard, simulated flows, WASM, 200% zoom and automated axe checks",
+      "category": "LOCAL REPRODUCTION",
+      "sourceCommit": "a7535ec3365dc7c9e8bbd3a89cf1e37bdb649dc9",
+      "utc": "2026-12-20T14:26:43.909839+00:00",
+      "environment": "macOS arm64, Apple M1, Node 22.24.0, release addon, Rust 1.95.0",
+      "command": "node scripts/private-contacts/demo-smoke.js",
+      "result": "PASS",
+      "limitations": "Electron Chromium only. One automated accessibility scan. Timing under concurrent load.",
+      "path": "docs/evidence/a7535ec3/browser.txt",
+      "sha256": "647c417a311773279c2516ad3cd3415fe17d04a536adc287380eee3d68d54cb0"
+    },
+    {
+      "id": "desktop",
+      "claim": "Isolated Electron payment guards",
+      "category": "SYNTHETIC FIXTURE",
+      "sourceCommit": "a7535ec3365dc7c9e8bbd3a89cf1e37bdb649dc9",
+      "utc": "2026-12-20T14:28:15.721561+00:00",
+      "environment": "macOS arm64, Apple M1, Node 22.24.0, release addon, Rust 1.95.0",
+      "command": "./extracted/FinalRehearsal/Rehearse.command",
+      "result": "PASS",
+      "limitations": "Built before commit using matching renderer and scripts, stock Electron and dependency tree extracted from adecd142. Reproduce from source with yarn private-contacts:demo. Mock executor. No clean second Mac.",
+      "path": "docs/evidence/a7535ec3/desktop.json",
+      "sha256": "c7c3c816b73007cf97666f301859c32284e6333a06ba17635b87f9ce6bf87e90"
+    },
+    {
+      "id": "testnet-payment-c898815",
+      "claim": "Prior Testnet receipt",
+      "category": "RECORDED TRANSACTION",
+      "sourceCommit": "c8988153c693b57ceab95c3b33da1615e5b00024",
+      "utc": "2026-12-20T09:08:00.471Z",
+      "environment": {
+        "os": "macOS 14.1.1 (23B81)",
+        "arch": "arm64",
+        "cpu": "Apple M1",
+        "node": "20.17.0",
+        "zingolibCommit": "a71bd053d4d5d177d787066d9abaf2552ec1753d",
+        "nym": "4.0.0"
+      },
+      "command": "Read docs/testnet-payment-evidence.md",
+      "result": "HISTORICAL EVIDENCE",
+      "limitations": "Timestamp is the original broadcast attempt. Wallet evidence, no desktop click or new broadcast.",
+      "path": "demo/data/testnet-payment-c898815.json",
+      "sha256": "017f06608900e8b03a32584974867465a1abfd374dd15557eaafb30155fbe015"
+    },
+    {
+      "id": "bench-16404c03",
+      "claim": "Published native baseline",
+      "category": "HISTORICAL BENCHMARK",
+      "sourceCommit": "16404c0348a478de81bd1975171f1b08302badf8",
+      "utc": "2026-12-20T11:26:18.897Z",
+      "environment": {
+        "utc": "2026-12-20T11:26:18.897Z",
+        "node": "v22.24.0",
+        "os": "darwin 23.1.0",
+        "cpu": "Apple M1",
+        "ramBytes": 8589934592,
+        "nativeProfile": "release",
+        "bonsai": "0.4.0",
+        "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+        "source": "7a75b95847cb9ed12587410ee0d01db284fd39ca",
+        "commit": "16404c0348a478de81bd1975171f1b08302badf8",
+        "workingTree": "clean"
+      },
+      "command": "node scripts/private-contacts/contact-benchmark.js",
+      "result": "HISTORICAL EVIDENCE",
+      "limitations": "Historical machine and revision.",
+      "path": "demo/data/bench-16404c03.json",
+      "sha256": "f70846247382b3bbf8add250f5dc5e5c357c06ccd13b0760faf5c86ee79e999d"
+    }
+  ]
+}
