@@ -1,0 +1,50 @@
+Synthetic example
+Valid update
+Sample clock
+20 Dec 2026 · 12:00 UTC
+Public key fingerprint
+6ec219bb 2e238d0b c533d878 38c112fa b9b6a6f5 6b260be6 603837c6 483b7681
+Measured locally on this device · 30 warm WASM checks · 5 warmups
+Median 0.80 ms · p95 0.90 ms
+WASM compile and instantiate
+0.80 ms
+WASM record verification
+7.50 ms
+WASM binary
+141,887 bytes
+WASM linear memory after verification
+1,179,648 bytes
+Signed record in benchmark
+15,988 bytes
+Independently trusted key
+Not evaluated
+Wallet network and saved address
+Not evaluated
+Sequence against wallet history
+Not evaluated
+Shielded payment policy
+Not evaluated
+Wallet update eligibility
+Not evaluated
+Payment authorization
+Not evaluated
+Signature
+Valid under the supplied public key
+Time check
+Within signed window
+Contact
+alice.zec · Testnet
+Previous address
+tm9ofD7kHR7AF8MsJomEzLqGcrLCBkD9gDj
+Proposed address
+tm9ty64b2UE2PWqVH1NN7hBmZr27U771NKY
+Sequence
+1
+Issued
+2026-12-20T00:00:00.000Z
+Expires
+2026-12-21T00:00:00.000Z
+Click to result frame
+112.10 ms
+Accessibility []
+PASS electron (local): journeys, contractor queue, keyboard, eight viewports, section reload and WASM

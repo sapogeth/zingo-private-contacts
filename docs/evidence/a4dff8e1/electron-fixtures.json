@@ -1,0 +1,55 @@
+{
+  "sourceCommit": "a4dff8e1ee8e00d741a6ccf47b8f668c4f33222c",
+  "results": [
+    {
+      "status": "PASS",
+      "synthetic": true,
+      "realNativeBonsai": true,
+      "independentKeyReplacement": true,
+      "publicKeyQrImported": true,
+      "qrDidNotEnrollTrust": true,
+      "invalidRejected": true,
+      "oldReviewRejected": true,
+      "freshSend": true,
+      "freshQuickSend": true,
+      "executorCalls": 1,
+      "rendererReadyMs": 3652.484208,
+      "addressBookVisibleMs": 63.660249999999905,
+      "importToVerifiedMs": 77.3247909999991,
+      "acceptToStateMs": 68.7544170000001
+    },
+    {
+      "status": "PASS",
+      "synthetic": true,
+      "realNativeBonsai": true,
+      "privacyDowngradeWarning": true,
+      "shieldedPolicyRejectedSignedUpdate": true,
+      "invalidRejected": true,
+      "oldReviewRejected": true,
+      "freshSend": true,
+      "freshQuickSend": true,
+      "executorCalls": 1,
+      "rendererReadyMs": 2470.4219580000004,
+      "addressBookVisibleMs": 2388.487833,
+      "importToVerifiedMs": 56.68354200000067,
+      "acceptToStateMs": 66.95016700000087
+    },
+    {
+      "status": "PASS",
+      "ui": "Quick Send",
+      "sandbox": true,
+      "oldReviewRejected": true,
+      "changedDialogShowsFullAddresses": true,
+      "wrongReferenceRejected": true,
+      "crossWindowExecutionRejected": true,
+      "independentInputFocused": true,
+      "fullAddressesFitDialog": true,
+      "outageBlocked": true,
+      "recovered": true,
+      "verifiedBindingPersistedAfterRestart": true,
+      "dryRun": true,
+      "executorCalls": 1,
+      "walletNymSwitchedOff": false
+    }
+  ]
+}

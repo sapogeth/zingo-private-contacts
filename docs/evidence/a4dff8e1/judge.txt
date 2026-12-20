@@ -1,0 +1,42 @@
+Source a4dff8e1ee8e00d741a6ccf47b8f668c4f33222c · clean
+PASS  Recorded evidence integrity [offline, 164 ms] — docs/evidence/SHA256SUMS
+  test contact_update_tests::published_bonsai_vector_130 ... ok
+  test contact_update_tests::decoded_network_and_transparent_capability ... ok
+  test contact_update_tests::mainnet_record_round_trip_with_independent_contact_key ... ok
+  test contact_update_tests::contact_update_wire_format_and_signature ... ok
+PASS  Published Bonsai vector and native protocol (4 tests) [offline, 12869 ms] — native/src/contact_update/tests.rs
+  ok 1 - Mainnet is opt-in with proposal review and without named execution
+  ok 2 - network switches retire old loads, reviews and applicable contact signatures
+  ok 3 - signed updates preserve trusted address until approval and persist only the approved sequence
+  ok 4 - signed update binds scope, addresses, clock, registry freshness, and pinned key
+  ok 5 - a signature cannot override capability or shielded policy
+  ok 6 - wallet switch, changed snapshot, elapsed approval and write failure fail closed
+  ok 7 - fresh proposal receives shielded output indices and unchanged snapshots only decode once
+  ok 8 - test resolver sees identical POSTs for five inputs over cold start, refresh and failure
+  ok 9 - partial, empty-with-total, wrong-network, format and timeout failures invalidate the snapshot
+  ok 10 - the HTTP transport aborts a pending response without retrying
+  ok 11 - closing or switching transport discards an older in-flight response
+  ok 12 - payment guard binds outputs, blocks changed or unavailable names and consumes review once
+  ok 13 - 500, 501 and 10,000 rows use the same name-independent page protocol
+  ok 14 - pagination refuses truncation, duplicate pages and observed churn with the same total
+  ok 15 - offline recovery cannot resurrect a review; an unobserved A-B-A has no identity claim
+  ok 16 - a second renderer cannot cancel or execute the first renderer's review token
+  ok 17 - a changed memo, proposal fee or selected output pool cannot reach the native executor
+  ok 18 - decoder work is reused only across valid snapshots and registration expiry remains enforced
+  ok 19 - Sentinel remembers changed, expired and missing observations without rewriting trusted addresses
+  ok 20 - history stays bounded and leaves signed acceptance distinct from registry observations
+  ok 21 - Sentinel observes only accepted snapshots and fails closed through storage and registry failures
+  ok 22 - a restored contact invalidates an open review and only independent reverification permits one fresh execution
+  ok 23 - Privacy Lab observes real SDK requests and identical shared traces with zero or 100 contacts
+PASS  Contact continuity and payment review regression (23 tests) [offline, 1685 ms] — scripts/private-contacts/verify.test.js
+  test private_contact_proposal_test::funded_private_contact_proposal_matches_exact_payment_and_never_broadcasts ... ok
+PASS  Funded mock-regtest proposal; no broadcast (1 test) [offline, 23401 ms] — native/src/private_contact_proposal_test.rs
+PASS  Bonsai WASM and native public examples, wrong key, expiry and modified data [offline, 1172 ms] — scripts/private-contacts/verifier-check.js
+PASS  Recorded benchmark and registry values match the site, README and submission copy [offline, 210 ms] — scripts/private-contacts/metrics.js
+PASS  100 contractors, native imports, recovery and fresh review [synthetic, 1141 ms] — demo/data/business.json
+SKIPPED  Live Testnet and Mainnet (Use the separate mainnet-check command) [live] — docs/mainnet-evidence.md
+REQUIRES OWNER  New desktop Testnet send and recipient receipt (The judge command never broadcasts) [live] — docs/live-testnet-walkthrough.md
+Synthetic contractor monitoring · additional resolver requests: 0
+Network policy: Testnet payments; opt-in Mainnet contacts and proposal preview.
+Production native verifier, synthetic registry and payment review only. No broadcast.
+Done in 48.96s.

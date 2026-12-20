@@ -9,7 +9,7 @@ Use the [recording checklist](recording-checklist.md) and the [isolated rehearsa
 | 0:25–0:40 | Move the fixture from A to B, then submit the open review in the automated rehearsal. Hold on the rejection. | “The registry changes to address B. I submit the open review. The wallet rejects it and shows both addresses. The old approval cannot authorize the new destination.” |
 | 0:40–0:55 | Show the independently checked fingerprint and import the signed update. Point to Review signed update. | “Alice shares a signed update. The native Bonsai verifier checks it against the contact key I enrolled independently. I can review the signed change and decide whether to accept it.” |
 | 0:55–1:10 | Cut to the second fixture. Hold on the shielded-only rejection, then point to signature status. | “This second update also has a valid signature. It proposes a receiver my privacy rule excludes. Zingo blocks it. The signature cannot change my privacy setting.” |
-| 1:10–1:20 | Return to the accepted update and fresh review. Cut to the documented public receipt with its date and source revision. | “After acceptance, Zingo builds a fresh review. This separate Testnet receipt records an earlier public payment using the project’s native guard.” |
+| 1:10–1:20 | Return to the accepted update and fresh review. Cut to the documented public receipt with its date and source revision. | “After acceptance, Zingo builds a fresh review. This separate Testnet receipt shows a payment sent from the desktop wallet and confirmed in the recipient wallet.” |
 | 1:20–1:30 | Open the public homepage and show Try and Verify. | “A valid signature is not the same as wallet trust. Try the address-change walkthrough or run the verifier on your device.” |
 
 ## Recording and recovery

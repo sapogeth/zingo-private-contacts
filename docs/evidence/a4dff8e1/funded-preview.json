@@ -1,0 +1,61 @@
+{
+  "status": "PASS",
+  "network": "test",
+  "liveNymWalletSnapshot": true,
+  "isolatedTestnetPreview": true,
+  "fundedProposal": {
+    "status": "PASS",
+    "sourceCommit": "3816be9d32a59c312b9b8b525eaa4f6ec1818044",
+    "workingTree": "modified",
+    "environment": {
+      "electron": "45.6.1",
+      "node": "v22.24.0",
+      "os": "Darwin 23.1.0",
+      "arch": "arm64",
+      "application": "3.1.1",
+      "nativeAddonSha256": "0ae93362895a5418f3da2dece7960f6206d64a628eba596b66c842d8d9f2b602"
+    },
+    "sampledAtUtc": "2026-12-20T14:49:03.458Z",
+    "readiness": {
+      "mode": "sync",
+      "target": 4766156,
+      "height": 4766157,
+      "scanComplete": true,
+      "confirmationsRequired": 3,
+      "confirmedFundsReady": true
+    },
+    "registry": {
+      "endpoint": "https://light.zcash.me/zns-testnet",
+      "transport": "nym",
+      "fixture": false
+    },
+    "recipientName": "zpccontinuityba1b66.zec",
+    "independentAddressMatched": true,
+    "contactTransitions": [
+      "unverified",
+      "independently-verified",
+      "native-review"
+    ],
+    "amountZat": 250000,
+    "memo": "Private Contacts Testnet review",
+    "feeZat": 2000,
+    "nativePools": [
+      "Ironwood"
+    ],
+    "nativeQuoteRoundTripMs": 44.23,
+    "finalReviewVisible": true,
+    "quickSendReviewVisible": true,
+    "sendAndQuickSendNativeQuoteAgreed": true,
+    "sendButtonAvailable": false,
+    "desktopSendClicked": false,
+    "recipientConfirmation": false
+  },
+  "lookupAfterNymOff": "disabled",
+  "broadcast": false,
+  "captureSha256": {
+    "funded-testnet-quick-review.png": "7d5f32fbafe3308b9ea217c84bcf02223c32d2139e4aa55d03f838edf0970c20",
+    "funded-testnet-review.png": "af457af014785d2638c2bbb69b49d3ef55623dc5d230339e533c2c10dffe4af8",
+    "testnet-sentinel.png": "d7baf69f08d3bb0035f48e08b0fbe002a3cb27c579b2a5212d196c375a218856"
+  },
+  "scope": "Live network read and local native review in two production Electron surfaces. Separate fixture exercises signed migrations. Authorization disabled and no transaction broadcast."
+}

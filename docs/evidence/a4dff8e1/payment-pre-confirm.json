@@ -1,0 +1,25 @@
+{
+  "sourceCommit": "a4dff8e1ee8e00d741a6ccf47b8f668c4f33222c",
+  "utc": "2026-12-20T16:00:07.946Z",
+  "status": "ready-for-native-confirmation",
+  "network": "Testnet",
+  "registry": "https://light.zcash.me/zns-testnet",
+  "transport": "nym",
+  "name": "zpccontinuityba1b66.zec",
+  "independentlyVerifiedAddressMatched": true,
+  "shieldedOnly": true,
+  "amountZat": 250000,
+  "feeZat": 2000,
+  "outputPool": "Ironwood",
+  "memo": "Private Contacts Testnet review",
+  "sendAndQuickSendMatched": true,
+  "nativeQuoteRoundTripMs": 3.53,
+  "environment": {
+    "electron": "45.6.1",
+    "node": "v22.24.0",
+    "os": "Darwin 23.1.0",
+    "arch": "arm64",
+    "application": "3.1.1",
+    "nativeAddonSha256": "c33027b607a5c026172cb6b239f7761a84c1de0e740a9852c3b5002e0ab49138"
+  }
+}

@@ -93,7 +93,10 @@ async function run() {
     assert.deepEqual(await rpc("zns:accept-update", "test", staged.token, "en"), { ok: true });
     const fresh = await rpc("zns:review", "test", outputs(B));
     assert.ok(fresh.ok);
-    await assert.rejects(rpc("native:confirm"), /Broadcast is disabled/);
+    await assert.rejects(
+      page.evaluate(() => window.electronAPI.native.confirm()),
+      /Broadcast is disabled/,
+    );
     assert.equal((await rpc("zns:resolve", "alice", "main")).ok, false);
 
     if (process.argv[3]) {
@@ -105,7 +108,11 @@ async function run() {
       await page.getByRole("spinbutton", { name: "Amount", exact: true }).fill("0.0025");
       await page.getByRole("button", { name: "Review & send", exact: true }).click();
       await page.getByText("Simulation only. No transaction will be sent.").first().waitFor();
-      await page.screenshot({ path: path.join(captures, "portable-wallet-fresh-review.png") });
+      const review = page.getByRole("dialog", { name: "Confirm Transaction" });
+      await review.screenshot({
+        path: path.join(captures, "portable-wallet-fresh-review.png"),
+        animations: "disabled",
+      });
     }
     console.log(
       JSON.stringify({

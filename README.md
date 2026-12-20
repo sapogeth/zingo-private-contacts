@@ -6,7 +6,7 @@ Zingo remembers the address you independently verified. It pauses a named paymen
 
 [Judge guide](docs/judge-guide.md) · [Verify a signed update](https://sapogeth.github.io/zingo-private-contacts/demo/index.html#verify) · [Try the interactive demo](https://sapogeth.github.io/zingo-private-contacts/demo/index.html) · [Technical evidence](docs/evidence-index.md) · [Installation](#4-installation)
 
-**Testnet and opt-in Mainnet.** Both registries were read live over Nym. Mainnet named payments are preview-only. A public named Testnet payment reached three confirmations. [Payment evidence](docs/testnet-payment-evidence.md) Run `yarn private-contacts:judge` after setup.
+**Testnet and opt-in Mainnet.** Both registries were read live over Nym. Mainnet named payments are preview-only. A public named Testnet payment sent from Electron reached five confirmations in the separate recipient wallet. [Payment evidence](docs/testnet-payment-evidence.md#desktop-send-payment-on-20-december) Run `yarn private-contacts:judge` after setup.
 
 [![CI](https://github.com/sapogeth/zingo-private-contacts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sapogeth/zingo-private-contacts/actions/workflows/ci.yml)
 

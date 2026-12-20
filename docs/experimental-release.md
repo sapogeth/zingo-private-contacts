@@ -1,6 +1,14 @@
 # Zingo Private Contacts — Build Weekend Edition
 
-**BLOCKED for distribution.** On macOS arm64 the extracted adecd142 candidate passed static signature checks but failed to launch. Library validation rejected the Electron Framework because the team IDs differed. Do not distribute that ZIP or disable platform protections. Use the browser demo or source rehearsal. Distribution needs consistent signing, notarization and a fresh launch test.
+The earlier adecd142 ZIP remains **BLOCKED for distribution**. On macOS arm64 the extracted candidate passed static signature checks but failed to launch. Library validation rejected the Electron Framework because the team IDs differed. Do not distribute that ZIP or disable platform protections. Use the browser demo or source rehearsal. Distribution needs consistent signing, notarization and a fresh launch test.
+
+## Verified unpacked Apple Silicon demo
+
+The separate experimental demo uses a stock Electron 45.6.1 distribution and a production renderer and native addon built from `a4dff8e1ee8e00d741a6ccf47b8f668c4f33222c`. On macOS arm64, a fresh extraction launched with a new profile, checked the real native Bonsai update, rejected the stale review and opened a fresh review. The explicit native broadcast command refused the fixture profile. The ZIP is suitable for a local rehearsal. It lacks a Developer ID and notarization. Availability from a GitHub release requires a separate authorized publication.
+
+Extract `Zingo-Private-Contacts-Demo-arm64.zip` and run `./Start\ demo.command` from Terminal in the extracted folder. The launcher prints the disposable signed examples and offers loopback registry stage controls. The package cannot send live Testnet or Mainnet transactions. Use the [source walkthrough](live-testnet-walkthrough.md) for a live Testnet review. If macOS blocks the local launch, use the [source rehearsal](judge-guide.md#desktop-rehearsal).
+
+To reproduce, run `yarn setup`, `yarn neon`, `cargo build --locked --release --manifest-path native/Cargo.toml --example contact_key`, and `yarn script:build` from a clean Apple Silicon checkout with the placeholder SwapKit credential. Run `node scripts/private-contacts/package-unpacked-macos.js /path/to/electron-v45.6.1-darwin-arm64.zip /path/to/new-output`. The packager checks the stock Electron archive digest against the locked npm package. The output includes a build manifest with file hashes. Zip it with `ditto -c -k --keepParent` and run the source test `node scripts/private-contacts/portable-demo-smoke.js /path/to/freshly-extracted-demo` with Playwright on `NODE_PATH`.
 
 ## Release notes
 

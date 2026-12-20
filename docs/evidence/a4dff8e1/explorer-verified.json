@@ -1,0 +1,14 @@
+{
+  "status": "VERIFIED",
+  "url": "https://api.testnet.cipherscan.app/api/tx/2c8d57f18edc326e2e20986b5afcf05b522362c6bbc9be6aca8e31869983029c",
+  "service": "ZecBlock Testnet API",
+  "captureUtc": "2026-12-20T16:04:26.301218+00:00",
+  "txid": "2c8d57f18edc326e2e20986b5afcf05b522362c6bbc9be6aca8e31869983029c",
+  "blockHeight": "4766344",
+  "blockHash": "000009d0cd3ea348e3656942847b6c58ddec00bdcfd8c1e5608238a94ee67217",
+  "blockTime": "1797782430",
+  "confirmations": 12,
+  "isCanonical": true,
+  "feeZat": "2000",
+  "hasIronwood": true
+}

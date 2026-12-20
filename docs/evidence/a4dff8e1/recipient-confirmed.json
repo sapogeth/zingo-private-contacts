@@ -1,0 +1,12 @@
+{
+  "sourceCommit": "a4dff8e1ee8e00d741a6ccf47b8f668c4f33222c",
+  "utc": "2026-12-20T16:02:01.861Z",
+  "network": "Testnet",
+  "txid": "2c8d57f18edc326e2e20986b5afcf05b522362c6bbc9be6aca8e31869983029c",
+  "blockHeight": 4766344,
+  "walletTip": 4766348,
+  "confirmations": 5,
+  "receivedZat": 250000,
+  "memoMatched": true,
+  "independentlyVerifiedRecipientWallet": true
+}

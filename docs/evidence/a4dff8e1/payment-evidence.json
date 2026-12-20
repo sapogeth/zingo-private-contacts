@@ -1,0 +1,98 @@
+{
+  "status": "VERIFIED",
+  "category": "LIVE TESTNET TRANSACTION",
+  "testedSource": "a4dff8e1ee8e00d741a6ccf47b8f668c4f33222c",
+  "network": "Testnet",
+  "isolatedDisposableWallet": true,
+  "env": {
+    "electron": "45.6.1",
+    "node": "v22.24.0",
+    "os": "Darwin 23.1.0",
+    "arch": "arm64",
+    "application": "3.1.1",
+    "nativeAddonSha256": "c33027b607a5c026172cb6b239f7761a84c1de0e740a9852c3b5002e0ab49138"
+  },
+  "txid": "2c8d57f18edc326e2e20986b5afcf05b522362c6bbc9be6aca8e31869983029c",
+  "liveWorkflow": {
+    "transport": "Nym",
+    "registry": "https://light.zcash.me/zns-testnet",
+    "name": "zpccontinuityba1b66.zec",
+    "addressVerifiedIndependently": true,
+    "privacyPolicy": "shielded-only",
+    "selectedPool": "Ironwood",
+    "amountZat": 250000,
+    "feeZat": 2000,
+    "totalZat": 252000,
+    "memo": "Private Contacts Testnet review",
+    "sendAndQuickSendProposalAgreed": true,
+    "nativeQuoteRoundTripMs": 3.53,
+    "commit": "a4dff8e1ee8e00d741a6ccf47b8f668c4f33222c",
+    "preConfirmUtc": "2026-12-20T16:00:07.946Z",
+    "confirmationRequestedUtc": "2026-12-20T16:00:07.950Z",
+    "firstTransmittedObservationUtc": "2026-12-20T16:00:27.030Z",
+    "senderConfirmation": {
+      "sourceCommit": "a4dff8e1ee8e00d741a6ccf47b8f668c4f33222c",
+      "utc": "2026-12-20T16:01:30.819Z",
+      "txid": "2c8d57f18edc326e2e20986b5afcf05b522362c6bbc9be6aca8e31869983029c",
+      "status": "confirmed",
+      "blockHeight": 4766344,
+      "confirmations": 4
+    },
+    "recipientConfirmation": {
+      "sourceCommit": "a4dff8e1ee8e00d741a6ccf47b8f668c4f33222c",
+      "utc": "2026-12-20T16:02:01.861Z",
+      "network": "Testnet",
+      "txid": "2c8d57f18edc326e2e20986b5afcf05b522362c6bbc9be6aca8e31869983029c",
+      "blockHeight": 4766344,
+      "walletTip": 4766348,
+      "confirmations": 5,
+      "receivedZat": 250000,
+      "memoMatched": true,
+      "independentlyVerifiedRecipientWallet": true
+    }
+  },
+  "scope": {
+    "broadcast": "One explicitly authorized Send from the actual Electron wallet",
+    "quickSend": "Reviewed only",
+    "controlledFixture": "A\u2192B migration, stale review, signed update, policy rejection, no spend",
+    "mock": "Funded local regtest proposal in judge.js, no broadcast",
+    "attempts": "Earlier preparation stopped before submission. One observed outgoing transaction. No resend."
+  },
+  "captures": [
+    {
+      "file": "funded-testnet-quick-review.png",
+      "sha256": "172b6fe972316d30e19d7699ca96f495dfd2a98bd0b10be5006e250520e326d3",
+      "kind": "Actual Electron review or registry view"
+    },
+    {
+      "file": "funded-testnet-review.png",
+      "sha256": "e838dffddc424a60e1159481785afc43a33aefc5815f84d9fd15b7769a520e54",
+      "kind": "Actual Electron review or registry view"
+    },
+    {
+      "file": "send-rechecked-before-confirm.png",
+      "sha256": "1e83e946f915e73dd06d49dbeeab3f3edf6e9d8152afd66bb87e3702f08d61eb",
+      "kind": "Actual Electron review or registry view"
+    },
+    {
+      "file": "testnet-sentinel.png",
+      "sha256": "d7baf69f08d3bb0035f48e08b0fbe002a3cb27c579b2a5212d196c375a218856",
+      "kind": "Actual Electron review or registry view"
+    }
+  ],
+  "reproducibility": "docs/live-testnet-walkthrough.md",
+  "explorer": {
+    "status": "VERIFIED",
+    "url": "https://api.testnet.cipherscan.app/api/tx/2c8d57f18edc326e2e20986b5afcf05b522362c6bbc9be6aca8e31869983029c",
+    "service": "ZecBlock Testnet API",
+    "captureUtc": "2026-12-20T16:04:26.301218+00:00",
+    "txid": "2c8d57f18edc326e2e20986b5afcf05b522362c6bbc9be6aca8e31869983029c",
+    "blockHeight": "4766344",
+    "blockHash": "000009d0cd3ea348e3656942847b6c58ddec00bdcfd8c1e5608238a94ee67217",
+    "blockTime": "1797782430",
+    "confirmations": 12,
+    "isCanonical": true,
+    "feeZat": "2000",
+    "hasIronwood": true
+  }
+}

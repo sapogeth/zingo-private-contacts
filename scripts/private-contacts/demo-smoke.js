@@ -177,6 +177,17 @@ async function run() {
     await page.locator("#verdict").filter({ hasText: "18,000" }).waitFor();
     const report = await (await fetch(new URL("data/business.json", page.url()))).json();
     assert.deepEqual(Object.values(report.aggregate), [100, 97, 1, 1, 1, 0]);
+    if (!hosted) {
+      const receipt = page.getByRole("link", { name: /Desktop payment evidence/ });
+      const receiptPath = await receipt.getAttribute("href");
+      const payment = await (await fetch(new URL(receiptPath, page.url()))).json();
+      assert.equal(payment.network, "Testnet");
+      assert.ok(payment.recipientConfirmations >= 3);
+      assert.equal(
+        await page.getByRole("link", { name: "Explorer transaction record" }).getAttribute("href"),
+        payment.explorer,
+      );
+    }
     await page.goto(new URL("#verify", page.url()).href);
     await page.reload();
     assert.equal(new URL(page.url()).hash, "#verify");

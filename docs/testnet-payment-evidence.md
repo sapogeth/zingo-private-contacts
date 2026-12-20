@@ -1,4 +1,14 @@
-# Confirmed Testnet payment
+# Confirmed Testnet payments
+
+## Desktop Send payment on 20 December
+
+Actual Electron Send broadcast one owner-authorized Testnet payment to `zpccontinuityba1b66.zec`. Send and Quick Send agreed on the independently verified destination, 0.0025 TAZ amount, 0.00002 TAZ fee, 0.00252 TAZ total, Ironwood output and exact demo memo. The wallet enforced its shielded-only policy and rechecked the native proposal before broadcast.
+
+The sender observed transmission at 16:00:27 UTC and four confirmations in block 4,766,344 at 16:01:30 UTC. The separate recipient wallet verified the amount and memo with five confirmations at 16:02:01 UTC. ZecBlock independently reported the canonical block, fee and Ironwood bundle. [Explorer record](https://api.testnet.cipherscan.app/api/tx/2c8d57f18edc326e2e20986b5afcf05b522362c6bbc9be6aca8e31869983029c) · [Receipt JSON](evidence/a4dff8e1/payment-evidence.json) · [Send](evidence/a4dff8e1/funded-testnet-review.png) · [Quick Send review](evidence/a4dff8e1/funded-testnet-quick-review.png)
+
+Source `a4dff8e1ee8e00d741a6ccf47b8f668c4f33222c`, macOS arm64, Electron 45.6.1 and the locked native addon from the clean build. Quick Send completed its review without transmitting a second payment. The signed A→B migration, stale review and privacy conflict use a separate controlled fixture. The funded mock-regtest proposal is an offline regression. [Evidence manifest](evidence/a4dff8e1/manifest.json)
+
+## Earlier Testnet payment
 
 **zpccontinuityba1b66.zec received 0.0025 TAZ on public Zcash Testnet.** Both isolated wallets recorded the same TXID. The transaction was mined at block **4,765,346** and the recipient wallet observed **three confirmations**. [Testnet explorer](https://testnet.zcashexplorer.app/transactions/26be220ae80f3a4a38caf699c069d5f179d36c92ec8a70e109b8d9d5604949ac) · [Evidence JSON](../demo/data/testnet-payment-c898815.json)
 

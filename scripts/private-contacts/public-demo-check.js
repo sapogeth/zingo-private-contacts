@@ -16,6 +16,19 @@ assert.ok(payment.payment.confirmationsObserved >= 3);
 const explorerUrl = `https://testnet.zcashexplorer.app/transactions/${payment.payment.txid}`;
 assert.equal(payment.publicVerification.explorer, explorerUrl);
 assert.ok(html.includes(`href="${explorerUrl}"`), "missing recorded transaction link");
+const desktopPath = html.match(/href="(data\/desktop-testnet-[a-f0-9]{8}\.json)"/)?.[1];
+assert.ok(desktopPath, "missing desktop Testnet payment");
+const desktop = JSON.parse(fs.readFileSync(path.join(root, desktopPath), "utf8"));
+assert.equal(desktop.status, "VERIFIED");
+assert.equal(desktop.network, "Testnet");
+assert.match(desktop.sourceCommit, /^[a-f0-9]{40}$/);
+assert.match(desktop.txid, /^[a-f0-9]{64}$/);
+assert.ok(Number.isSafeInteger(desktop.blockHeight) && desktop.blockHeight > 0);
+assert.ok(desktop.recipientConfirmations >= 3);
+assert.equal(desktop.totalZat, desktop.amountZat + desktop.feeZat);
+const desktopExplorer = `https://api.testnet.cipherscan.app/api/tx/${desktop.txid}`;
+assert.equal(desktop.explorer, desktopExplorer);
+assert.ok(html.includes(`href="${desktopExplorer}"`), "missing desktop transaction link");
 let assets = 0;
 let bytes = Buffer.byteLength(html);
 
@@ -27,7 +40,9 @@ for (const [, attribute, url] of html.matchAll(/\b(href|src)="([^"]+)"/g)) {
   if (url.startsWith("https://")) {
     assert.equal(attribute, "href", "active remote asset");
     assert.ok(
-      url.startsWith("https://github.com/sapogeth/zingo-private-contacts") || url === explorerUrl,
+      url.startsWith("https://github.com/sapogeth/zingo-private-contacts") ||
+        url === explorerUrl ||
+        url === desktopExplorer,
       "unexpected outbound link",
     );
     continue;

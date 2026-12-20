@@ -1,0 +1,17 @@
+{
+  "status": "VERIFIED",
+  "network": "Testnet",
+  "sourceCommit": "a4dff8e1ee8e00d741a6ccf47b8f668c4f33222c",
+  "txid": "2c8d57f18edc326e2e20986b5afcf05b522362c6bbc9be6aca8e31869983029c",
+  "broadcastObservedUtc": "2026-12-20T16:00:27.030Z",
+  "receiverCheckedUtc": "2026-12-20T16:02:01.861Z",
+  "blockHeight": 4766344,
+  "recipientConfirmations": 5,
+  "recipient": "zpccontinuityba1b66.zec",
+  "amountZat": 250000,
+  "feeZat": 2000,
+  "totalZat": 252000,
+  "selectedPool": "Ironwood",
+  "explorer": "https://api.testnet.cipherscan.app/api/tx/2c8d57f18edc326e2e20986b5afcf05b522362c6bbc9be6aca8e31869983029c",
+  "scope": "Electron Send broadcast. Quick Send review. Address migration uses a separate controlled fixture."
+}
