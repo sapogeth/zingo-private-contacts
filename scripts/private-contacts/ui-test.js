@@ -839,8 +839,8 @@ async function run() {
     await page.getByRole("button", { name: "Back to Send" }).click();
     await review.press("Space");
     const moved = page.getByRole("dialog", { name: "This Zcash Name points to a new address" });
-    await visible(moved.getByText(A, { exact: true }));
-    await visible(moved.getByText(B, { exact: true }));
+    await visible(moved.locator("code").filter({ hasText: A }));
+    await visible(moved.locator("code").filter({ hasText: B }));
     console.log("Changed-address dialog is visible");
     assert.equal(await moved.getByRole("button", { name: "Confirm & send" }).count(), 0);
     assert.ok(
