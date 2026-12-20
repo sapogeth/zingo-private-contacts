@@ -1,14 +1,21 @@
 "use strict";
 const { canonicalize } = require("@stvor/core");
-const { createBonsaiVerifier, createMemoryReplayStore, verifyAttestation } = require("../index");
+const {
+  createBonsaiVerifier,
+  createBonsaiDeviceVerifier,
+  createMemoryReplayStore,
+  verifyAttestation,
+} = require("../index");
 const contact = require("../examples/contact-policy.json");
-const device = require("./device-public.json");
+const device = require("../examples/device-bonsai.json");
+const deviceBinary = require("../examples/device-verifier.wasm");
 
 const deck = document.getElementById("trust-scenarios");
 const result = document.getElementById("trust-decision");
 const rows = document.getElementById("trust-checks");
 let store = createMemoryReplayStore();
 let bonsai;
+let bonsaiDevice;
 let busy = false;
 
 const messages = {
@@ -65,13 +72,16 @@ deck.addEventListener("click", async (event) => {
   button.setAttribute("aria-disabled", "true");
   result.textContent = "Checking locally…";
   try {
-    if (sample.startsWith("contact-")) {
+    if (sample === "contact-valid" || sample === "contact-expired") {
       bonsai ??= createBonsaiVerifier(Uint8Array.from(atob(window.contactBundle.wasm), (c) => c.charCodeAt(0)));
       const file = sample === "contact-expired" ? window.contactBundle.expired : window.contactBundle.valid;
       display(await verifyAttestation(file, { kind: "contact-update", ...contact, bonsai: await bonsai }));
     } else {
       const expected = { ...device.expected };
-      let raw = device.raw;
+      bonsaiDevice ??= createBonsaiDeviceVerifier(
+        Uint8Array.from(atob(deviceBinary.split(",")[1]), (c) => c.charCodeAt(0)),
+      );
+      let raw = sample === "contact-as-device" ? window.contactBundle.valid : device.raw;
       if (sample === "wrong-domain") expected.domain = "other.example";
       if (sample === "wrong-resource") expected.resource = "workspace:other";
       if (sample === "changed-device") {
@@ -82,9 +92,11 @@ deck.addEventListener("click", async (event) => {
       display(
         await verifyAttestation(raw, {
           kind: "device-access",
+          algorithm: "bonsai",
+          bonsaiDevice: await bonsaiDevice,
           replayStore: store,
           expected,
-          key: sample === "wrong-key" ? device.alternate : device.key,
+          key: sample === "wrong-key" ? "00".repeat(40) : device.key,
           now: sample === "expired-device" ? device.now + 120 : device.now,
         }),
       );

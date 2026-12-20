@@ -250,3 +250,36 @@ test("SQLite replay floor persists across connections and reopen", async () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("Bonsai device grants bind the signed scope and trusted algorithm", async () => {
+  const { createBonsaiDeviceVerifier } = require("@stvor/zcash-trust");
+  const fixture = require("../examples/device-bonsai.json");
+  const bonsaiDevice = await createBonsaiDeviceVerifier(fs.readFileSync(path.join(demo, "device-verifier.wasm")));
+  const policy = {
+    kind: "device-access",
+    algorithm: "bonsai",
+    key: fixture.key,
+    now: fixture.now,
+    expected: fixture.expected,
+    bonsaiDevice,
+    replayStore: createMemoryReplayStore(),
+  };
+  const raw = fixture.raw;
+  const envelope = JSON.parse(raw);
+  for (const patch of [
+    { now: fixture.now + 120 },
+    { key: "00".repeat(40) },
+    { revokedKeyIds: [envelope.payload.keyId] },
+    ...["resource", "audience", "domain", "network", "purpose"].map((field) => ({
+      expected: { ...fixture.expected, [field]: field === "network" ? "main" : "different" },
+    })),
+  ])
+    assert.equal((await verifyAttestation(raw, { ...policy, ...patch })).decision, "BLOCK");
+  const changed = canonicalize({ ...envelope, payload: { ...envelope.payload, sequence: 2 } });
+  assert.equal((await verifyAttestation(changed, policy)).signatureValid, false);
+  assert.equal((await verifyAttestation(contactRaw, policy)).decision, "BLOCK");
+  assert.equal((await verifyAttestation(raw, await contactPolicy())).decision, "BLOCK");
+  assert.equal((await verifyAttestation(raw, (await setup()).policy)).decision, "BLOCK");
+  assert.equal((await verifyAttestation(raw, policy)).decision, "ALLOW");
+  assert.deepEqual((await verifyAttestation(raw, policy)).reasonCodes, ["replay"]);
+});

@@ -39,6 +39,12 @@ function inspect(mode, platform, arch, probe, disk, exists = fs.existsSync) {
       !preflight,
       "Run yarn setup from the repository root.",
     );
+    artifact(
+      "Zcash Names SDK",
+      "node_modules/zcashname-sdk/package.json",
+      !preflight,
+      "Run yarn setup from the repository root before running registry and privacy tests.",
+    );
     const electronDir = "node_modules/electron/dist/";
     const executable =
       electronDir +

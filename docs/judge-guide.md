@@ -53,10 +53,13 @@ From the exact submitted revision, use Node 22.12+, Yarn Classic 1.22.22, Rust, 
 node scripts/private-contacts/doctor.js --preflight
 yarn setup
 yarn private-contacts:doctor
-yarn neon
+yarn private-contacts:test:node
+CI=true yarn test:run
 cargo build --locked --release --manifest-path native/Cargo.toml --example contact_key
 yarn private-contacts:judge
 ```
+
+`yarn setup` installs the root lockfile, including `zcashname-sdk`, and prepares the pinned Electron runtime. Installing only the separate trust package does not install the wallet or registry-test dependencies. `yarn test:run` builds the native addon before Jest.
 
 The default checks exercise native Bonsai verification with a published vector and signed files, manual contact verification, per-network state, restored-address warnings, stale and fresh review tokens, shielded-only policy, an exact funded mock-regtest proposal, and the 100-contractor example. The command uses loopback infrastructure and does not access a personal wallet, the public internet or spending authority. Use `yarn --silent private-contacts:judge --json` for machine-readable results. Live checks are printed as **SKIPPED** in this command. **BLOCKED** indicates a missing native artifact or an unavailable live prerequisite in the standalone network command. **FAIL** indicates a rejected test.
 

@@ -38,6 +38,7 @@ const label = /^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/;
 const hex80 = /^[0-9a-f]{80}$/;
 const hex64 = /^[0-9a-f]{64}$/;
 const b64Key = /^[A-Za-z0-9_-]{43}$/;
+const bonsaiSignature = /^[0-9a-f]{15624}$/;
 const b64Signature = /^[A-Za-z0-9_-]{86}$/;
 const encoder = new TextEncoder();
 
@@ -55,12 +56,12 @@ function validDevice(payload) {
   return (
     hasFields(payload, DEVICE_FIELDS) &&
     payload.version === 1 &&
-    payload.algorithm === "ES256" &&
+    ["ES256", "bonsai"].includes(payload.algorithm) &&
     payload.purpose === DEVICE &&
     ["test", "main"].includes(payload.network) &&
     SCOPE_FIELDS.every((name) => typeof payload[name] === "string" && label.test(payload[name])) &&
     typeof payload.keyId === "string" &&
-    b64Key.test(payload.keyId) &&
+    (payload.algorithm === "bonsai" ? hex64 : b64Key).test(payload.keyId) &&
     Number.isSafeInteger(payload.sequence) &&
     payload.sequence > 0 &&
     Number.isSafeInteger(payload.issuedAt) &&
@@ -118,12 +119,43 @@ async function createBonsaiVerifier(binary) {
   };
 }
 
+async function createBonsaiDeviceVerifier(binary) {
+  const { instance } = await WebAssembly.instantiate(binary);
+  const { input, memory, verify } = instance.exports;
+  return (payload, signature, key) => {
+    if (
+      typeof payload !== "string" ||
+      typeof signature !== "string" ||
+      typeof key !== "string" ||
+      !bonsaiSignature.test(signature) ||
+      !hex80.test(key)
+    )
+      return false;
+    const bytes = encoder.encode(payload);
+    if (!bytes.length || bytes.length > 4096) return false;
+    const buffer = new Uint8Array(memory.buffer, input(), 40 + 7812 + bytes.length);
+    for (let i = 0; i < 40; i++) buffer[i] = parseInt(key.slice(i * 2, i * 2 + 2), 16);
+    for (let i = 0; i < 7812; i++) buffer[i + 40] = parseInt(signature.slice(i * 2, i * 2 + 2), 16);
+    buffer.set(bytes, 40 + 7812);
+    return verify(bytes.length) === 1;
+  };
+}
+
+async function bonsaiKeyId(key) {
+  const bytes = Uint8Array.from(key.match(/../g), (byte) => parseInt(byte, 16));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 async function verifyAttestation(raw, policy) {
   const kind = policy?.kind;
   const checks = {};
   const finish = (...reasons) => evaluateTrust(kind, checks, reasons);
   if (![CONTACT, DEVICE].includes(kind)) return finish("unsupported-consumer");
-  const limit = kind === CONTACT ? 18_000 : 4_096;
+  const algorithm = kind === DEVICE ? (policy.algorithm ?? "ES256") : "bonsai";
+  if (!["ES256", "bonsai"].includes(algorithm)) return finish("unsupported-algorithm");
+  const pq = algorithm === "bonsai";
+  const limit = kind === CONTACT ? 18_000 : pq ? 20_000 : 4_096;
   if (typeof raw !== "string" || !raw.length || raw.length > limit || encoder.encode(raw).length > limit)
     return finish("input-size");
   const now = policy.now;
@@ -193,33 +225,37 @@ async function verifyAttestation(raw, policy) {
     !hasFields(envelope, ["payload", "signature"]) ||
     !validDevice(envelope.payload) ||
     typeof envelope.signature !== "string" ||
-    !b64Signature.test(envelope.signature)
+    !(pq ? bonsaiSignature : b64Signature).test(envelope.signature)
   )
     return finish("unsupported-device-record");
   // Require the complete RFC 8785 envelope to match, rejecting duplicate keys and re-encodings.
   if (canonicalize(envelope) !== raw) return finish("noncanonical-envelope");
 
   const { payload, signature } = envelope;
+  if (payload.algorithm !== algorithm) return finish("unsupported-device-record");
   const { key, expected, replayStore } = policy;
   const revoked = policy.revokedKeyIds;
   if (
     revoked !== undefined &&
-    (!Array.isArray(revoked) || revoked.some((id) => typeof id !== "string" || !b64Key.test(id)))
+    (!Array.isArray(revoked) || revoked.some((id) => typeof id !== "string" || !(pq ? hex64 : b64Key).test(id)))
   )
     return finish("revocation-policy-unavailable");
   const revokedKey = revoked?.includes(payload.keyId) === true;
+  if (pq && (typeof key !== "string" || !hex80.test(key) || typeof policy.bonsaiDevice !== "function"))
+    return finish("pinned-key-unavailable");
   if (
-    !key ||
-    key.kty !== "EC" ||
-    key.crv !== "P-256" ||
-    Object.hasOwn(key, "d") ||
-    typeof key.x !== "string" ||
-    !b64Key.test(key.x) ||
-    typeof key.y !== "string" ||
-    !b64Key.test(key.y)
+    !pq &&
+    (!key ||
+      key.kty !== "EC" ||
+      key.crv !== "P-256" ||
+      Object.hasOwn(key, "d") ||
+      typeof key.x !== "string" ||
+      !b64Key.test(key.x) ||
+      typeof key.y !== "string" ||
+      !b64Key.test(key.y))
   )
     return finish("pinned-key-unavailable");
-  const pinnedKey = { kty: key.kty, crv: key.crv, x: key.x, y: key.y };
+  const pinnedKey = pq ? key : { kty: key.kty, crv: key.crv, x: key.x, y: key.y };
   checks.domainValid = payload.domain === expected?.domain;
   checks.purposeValid = payload.purpose === expected?.purpose;
   checks.networkValid = payload.network === expected?.network;
@@ -227,8 +263,12 @@ async function verifyAttestation(raw, policy) {
   checks.timeValid = payload.issuedAt <= now && now < payload.expiresAt;
   checks.policyCompatible = checks.contextValid; // The requested action is part of the locally configured scope.
   try {
-    checks.keyTrusted = !revokedKey && payload.keyId === (await jwkThumbprint(pinnedKey));
-    checks.signatureValid = await verifyCanonical(payload, signature, pinnedKey);
+    checks.keyTrusted =
+      !revokedKey && payload.keyId === (await (pq ? bonsaiKeyId(pinnedKey) : jwkThumbprint(pinnedKey)));
+    checks.signatureValid =
+      (await (pq
+        ? policy.bonsaiDevice(canonicalize(payload), signature, pinnedKey)
+        : verifyCanonical(payload, signature, pinnedKey))) === true;
   } catch {
     return finish("verifier-unavailable");
   }
@@ -258,6 +298,7 @@ module.exports = {
   NOT_EVALUATED,
   createCanonicalAttestation,
   createBonsaiVerifier,
+  createBonsaiDeviceVerifier,
   createMemoryReplayStore,
   evaluateTrust,
   verifyAttestation,

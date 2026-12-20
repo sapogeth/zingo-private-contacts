@@ -62,7 +62,7 @@ cargo build --locked --release --manifest-path native/Cargo.toml --example conta
 <a id="reproduce-the-demo"></a>
 ## 5. Running the Project
 
-**Reusable trust example.** The [local trust demo](demo/trust.html) uses a shared API for the existing Bonsai contact record and a separate STVOR ES256 device grant. The [installable source package](packages/zcash-trust/README.md) can run outside Zingo. The actual desktop import and the SDK share the same dependency-free contact context checks. Zingo still owns the native signature check, privacy policy, approval and payment proposal. [Dependency review and scope](docs/stvor-zcash-trust.md)
+**Reusable trust example.** The [local trust demo](demo/trust.html) uses a shared API for the existing Bonsai contact record and a separately scoped Bonsai device grant. The [installable source package](packages/zcash-trust/README.md) can run outside Zingo. The actual desktop import and the SDK share the same dependency-free contact context checks. Zingo still owns the native signature check, privacy policy, approval and payment proposal. [Dependency review and scope](docs/stvor-zcash-trust.md) · [90-second recording script](docs/stvor-sprint-video.md)
 
 
 **Desktop rehearsal.** Follow the [isolated setup](docs/judge-guide.md#desktop-rehearsal) to run `yarn private-contacts:demo` for Send and Quick Send. Transactions are simulated. [Packaging limitations](docs/experimental-release.md)

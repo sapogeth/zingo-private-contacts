@@ -66,13 +66,15 @@ jobs:
         run: bash scripts/private-contacts/check-format.sh "$BASE_SHA"
 
       - name: Private Contacts registry, Sentinel, Privacy Lab and payment guard
-        run: node --test scripts/private-contacts/*.test.js
+        run: yarn private-contacts:test:node
 
       - name: Verify the isolated Zcash trust package
         run: |
           npm ci --ignore-scripts --no-audit --no-fund --prefix packages/zcash-trust
           node --test packages/zcash-trust/test/*.test.js
           node packages/zcash-trust/examples/run.js
+          node packages/zcash-trust/examples/read-workspace.js
+          node packages/zcash-trust/examples/decision-receipt.js
           demo_build="$(mktemp -d)"
           node scripts/private-contacts/build-trust-demo.js "$demo_build"
           cmp demo/assets/trust-layer.js "$demo_build/trust-layer.js"

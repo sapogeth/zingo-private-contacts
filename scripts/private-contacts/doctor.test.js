@@ -11,7 +11,7 @@ test("preflight permits missing build artifacts while desktop diagnoses missing 
       20,
       () => false,
     );
-  for (const check of ["Locked JS dependencies", "Electron runtime"]) {
+  for (const check of ["Locked JS dependencies", "Zcash Names SDK", "Electron runtime"]) {
     assert.equal(checks("preflight").find((row) => row.check === check).status, "OPTIONAL");
     assert.equal(checks("desktop").find((row) => row.check === check).status, "BLOCKED");
   }

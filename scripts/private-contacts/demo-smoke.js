@@ -208,6 +208,7 @@ async function run() {
       await checkTrust("changed-device", /^BLOCK.*changed/);
       await checkTrust("wrong-key", /^BLOCK.*key/);
       await checkTrust("expired-device", /^BLOCK.*time window/);
+      await checkTrust("contact-as-device", /^BLOCK/);
       await checkTrust("reset", /reset/);
       await checkTrust("device", /^ALLOW/);
     }

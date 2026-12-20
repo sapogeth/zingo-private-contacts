@@ -14,7 +14,7 @@ export type DeviceScope = {
 };
 export type DevicePayload = DeviceScope & {
   version: 1;
-  algorithm: "ES256";
+  algorithm: "ES256" | "bonsai";
   keyId: string;
   sequence: number;
   issuedAt: number;
@@ -67,14 +67,18 @@ export interface ContactPolicy {
   destination: string;
   sequenceFloor: number;
 }
-export interface DevicePolicy {
+export type DevicePolicy = {
   kind: "device-access";
   now: number;
-  key: { kty: "EC"; crv: "P-256"; x: string; y: string };
   expected: DeviceScope;
   replayStore: ReplayStore;
   revokedKeyIds?: readonly string[];
-}
+} & (
+  | { algorithm?: "ES256"; key: { kty: "EC"; crv: "P-256"; x: string; y: string } }
+  | { algorithm: "bonsai"; key: string; bonsaiDevice: BonsaiDeviceVerifier }
+);
+export type BonsaiDeviceVerifier = (canonicalPayload: string, signatureHex: string, publicKeyHex: string) => boolean;
+export function createBonsaiDeviceVerifier(binary: ArrayBuffer | Uint8Array): Promise<BonsaiDeviceVerifier>;
 export function createCanonicalAttestation(payload: DevicePayload): string;
 export function createBonsaiVerifier(binary: ArrayBuffer | Uint8Array): Promise<BonsaiVerifier>;
 export function createMemoryReplayStore(): ReplayStore;

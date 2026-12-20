@@ -54,3 +54,4 @@ src/swap/swapKitSecrets.ts
 
 # SES shim staged into public/ by scripts/stage-ses.js
 public/vendor/
+/verifier-device/target/

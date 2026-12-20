@@ -20,6 +20,7 @@ webpack(
     context: project,
     entry: "./packages/zcash-trust/browser/entry.js",
     devtool: false,
+    module: { rules: [{ test: /\.wasm$/, type: "asset/inline" }] },
     output: { path: destination, filename: "trust-layer.js" },
   },
   (error, report) => {

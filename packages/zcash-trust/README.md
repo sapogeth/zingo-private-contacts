@@ -36,7 +36,15 @@ The device signer signs the STVOR RFC 8785 UTF-8 encoding of the payload. The ca
 
 The Bonsai adapter requires a known WASM binary, pinned public key and fingerprint, expected contact and address pair, network, current time and trusted sequence floor. It checks eligibility for review without writing trust state. Zingo uses the same dependency-free context module in its existing reviewed native import path. The application build has no STVOR service or npm runtime dependency.
 
-No wallet seed, network service, automatic payment, key recovery, hybrid signature or signed decision receipt is required. The device grant is classical ES256. The experimental Bonsai path concerns contact authentication. It provides no assurance about consensus or shielded transaction security.
+No wallet seed, network service, automatic payment, key recovery, hybrid signature or signed decision receipt is required. Device grants can use experimental Bonsai or the existing classical ES256 compatibility mode. The experimental Bonsai path concerns contact authentication. It provides no assurance about consensus or shielded transaction security.
+
+## Bonsai access and local receipt examples
+
+Run `node examples/read-workspace.js` to authorize a read from a synthetic localhost HTTP resource. The fixture demonstrates one successful read out of eight concurrent requests and rejection after the SQLite database is reopened. The fixed synthetic signing key is public and must never be used for actual resources.
+
+Bonsai signs the UTF-8 RFC 8785 encoding of the version 1 device payload with the library context bytes `ZingoDeviceAccess/v1`. The grant stores the signature as lowercase hex and uses the SHA-256 fingerprint of the pinned 40-byte public key. The original contact format is unchanged. The verification-only WASM uses the existing Bonsai library version 0.4.0. Rebuild it with `cargo build --locked --release --manifest-path verifier-device/Cargo.toml --lib --target wasm32-unknown-unknown` from the repository root.
+
+Run `node examples/decision-receipt.js` for a separate ES256 local decision receipt. It uses a dedicated synthetic issuer key and verifies the result in a second process against that public key. Altering the decision fails verification. A receipt authenticates an issuer statement. Its scope is limited to the signed decision and policy label. It contains no wallet data or attestation digest and makes no claim of a payment, ownership or independent policy correctness.
 
 ## Attribution
 
