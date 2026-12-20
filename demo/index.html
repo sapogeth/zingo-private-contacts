@@ -32,20 +32,14 @@
       <section class="hero" aria-labelledby="headline">
         <div>
           <div class="eyebrow">Zingo PC · Private contacts</div>
-          <h1 id="headline">Same name. Different address. <span>Should you still pay?</span></h1>
-          <p>
-            Zingo remembers the address you verified and pauses a payment when the destination changes. Try the browser
-            simulation without a wallet or funds.
-          </p>
+          <h1 id="headline">Your contact’s address changed. <span>Should you still trust it?</span></h1>
+          <p class="hero-tagline">Private contacts. Verified recipients. Experimental post-quantum trust.</p>
+          <p>Zingo remembers the Zcash address you checked and blocks the old payment review when it changes.</p>
           <div class="actions">
-            <a class="button primary" href="#walkthrough">Try the 60-second demo</a>
-            <a class="button" href="#verify">Verify a signed update</a>
+            <a class="button primary" href="#walkthrough">Try Interactive Demo</a>
+            <a class="button" href="https://github.com/sapogeth/zingo-private-contacts">View GitHub</a>
           </div>
-          <p class="note">
-            <strong>Real Testnet payment from Zingo PC.</strong>
-            Send and Quick Send agreed on the Ironwood proposal. The recipient wallet confirmed receipt.
-            <a href="#desktop-receipt">See the payment evidence</a>
-          </p>
+          <p class="receipt-link"><a href="#desktop-receipt">See the confirmed desktop Testnet payment</a></p>
         </div>
         <figure class="hero-image">
           <a href="#verify"
@@ -62,20 +56,19 @@
         </figure>
       </section>
 
-      <div class="metrics" aria-label="Recorded measurements">
-        <a href="data/main-16404c03.json"
-          ><strong data-value="main">439</strong>Mainnet records <small>Recorded Nym read</small></a
-        >
-        <a href="data/bench-16404c03.json"
-          ><strong data-value="signature">0.082 ms</strong>Bonsai median <small>Native · synthetic file</small></a
-        >
-        <a href="data/snap-16404c03.json"
-          ><strong data-value="unique">10,000</strong>Unique addresses <small>Synthetic snapshot</small></a
-        >
-        <a href="data/business.json"
-          ><strong data-value="queries">0</strong>Extra resolver calls <small>100 synthetic contacts</small></a
-        >
-      </div>
+      <section aria-labelledby="problem-title">
+        <h2 id="problem-title">The name stays. The destination changes.</h2>
+        <div class="address-story">
+          <article>
+            <small>Saved verification</small><strong>alice.zec → Address A</strong>
+            <p>You verified this address separately.</p>
+          </article>
+          <article>
+            <small>New registry result</small><strong>alice.zec → Address B</strong>
+            <p>Zingo pauses the payment and asks you to review the change.</p>
+          </article>
+        </div>
+      </section>
       <section id="walkthrough" aria-labelledby="walkthrough-title">
         <div class="section-heading">
           <div>
@@ -123,6 +116,41 @@
         <p class="note">Synthetic simulation only. Try the local verifier below for a real signature check.</p>
       </section>
 
+      <section aria-labelledby="technology-title">
+        <h2 id="technology-title">Three parts of recipient trust</h2>
+        <div class="evidence-grid">
+          <article>
+            <h3>ZNS + Nym</h3>
+            <p>
+              Zingo fetches a shared Zcash Names snapshot through Nym and looks up names locally. The resolver sees
+              batch requests and their timing.
+            </p>
+          </article>
+          <article>
+            <h3>Zingo</h3>
+            <p>
+              A saved address stays tied to your verification. Send and Quick Send recheck the recipient and privacy
+              policy before building a fresh native proposal.
+            </p>
+          </article>
+          <article>
+            <h3>Bonsai + STVOR</h3>
+            <p>
+              Bonsai authenticates contact updates and device grants. STVOR supplies canonical encoding for device
+              grants. Wallet policy and approval remain separate.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section aria-labelledby="access-title">
+        <h2 id="access-title">Beyond the wallet</h2>
+        <p>
+          A standalone localhost app released one synthetic workspace record. It blocked seven concurrent repeats, a
+          contact file used as a grant, and a repeat after SQLite reopened.
+        </p>
+        <a class="button" href="trust.html">Try scoped authorization</a>
+        <p class="muted">The browser verifies signatures locally. Its replay state lasts for one tab.</p>
+      </section>
       <section id="verify" aria-labelledby="verify-title">
         <p class="eyebrow">Local Rust verifier · WebAssembly</p>
         <h2 id="verify-title">Can you trust a changed address?</h2>
@@ -175,6 +203,52 @@
           </div>
         </div>
       </section>
+      <section id="evidence" aria-labelledby="evidence-title">
+        <p class="eyebrow">Recorded evidence</p>
+        <h2 id="evidence-title">Real results from the wallet code</h2>
+        <article id="desktop-receipt" class="note" aria-label="Live Testnet desktop payment">
+          <h3>Confirmed in Zcash Testnet from the desktop wallet</h3>
+          <p>
+            Zingo checked the saved recipient and shielded-only policy, then sent 0.0025 TAZ with a 0.00002 TAZ fee. The
+            separate recipient wallet recorded five confirmations at block 4,766,344. Send and Quick Send showed the
+            same native proposal. The address-change walkthrough uses a controlled fixture.
+          </p>
+          <p>
+            <a
+              href="https://api.testnet.cipherscan.app/api/tx/2c8d57f18edc326e2e20986b5afcf05b522362c6bbc9be6aca8e31869983029c"
+              >Explorer transaction record</a
+            >
+            · <a href="data/desktop-testnet-a4dff8e1.json">Desktop payment evidence · a4dff8e1</a>
+          </p>
+        </article>
+        <p class="note">
+          An earlier Testnet named payment reached three confirmations at block 4,765,346. The isolated recipient wallet
+          verified receipt of 0.0025 TAZ.
+          <a
+            href="https://testnet.zcashexplorer.app/transactions/26be220ae80f3a4a38caf699c069d5f179d36c92ec8a70e109b8d9d5604949ac"
+            >Testnet transaction</a
+          >
+          · <a href="data/testnet-payment-c898815.json">Payment evidence JSON</a> ·
+          <a href="https://github.com/sapogeth/zingo-private-contacts/blob/main/docs/judge-guide.md"
+            >Reproduce the checks</a
+          >.
+        </p>
+      </section>
+      <section aria-labelledby="reproduce-title">
+        <h2 id="reproduce-title">Reproduce the checks</h2>
+        <p>
+          <strong>Controlled fixtures.</strong> The signing, address-change and access scenarios run separately from the
+          recorded live transaction.
+        </p>
+        <div class="actions">
+          <a href="https://github.com/sapogeth/zingo-private-contacts/blob/main/docs/judge-guide.md"
+            >Commands and desktop walkthrough</a
+          >
+          <a href="https://github.com/sapogeth/zingo-private-contacts/blob/main/docs/evidence-index.md"
+            >Evidence and source revisions</a
+          >
+        </div>
+      </section>
       <section id="contractors" aria-labelledby="contractors-title">
         <div class="section-heading">
           <div>
@@ -211,60 +285,22 @@
         </div>
       </section>
 
-      <section id="privacy">
-        <p class="eyebrow">Privacy model</p>
-        <h2>What reaches the resolver?</h2>
-        <div class="comparison">
-          <article>
-            <h3>Per-name lookup</h3>
-            <code>Alice → resolver<br />Bob → resolver</code>
-            <p>The service sees names and timing in this conventional example.</p>
-          </article>
-          <article>
-            <h3>Recent ZNS SDK</h3>
-            <code>Shared list → local cache</code>
-            <p>
-              Local matching already exists. The provider still observes list requests.
-              <a href="data/sdk.json">SDK comparison</a>
-            </p>
-          </article>
-          <article>
-            <h3>Private Contacts</h3>
-            <code>Nym → snapshot → local checks</code>
-            <p>
-              The service sees pagination, sizes and timing. Contact comparisons stay local. If Nym stops, so does
-              lookup.
-            </p>
-          </article>
+      <details class="technical-details">
+        <summary>Recorded network and performance metrics</summary>
+        <div class="metrics" aria-label="Recorded measurements">
+          <a href="data/main-16404c03.json"
+            ><strong data-value="main">439</strong>Mainnet records <small>Recorded Nym read</small></a
+          >
+          <a href="data/bench-16404c03.json"
+            ><strong data-value="signature">0.082 ms</strong>Bonsai median <small>Native · synthetic file</small></a
+          >
+          <a href="data/snap-16404c03.json"
+            ><strong data-value="unique">10,000</strong>Unique addresses <small>Synthetic snapshot</small></a
+          >
+          <a href="data/business.json"
+            ><strong data-value="queries">0</strong>Extra resolver calls <small>100 synthetic contacts</small></a
+          >
         </div>
-      </section>
-      <section id="performance">
-        <p class="eyebrow">Local processing · recorded medians</p>
-        <h2>How long do the checks take?</h2>
-        <p>
-          Apple M1 · release build · synthetic Testnet data · <code>16404c03</code>. Each chart starts at zero and has
-          its own scale. Network, disk encryption and rendering are excluded.
-        </p>
-        <div class="evidence-grid">
-          <article>
-            <h3>One signed update</h3>
-            <p>120 samples after 10 warmups</p>
-            <!-- prettier-ignore -->
-            <div data-chart="signature,stage"><label>Bonsai verification <b>0.082 ms</b><meter min="0" max="0.17222899999990204" value="0.081646"></meter></label><label>Full staging <b>0.172 ms</b><meter min="0" max="0.17222899999990204" value="0.17222899999990204"></meter></label></div>
-            <a href="data/bench-16404c03.json">Raw verification samples</a>
-          </article>
-          <article>
-            <h3>100 distinct contacts</h3>
-            <p>30 samples after 5 warmups</p>
-            <!-- prettier-ignore -->
-            <div data-chart="initial,unchanged,changed"><label>Initial snapshot <b>0.746 ms</b><meter min="0" max="0.7458340000000021" value="0.7458340000000021"></meter></label><label>Unchanged <b>0.046 ms</b><meter min="0" max="0.7458340000000021" value="0.0462710000000186"></meter></label><label>Changed <b>0.141 ms</b><meter min="0" max="0.7458340000000021" value="0.14122900000000982"></meter></label></div>
-            <a href="data/snap-16404c03.json">Raw registry samples</a>
-          </article>
-        </div>
-      </section>
-      <section id="evidence" aria-labelledby="evidence-title">
-        <p class="eyebrow">Recorded evidence</p>
-        <h2 id="evidence-title">Real results from the wallet code</h2>
         <div class="evidence-grid">
           <article>
             <h3>Privacy Observatory</h3>
@@ -336,48 +372,58 @@
             <a href="data/bench-16404c03.json">Application benchmark JSON</a>
           </article>
         </div>
-        <article id="desktop-receipt" class="note" aria-label="Live Testnet desktop payment">
-          <h3>Confirmed in Zcash Testnet from the desktop wallet</h3>
+        <section id="privacy">
+          <p class="eyebrow">Privacy model</p>
+          <h2>What reaches the resolver?</h2>
+          <div class="comparison">
+            <article>
+              <h3>Per-name lookup</h3>
+              <code>Alice → resolver<br />Bob → resolver</code>
+              <p>The service sees names and timing in this conventional example.</p>
+            </article>
+            <article>
+              <h3>Recent ZNS SDK</h3>
+              <code>Shared list → local cache</code>
+              <p>
+                Local matching already exists. The provider still observes list requests.
+                <a href="data/sdk.json">SDK comparison</a>
+              </p>
+            </article>
+            <article>
+              <h3>Private Contacts</h3>
+              <code>Nym → snapshot → local checks</code>
+              <p>
+                The service sees pagination, sizes and timing. Contact comparisons stay local. If Nym stops, so does
+                lookup.
+              </p>
+            </article>
+          </div>
+        </section>
+        <section id="performance">
+          <p class="eyebrow">Local processing · recorded medians</p>
+          <h2>How long do the checks take?</h2>
           <p>
-            Zingo checked the saved recipient and shielded-only policy, then sent 0.0025 TAZ with a 0.00002 TAZ fee. The
-            separate recipient wallet recorded five confirmations at block 4,766,344. Send and Quick Send showed the
-            same native proposal. The address-change walkthrough uses a controlled fixture.
+            Apple M1 · release build · synthetic Testnet data · <code>16404c03</code>. Each chart starts at zero and has
+            its own scale. Network, disk encryption and rendering are excluded.
           </p>
-          <p>
-            <a
-              href="https://api.testnet.cipherscan.app/api/tx/2c8d57f18edc326e2e20986b5afcf05b522362c6bbc9be6aca8e31869983029c"
-              >Explorer transaction record</a
-            >
-            · <a href="data/desktop-testnet-a4dff8e1.json">Desktop payment evidence · a4dff8e1</a>
-          </p>
-        </article>
-        <p class="note">
-          An earlier Testnet named payment reached three confirmations at block 4,765,346. The isolated recipient wallet
-          verified receipt of 0.0025 TAZ.
-          <a
-            href="https://testnet.zcashexplorer.app/transactions/26be220ae80f3a4a38caf699c069d5f179d36c92ec8a70e109b8d9d5604949ac"
-            >Testnet transaction</a
-          >
-          · <a href="data/testnet-payment-c898815.json">Payment evidence JSON</a> ·
-          <a href="https://github.com/sapogeth/zingo-private-contacts/blob/main/docs/judge-guide.md"
-            >Reproduce the checks</a
-          >.
-        </p>
-      </section>
-      <section>
-        <p class="eyebrow">Zcash evolution</p>
-        <h2>Keep paying the recipient you verified.</h2>
-        <p>
-          NU8 introduced optional post-quantum transparent outputs. Our experimental use of Bonsai authenticates an
-          address change with a dedicated contact key. It changes neither consensus nor shielded spending security. New
-          receiver types still need wallet support and a fresh privacy review.
-        </p>
-        <a href="https://github.com/sapogeth/zingo-private-contacts/blob/main/docs/contact-verifier.md"
-          >Protocol sources and verification boundaries</a
-        >
-        ·
-        <a href="https://github.com/sapogeth/zingo-private-contacts/blob/main/docs/evidence-index.md">Evidence index</a>
-      </section>
+          <div class="evidence-grid">
+            <article>
+              <h3>One signed update</h3>
+              <p>120 samples after 10 warmups</p>
+              <!-- prettier-ignore -->
+              <div data-chart="signature,stage"><label>Bonsai verification <b>0.082 ms</b><meter min="0" max="0.17222899999990204" value="0.081646"></meter></label><label>Full staging <b>0.172 ms</b><meter min="0" max="0.17222899999990204" value="0.17222899999990204"></meter></label></div>
+              <a href="data/bench-16404c03.json">Raw verification samples</a>
+            </article>
+            <article>
+              <h3>100 distinct contacts</h3>
+              <p>30 samples after 5 warmups</p>
+              <!-- prettier-ignore -->
+              <div data-chart="initial,unchanged,changed"><label>Initial snapshot <b>0.746 ms</b><meter min="0" max="0.7458340000000021" value="0.7458340000000021"></meter></label><label>Unchanged <b>0.046 ms</b><meter min="0" max="0.7458340000000021" value="0.0462710000000186"></meter></label><label>Changed <b>0.141 ms</b><meter min="0" max="0.7458340000000021" value="0.14122900000000982"></meter></label></div>
+              <a href="data/snap-16404c03.json">Raw registry samples</a>
+            </article>
+          </div>
+        </section>
+      </details>
     </main>
     <footer class="wrap">
       Zcash Build Weekend Kazakhstan · Identity, Access &amp; Communication · Integrating Zcash Names into Zingo

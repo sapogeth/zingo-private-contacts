@@ -548,3 +548,40 @@ meter {
 #verdict {
   font-size: 1.3rem;
 }
+
+.address-story {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.85rem;
+}
+.address-story article {
+  display: grid;
+  gap: 0.2rem;
+  padding: 1rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--green);
+  border-radius: 0.55rem;
+}
+.address-story article + article {
+  border-left-color: var(--amber);
+}
+.address-story small,
+.hero .receipt-link {
+  color: var(--muted);
+}
+.address-story p {
+  margin: 0;
+}
+.hero .hero-tagline {
+  color: var(--text);
+  font-weight: 650;
+}
+.technical-details {
+  margin-block: 2rem;
+}
+.technical-details summary {
+  margin-bottom: 1rem;
+  cursor: pointer;
+  font-weight: 650;
+}

@@ -69,7 +69,7 @@ async function run() {
       if (response.status() >= 400) errors.push(response.url());
     });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    const heading = page.getByRole("heading", { name: "Same name. Different address. Should you still pay?" });
+    const heading = page.getByRole("heading", { name: "Your contact’s address changed. Should you still trust it?" });
     await heading.waitFor();
     if (hosted) assert.equal(new URL(page.url()).pathname, prefix + "demo/index.html");
     assert.equal(await page.locator(".hero img").evaluate((img) => img.complete && img.naturalWidth > 0), true);
@@ -177,7 +177,7 @@ async function run() {
     await page.locator("#verdict").filter({ hasText: "18,000" }).waitFor();
     const report = await (await fetch(new URL("data/business.json", page.url()))).json();
     assert.deepEqual(Object.values(report.aggregate), [100, 97, 1, 1, 1, 0]);
-    if (!hosted) {
+    {
       const receipt = page.getByRole("link", { name: /Desktop payment evidence/ });
       const receiptPath = await receipt.getAttribute("href");
       const payment = await (await fetch(new URL(receiptPath, page.url()))).json();
@@ -192,8 +192,8 @@ async function run() {
     await page.reload();
     assert.equal(new URL(page.url()).hash, "#verify");
     await page.locator("#verify").waitFor();
-    if (!hosted) {
-      await page.getByRole("link", { name: /same verification API/ }).click();
+    {
+      await page.getByRole("link", { name: "Try scoped authorization" }).click();
       await page.locator("#trust-scenarios").waitFor();
       const checkTrust = async (sample, expected) => {
         await page.locator(`button[data-sample="${sample}"]`).press("Enter");

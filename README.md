@@ -18,6 +18,10 @@ Zingo remembers the address you independently verified. It pauses a named paymen
 
 ![Zingo PC verifies the Bonsai signature for an update and blocks the transparent destination under the shielded-only policy in a synthetic Testnet profile](docs/screenshots/blocked-2f8150ba.webp)
 
+**Category II fit.** Private discovery uses ZNS snapshots fetched through Nym. Recipient trust continuity keeps a verified address tied to the recipient and blocks outdated payment reviews. Experimental post-quantum trust uses Bonsai to authenticate contact changes and scoped device grants. The standalone device demo releases synthetic data after authorization and checks replay independently of Zingo.
+
+[Category II review and evidence](docs/category-ii-review.md) · [Try the access demo](https://sapogeth.github.io/zingo-private-contacts/demo/trust.html)
+
 ## 1. Team
 
 Ilyas ([@sapogeth](https://github.com/sapogeth)) is the project owner and submitter. OpenAI Codex assisted with implementation, testing and documentation. Zcash Build Weekend Kazakhstan · **Category II — Identity, Access & Communication** · **Integrating Zcash Names into Zingo**. [MIT license](LICENSE) · [Native crate attribution](native/Cargo.toml)
