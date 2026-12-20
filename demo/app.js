@@ -3,7 +3,7 @@
 const continuity = [
   [
     "A verified recipient",
-    "You previously checked Alice’s address through a separate trusted channel.",
+    "You checked Alice’s address through a separate trusted channel. It still matches, so the payment proposal can be reviewed.",
     "Observe the change",
     "Address verified",
   ],
@@ -15,7 +15,7 @@ const continuity = [
   ],
   [
     "The old address returns",
-    "Sentinel remembers the observed interruption even though the registry points back to the saved address.",
+    "After restarting, Sentinel still remembers the observed interruption even though the registry points back to the saved address.",
     "Open a proposed update",
     "Verification required",
   ],
@@ -38,10 +38,10 @@ const continuity = [
     "User consent required",
   ],
   [
-    "Review the privacy change",
-    "A transparent destination can make the amount and destination public. An active shielded-only preference would block acceptance.",
-    "Accept eligible update",
-    "Privacy warning",
+    "Shielded-only preference blocks a valid update",
+    "A genuine signature can still point to a transparent destination. This policy blocks that update. Continue the walkthrough with a separate eligible update.",
+    "Accept eligible update separately",
+    "Privacy downgrade blocked",
   ],
   [
     "Contact update accepted",
@@ -92,15 +92,41 @@ const aggregateLabels = [
   "Privacy warnings",
   "Additional resolver queries",
 ];
+const networks = [
+  [
+    "Testnet contacts are ready",
+    "The wallet uses the Testnet snapshot and Testnet contact records.",
+    "Interrupt the registry",
+    "Testnet · TAZ",
+  ],
+  [
+    "Registry connection unavailable",
+    "With no usable snapshot, named payment review pauses. Restore the private connection to try again.",
+    "Open opt-in Mainnet",
+    "Named review blocked",
+  ],
+  [
+    "Mainnet starts with separate trust",
+    "The same name needs independent verification in this wallet and network. Old Testnet payment reviews are retired.",
+    "Load Mainnet snapshot",
+    "Mainnet · ZEC",
+  ],
+  [
+    "Mainnet has a separate live snapshot",
+    "The wallet can verify a contact and prepare an eligible native proposal for preview. This experiment keeps Mainnet named broadcasting disabled.",
+    "Complete",
+    "Mainnet proposal preview",
+  ],
+];
+const scenarios = { continuity, business, networks };
 const el = (id) => document.getElementById(id);
 let mode = "continuity";
 let step = 0;
 
 function render() {
-  const scenario = mode === "business" ? business : continuity;
+  const scenario = scenarios[mode];
   const [title, detail, action, outcome] = scenario[step];
-  el("continuity").setAttribute("aria-pressed", String(mode === "continuity"));
-  el("business").setAttribute("aria-pressed", String(mode === "business"));
+  for (const id of Object.keys(scenarios)) el(id).setAttribute("aria-pressed", String(mode === id));
   el("position").textContent = `Step ${step + 1} of ${scenario.length}`;
   el("stage-title").textContent = title;
   el("stage-detail").textContent = detail;
@@ -120,7 +146,7 @@ function render() {
   );
 }
 
-for (const id of ["continuity", "business"])
+for (const id of Object.keys(scenarios))
   el(id).addEventListener("click", () => {
     mode = id;
     step = 0;

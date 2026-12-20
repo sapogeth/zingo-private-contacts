@@ -41,13 +41,18 @@ const walletUrl = (url) => url.startsWith("http://localhost:3000/") && !url.incl
 
 async function run() {
   const quickSend = process.argv.includes("--quick-send");
-  const liveRegistry = process.argv.includes("--live-registry");
+  const liveMainnet = process.argv.includes("--live-mainnet");
+  const liveRegistry = liveMainnet || process.argv.includes("--live-registry");
   const sentinelDemo = process.argv.includes("--sentinel");
   const privacyDemo = process.argv.includes("--privacy-downgrade");
   const signedDemo = process.argv.includes("--signed-updates") || privacyDemo;
   const startupProbe = process.argv.includes("--startup-probe");
   const recovery = process.argv.includes("--recovery");
-  const root = prepare({ sentinel: sentinelDemo || (signedDemo && !privacyDemo) || startupProbe, recovery });
+  const root = prepare({
+    sentinel: sentinelDemo || (signedDemo && !privacyDemo) || startupProbe,
+    recovery,
+    mainnet: liveMainnet,
+  });
   const fixtureRoot = path.join(root, "public-signed-fixtures");
   const cli = path.join(
     project,
@@ -91,6 +96,7 @@ async function run() {
       ZINGO_PRIVATE_CONTACTS_DEMO_DIR: root,
       ZINGO_PRIVATE_CONTACTS_FIXTURE: liveRegistry ? "0" : "1",
       ZINGO_PRIVATE_CONTACTS_UI_TEST: "1",
+      ZINGO_PRIVATE_CONTACTS_MAINNET: liveMainnet ? "1" : "0",
       ZINGO_PRIVATE_CONTACTS_UI_FIXTURE_PORT: resolver ? String(resolver.address().port) : "",
     };
     delete env.ELECTRON_RUN_AS_NODE;
@@ -126,18 +132,40 @@ async function run() {
       );
     const rpc = (...args) => invoke(page, ...args);
     if (liveRegistry) {
-      const probe = () => rpc("zns:resolve", "privatecontactsintegrationprobe", "test");
+      const chain = liveMainnet ? "main" : "test";
+      const probe = () => rpc("zns:resolve", "privatecontactsintegrationprobe", chain);
       let response;
       for (let attempt = 0; attempt < 180; attempt++) {
         response = await probe();
         if (response.ok || response.reason === "not-found") break;
         await delay(500);
       }
-      assert.ok(response?.ok || response?.reason === "not-found", "Live Nym snapshot did not arrive");
+      assert.ok(
+        response?.ok || response?.reason === "not-found",
+        `Live Nym snapshot did not arrive (${response?.reason})`,
+      );
+      if (liveMainnet) {
+        assert.equal((await rpc("zns:sentinel", "main", false, false)).monitored, 0);
+        assert.equal((await rpc("zns:resolve", "privatecontactsintegrationprobe", "test")).reason, "disabled");
+        await assert.rejects(rpc("zns:execute", "main", "not-a-token", []), /preview-only/);
+        const opened = await page.evaluate(() =>
+          window.electronAPI.native.init_from_b64("", "test", "High", 3, "network-switch-test.dat"),
+        );
+        assert.equal(JSON.parse(opened).chain_name, "test");
+        assert.equal((await probe()).reason, "disabled");
+      }
       assert.notEqual((await rpc("mixnet:get-status")).mode, "switched_off");
       await rpc("mixnet:disable");
       assert.equal((await probe()).reason, "disabled");
-      console.log(JSON.stringify({ status: "PASS", liveNymWalletSnapshot: true, lookupAfterNymOff: "disabled" }));
+      console.log(
+        JSON.stringify({
+          status: "PASS",
+          network: chain,
+          liveNymWalletSnapshot: true,
+          lookupAfterNymOff: "disabled",
+          broadcast: false,
+        }),
+      );
       return;
     }
     let executorCalls = 0;

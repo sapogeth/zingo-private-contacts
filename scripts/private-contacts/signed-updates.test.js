@@ -132,6 +132,7 @@ test("signed updates preserve trusted address until approval and persist only th
     key,
     fingerprint: digest(key),
     sequence: 1,
+    verifiedAt: now,
     shieldedAddress: false,
     transparentAddress: true,
   });

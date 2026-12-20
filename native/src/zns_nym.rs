@@ -16,7 +16,8 @@ use zl_netutils::nym::{NymClient, NymConfig};
 
 use super::{spawn_promise, ZingolibError, RT};
 
-const ENDPOINT: &str = "https://light.zcash.me/zns-testnet";
+const TESTNET_ENDPOINT: &str = "https://light.zcash.me/zns-testnet";
+const MAINNET_ENDPOINT: &str = "https://light.zcash.me/zns-mainnet-test";
 const PAGE_SIZE: u32 = 500;
 const MAX_ROWS: u32 = 10_000;
 const MAX_PAGE_BYTES: usize = 2 * 1024 * 1024;
@@ -41,6 +42,16 @@ pub(super) fn page(mut cx: FunctionContext) -> JsResult<JsPromise> {
         return cx.throw_error("Nym is off for this session");
     }
     let offset = cx.argument::<JsNumber>(0)?.value(&mut cx);
+    let endpoint = if cx.len() >= 2 {
+        let network = cx.argument::<JsString>(1)?.value(&mut cx);
+        match network.as_str() {
+            "test" => TESTNET_ENDPOINT,
+            "main" => MAINNET_ENDPOINT,
+            _ => return cx.throw_range_error("Unsupported ZNS network"),
+        }
+    } else {
+        TESTNET_ENDPOINT
+    };
     if !offset.is_finite()
         || offset < 0.0
         || offset >= f64::from(MAX_ROWS)
@@ -63,14 +74,14 @@ pub(super) fn page(mut cx: FunctionContext) -> JsResult<JsPromise> {
     };
     spawn_promise(&mut cx, move || {
         RT.block_on(async move {
-            tokio::time::timeout(DEADLINE, fetch(nym, offset as u32))
+            tokio::time::timeout(DEADLINE, fetch(nym, offset as u32, endpoint))
                 .await
                 .map_err(|_| ZingolibError::Read("ZNS request through Nym timed out".to_string()))?
         })
     })
 }
 
-async fn fetch(nym: NymClient, offset: u32) -> Result<String, ZingolibError> {
+async fn fetch(nym: NymClient, offset: u32, endpoint: &str) -> Result<String, ZingolibError> {
     zl_netutils::crypto::ensure_default_crypto_provider();
     let mut tls = rustls::ClientConfig::builder()
         .with_root_certificates(rustls::RootCertStore::from_iter(
@@ -94,7 +105,7 @@ async fn fetch(nym: NymClient, offset: u32) -> Result<String, ZingolibError> {
         "jsonrpc": "2.0", "id": 1, "method": "list_names",
         "params": {"limit": PAGE_SIZE, "offset": offset},
     });
-    let request = http::Request::post(ENDPOINT)
+    let request = http::Request::post(endpoint)
         .header(http::header::CONTENT_TYPE, "application/json")
         .body(Full::new(Bytes::from(body.to_string())))
         .map_err(|_| inconclusive())?;

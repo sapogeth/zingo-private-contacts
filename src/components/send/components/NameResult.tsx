@@ -91,20 +91,21 @@ export default NameResult;
  * picked) asks nothing.
  */
 export function useNameLookup(nameQuery: string, chain: ServerChainNameEnum | ""): NameLookup {
-  const [lookup, setLookup] = useState<NameLookup>({ kind: "none" });
+  const [resultForQuery, setResultForQuery] = useState<{
+    chain: typeof chain;
+    lookup: Exclude<NameLookup, { kind: "none" }>;
+  }>();
   useEffect(() => {
-    if (!nameQuery) {
-      setLookup({ kind: "none" });
-      return;
-    }
-    setLookup({ kind: "loading", name: nameQuery });
+    if (!nameQuery) return;
+    setResultForQuery({ chain, lookup: { kind: "loading", name: nameQuery } });
     let cancelled = false;
     let id: ReturnType<typeof setTimeout>;
     const read = async () => {
       const result = await resolveZnsAlias(nameQuery, chain);
       if (cancelled) return;
-      setLookup(
-        result?.ok
+      setResultForQuery({
+        chain,
+        lookup: result?.ok
           ? {
               kind: "found",
               name: nameQuery,
@@ -115,7 +116,7 @@ export function useNameLookup(nameQuery: string, chain: ServerChainNameEnum | ""
           : result?.reason === "not-found"
             ? { kind: "missing", name: nameQuery }
             : { kind: "failed", name: nameQuery, reason: result?.reason ?? "network" },
-      );
+      });
       // This rereads main's memory only. Refreshes are scheduled in main.
       id = setTimeout(read, 2_000);
     };
@@ -125,5 +126,7 @@ export function useNameLookup(nameQuery: string, chain: ServerChainNameEnum | ""
       clearTimeout(id);
     };
   }, [nameQuery, chain]);
-  return lookup;
+  if (!nameQuery) return { kind: "none" };
+  if (resultForQuery?.chain === chain && resultForQuery.lookup.name === nameQuery) return resultForQuery.lookup;
+  return { kind: "loading", name: nameQuery };
 }

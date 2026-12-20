@@ -352,14 +352,14 @@ const AddressBook: React.FC<AddressBookProps> = ({
               ? t("addressbook.zns-failed")
               : result.reason === "unsupported-chain"
                 ? t("addressbook.zns-unsupported")
-                : t("addressbook.zns-invalid");
+                : t(`privateContacts.${result.reason}`, { defaultValue: t("addressbook.zns-invalid") });
         return { _addressError: error, _addressKind: undefined, _isZns: false };
       }
       // By the name, not the text: the same registration through the other suffix is the same contact.
       const dup = others.find(
         (entry) =>
-          isSameZnsAlias(entry.znsAlias ?? entry.address, address) ||
-          (entry.address === result.address && entry.chain === currentChain),
+          (entry.chain ?? ServerChainNameEnum.mainChainName) === currentChain &&
+          (isSameZnsAlias(entry.znsAlias ?? entry.address, address) || entry.address === result.address),
       );
       return {
         _addressError: duplicateError(dup),

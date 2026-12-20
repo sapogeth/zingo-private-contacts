@@ -21,8 +21,8 @@
       <section class="hero" aria-labelledby="headline">
         <div>
           <p class="eyebrow">Zcash Build Weekend · Zingo PC</p>
-          <h1 id="headline">Keep paying the recipient you verified.</h1>
-          <p>Private Zcash Name monitoring and experimental post-quantum signed address updates inside Zingo PC.</p>
+          <h1 id="headline">Same name. Different address. Should you still pay?</h1>
+          <p>Keep paying the recipient you verified.</p>
           <div class="actions">
             <a class="button primary" href="#walkthrough">Try the interactive demo</a
             ><a class="button" href="#evidence">View technical evidence</a>
@@ -49,12 +49,13 @@
         <p class="eyebrow">Synthetic demonstration</p>
         <h2 id="walkthrough-title">Review a changed destination</h2>
         <p>
-          Explore two synthetic workflows. These buttons replay decisions observed in native and Electron tests. The
+          Explore synthetic contact, business and network workflows. These buttons illustrate wallet decisions. The
           browser never verifies a signature or sends funds.
         </p>
         <div class="selector" aria-label="Scenario">
           <button type="button" id="continuity" aria-pressed="true">One recurring contact</button>
           <button type="button" id="business" aria-pressed="false">100 contractors</button>
+          <button type="button" id="networks" aria-pressed="false">Testnet and Mainnet</button>
         </div>
         <div class="workspace">
           <div>
@@ -84,6 +85,7 @@
             <li><a href="data/diversity.json">Unique-address benchmark samples</a></li>
             <li><a href="data/crypto.json">Native signature benchmark samples</a></li>
             <li><a href="data/sdk.json">Measured comparison with both ZNS SDK versions</a></li>
+            <li><a href="data/mainnet.json">Recorded live Mainnet snapshot over Nym</a></li>
             <li>
               <a href="https://github.com/sapogeth/zingo-private-contacts/blob/main/docs/testnet-evidence.md"
                 >Live testnet evidence and mock-regtest scope</a
@@ -98,6 +100,6 @@
         />
       </section>
     </main>
-    <footer>Application-level testnet experiment. Each contact has one independently pinned signing key.</footer>
+    <footer>Opt-in Mainnet contact and proposal preview. Each contact has one independently pinned signing key.</footer>
   </body>
 </html>

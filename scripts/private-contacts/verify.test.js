@@ -507,7 +507,7 @@ test("Sentinel remembers changed, expired and missing observations without rewri
   assert.equal(h.writes, initialWrites + 1, "one protected write for the whole snapshot");
   sentinel.observe("wallet", h.snapshot(B, "missing", MAX_CHANGED));
   assert.equal(h.writes, initialWrites + 1, "unchanged warnings do not rewrite protected storage");
-  assert.deepEqual(sentinel.record("wallet", "alice"), { address: A, interrupted: true });
+  assert.deepEqual(sentinel.record("wallet", "alice"), { address: A, interrupted: true, verifiedAt: clock });
   assert.deepEqual(sentinel.record("other", "alice"), { address: A });
   assert.equal(sentinel.status(sentinel.record("wallet", "bob"), { ok: false, reason: "expired" }), "expired");
   assert.equal(sentinel.status(sentinel.record("wallet", "bob"), { ok: false, reason: "not-found" }), "not-found");

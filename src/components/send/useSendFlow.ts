@@ -326,6 +326,9 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction }:
 
   const sendReviewedPayment = async (sendJson: SendManyJsonType[]): Promise<string> => {
     if (!hasNames && !namedReview) return sendTransaction(sendJson);
+    if (namedReview?.intent.chain === ServerChainNameEnum.mainChainName) {
+      throw new Error(t("privateContacts.mainnet-preview"));
+    }
     if (
       !namedReview ||
       namedReview.form !== latestForm.current ||
@@ -369,6 +372,7 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction }:
     verifyContact,
     applyTrustedContactAddress,
     namedReview: !!namedReview,
+    mainnetPreview: namedReview?.intent.chain === ServerChainNameEnum.mainChainName,
     sendReviewedPayment,
   };
 }

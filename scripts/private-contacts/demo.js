@@ -6,7 +6,7 @@ const { A, B, C, rows, rpcReply, sentinelRows, MAX } = require("./fixtures");
 
 const SERVER = "https://testnet.zec.rocks:443";
 
-function prepare({ sentinel = false, recovery = false } = {}) {
+function prepare({ sentinel = false, recovery = false, mainnet = false } = {}) {
   const native = require("../../src/native.node");
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "zingo-private-contacts-"));
   const walletDir = path.join(root, "wallets");
@@ -15,8 +15,17 @@ function prepare({ sentinel = false, recovery = false } = {}) {
   fs.mkdirSync(walletDir, { mode: 0o700 });
   fs.mkdirSync(storage, { recursive: true, mode: 0o700 });
   if (!native.set_wallet_base_dir(walletDir)) throw new Error("Could not isolate the demo wallet");
-  const fileName = "private-contacts-test.dat";
-  native.init_new(SERVER, "test", "High", 3, fileName);
+  const fileName = mainnet ? "private-contacts-main.dat" : "private-contacts-test.dat";
+  const chain = mainnet ? "main" : "test";
+  const uri = mainnet ? "" : SERVER;
+  const selection = mainnet ? "custom" : "list";
+  if (mainnet) {
+    // Public BIP39 test vector; use isolated offline files only.
+    const mnemonic = `${"abandon ".repeat(11)}about`;
+    native.init_from_seed(mnemonic, 419200, "", "main", "High", 3, fileName);
+    native.deinitialize();
+    native.init_from_seed(mnemonic, 419200, "", "test", "High", 3, "network-switch-test.dat");
+  } else native.init_new(SERVER, "test", "High", 3, fileName);
   native.deinitialize();
   if (recovery) {
     native.init_new(SERVER, "test", "High", 3, "recovery-second-test.dat");
@@ -29,10 +38,10 @@ function prepare({ sentinel = false, recovery = false } = {}) {
         id: 1,
         fileName,
         alias: "Private Contacts demo",
-        chain_name: "test",
+        chain_name: chain,
         creationType: "Seed",
-        uri: SERVER,
-        selection: "list",
+        uri,
+        selection,
         performanceLevel: "High",
       },
     ]),
@@ -40,7 +49,7 @@ function prepare({ sentinel = false, recovery = false } = {}) {
   fs.writeFileSync(
     path.join(profile, "settings.json"),
     JSON.stringify({
-      all: { currentwalletid: 1, serveruri: SERVER, serverchain_name: "test", serverselection: "list" },
+      all: { currentwalletid: 1, serveruri: uri, serverchain_name: chain, serverselection: selection },
     }),
   );
   fs.writeFileSync(

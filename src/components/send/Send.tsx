@@ -398,6 +398,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
       {flow.contactIssue && (
         <PrivateContactModal
           {...flow.contactIssue}
+          chain={flow.serverChainName}
           close={flow.closeModal}
           verify={flow.verifyContact}
           signedAccepted={flow.applyTrustedContactAddress}
@@ -410,6 +411,7 @@ const Send: React.FC<SendProps> = ({ sendTransaction, setSendPageState, addAddre
         sendTransaction={flow.sendReviewedPayment}
         closeModal={flow.closeModal}
         namedReview={flow.namedReview}
+        mainnetPreview={flow.mainnetPreview}
         modalIsOpen={modalIsOpen}
         clearToAddrs={clearToAddrs}
         sendFee={sendFee}

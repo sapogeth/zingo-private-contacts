@@ -4,6 +4,7 @@ import { readQrFromImageFile } from "../../../utils/qrImage";
 import { contactPublicKeyFromQr } from "../../../utils/contactKeyQr";
 import { useI18n } from "../../../i18n/i18n";
 import Button from "../../ui/Button";
+import { ServerChainNameEnum } from "../../appstate";
 import type { PrivateContactStatus } from "../privateContactIntent";
 import styles from "./SendConfirmModal.module.css";
 
@@ -27,6 +28,7 @@ type Review = {
 };
 
 type Props = {
+  chain: ServerChainNameEnum;
   name: string;
   status: PrivateContactStatus;
   management?: boolean;
@@ -38,6 +40,7 @@ type Props = {
 };
 
 export default function SignedContactActions({
+  chain,
   name,
   status,
   management,
@@ -79,14 +82,14 @@ export default function SignedContactActions({
   const stage = () =>
     run(async () => {
       setReview(undefined);
-      const result = await ipcRenderer.invoke("zns:stage-update", "test", name, language);
+      const result = await ipcRenderer.invoke("zns:stage-update", chain, name, language);
       if (result.ok) setReview(result);
       else if (result.error !== "update-canceled") setNotice(result.error);
     });
   const accept = () =>
     run(async () => {
       if (!review) return;
-      const result = await ipcRenderer.invoke("zns:accept-update", "test", review.token, language);
+      const result = await ipcRenderer.invoke("zns:accept-update", chain, review.token, language);
       setReview(undefined);
       if (result.ok) accepted(review.update.destination);
       else if (result.error !== "update-canceled") setNotice(result.error);
@@ -111,7 +114,7 @@ export default function SignedContactActions({
   const cleanFingerprint = fingerprint.replace(/\s/g, "");
   const pin = () =>
     run(async () => {
-      const saved = await ipcRenderer.invoke("zns:enroll-key", "test", name, key.trim(), cleanFingerprint, language);
+      const saved = await ipcRenderer.invoke("zns:enroll-key", chain, name, key.trim(), cleanFingerprint, language);
       if (saved) {
         setKey("");
         setFingerprint("");
@@ -121,7 +124,7 @@ export default function SignedContactActions({
     });
   const policy = () =>
     run(async () => {
-      const applied = await ipcRenderer.invoke("zns:shielded-policy", "test", name, !status.shieldedOnly, language);
+      const applied = await ipcRenderer.invoke("zns:shielded-policy", chain, name, !status.shieldedOnly, language);
       if (applied) refresh();
     });
 

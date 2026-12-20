@@ -31,7 +31,16 @@ function privacyChange(previous, current) {
 
 // A stage contains a native-verified result, never renderer-provided claims.
 // Scheduler callbacks don't invoke this service or its native verifier.
-function createSignedContactUpdates({ registry, sentinel, verify, id, now = Date.now, generation, invalidate }) {
+function createSignedContactUpdates({
+  registry,
+  sentinel,
+  verify,
+  id,
+  now = Date.now,
+  generation,
+  invalidate,
+  networkForWallet = () => "test",
+}) {
   let pending;
   let busy = false;
 
@@ -40,7 +49,7 @@ function createSignedContactUpdates({ registry, sentinel, verify, id, now = Date
     if (!live.ok) return live.reason;
     const saved = sentinel.record(wallet, name);
     if (!saved?.key) return "missing-key";
-    if (update.network !== "test" || update.name !== name) return "wrong-contact";
+    if (update.network !== networkForWallet(wallet) || update.name !== name) return "wrong-contact";
     if (update.keyId !== saved.fingerprint) return "wrong-key";
     if (update.sequence <= saved.sequence) return "sequence";
     if (update.previous !== saved.address || update.destination !== live.address || saved.address === live.address)

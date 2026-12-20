@@ -97,6 +97,7 @@ type SendConfirmModalProps = {
   sendFee: number;
   currencyName: string;
   namedReview?: boolean;
+  mainnetPreview?: boolean;
 };
 
 const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
@@ -109,6 +110,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   modalIsOpen,
   sendFee,
   namedReview = false,
+  mainnetPreview = false,
 }) => {
   const navigate = useNavigate();
   const { t } = useI18n();
@@ -342,6 +344,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   // never retried.
   const confirming = useRef(false);
   const confirmSend = async () => {
+    if (mainnetPreview) return;
     if (confirming.current) return;
     confirming.current = true;
     setAuthorizing(true);
@@ -505,7 +508,9 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         {namedReview && (
           <div className={styles.infoNote}>
             <Icon icon={CheckIcon} size="sm" /> {t("privateContacts.matches")}
+            <div>{t(mainnetPreview ? "privateContacts.mainnet" : "privateContacts.testnet")}</div>
             <div>{t("privateContacts.address-only")}</div>
+            {mainnetPreview && <div role="status">{t("privateContacts.mainnet-preview")}</div>}
           </div>
         )}
       </>
@@ -515,9 +520,11 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         <Button variant="quiet" onClick={closeModal}>
           {t("cancel")}
         </Button>
-        <Button variant={nymOn ? "nym" : "primary"} onClick={confirmSend} disabled={authorizing}>
-          {t("sendscreen.confirm-send")}
-        </Button>
+        {!mainnetPreview && (
+          <Button variant={nymOn ? "nym" : "primary"} onClick={confirmSend} disabled={authorizing}>
+            {t("sendscreen.confirm-send")}
+          </Button>
+        )}
       </>
     );
   } else if (view.kind === "progress" && view.step !== "done") {

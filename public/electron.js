@@ -934,12 +934,15 @@ ipcMain.handle("servers:fetchList", async (_e, chain) => {
 const { randomUUID } = require("crypto");
 const {
   NAME, MAX_ADDRESS_LENGTH, readRegistry, collectRegistry, createRegistry, createPaymentGuard,
+  contactCapabilities, contactWalletScope,
 } = require("./privateContacts");
 const { createContactSentinel } = require("./contactSentinel");
 const {
   createSignedContactUpdates, destinationStatus, privacyChange, keyId, KEY, FINGERPRINT, MAX_FILE,
 } = require("./signedContactUpdates");
 const fixtureZns = !!demoRoot && process.env.ZINGO_PRIVATE_CONTACTS_FIXTURE === "1";
+const mainnetContacts = process.env.ZINGO_PRIVATE_CONTACTS_MAINNET === "1" &&
+  (!demoRoot || (!fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_UI_TEST === "1"));
 const sentinelFixture = fixtureZns && fs.existsSync(path.join(demoRoot, ".sentinel-demo"));
 const recordZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_RECORDING === "1";
 const smokeZns = fixtureZns && process.env.ZINGO_PRIVATE_CONTACTS_SMOKE === "1";
@@ -964,11 +967,11 @@ async function withProposalSlot(operation) {
     proposalBusy = false;
   }
 }
-async function validZnsAddress(address) {
+async function validZnsAddress(address, chain = znsChain) {
   const parsed = JSON.parse(await requireNative("parse_address").parse_address(address));
-  if (parsed.status !== "success" || parsed.chain_name !== "test") return false;
+  if (parsed.status !== "success" || parsed.chain_name !== chain) return false;
   if (parsed.transparent_receiver === "pq_p2sh") {
-    const classification = JSON.parse(await requireNative("contact_capability").contact_capability(address, "test"));
+    const classification = JSON.parse(await requireNative("contact_capability").contact_capability(address, chain));
     if (classification.ok) return classification.capability;
     return { kind: "pq-transparent", shieldedReceivers: [], transparentReceiver: "pq-p2sh",
       unknown: true, expiryHeight: null, expiryTime: null };
@@ -991,11 +994,11 @@ function stopZnsNym() {
   getNative()?.stop_zns_nym?.();
 }
 
-async function readNymRegistry(signal) {
+async function readNymRegistry(signal, chain) {
   signal.addEventListener("abort", stopZnsNym, { once: true });
   try {
     const native = requireNative("zns_nym_page");
-    return await collectRegistry((offset) => native.zns_nym_page(offset), signal);
+    return await collectRegistry((offset) => native.zns_nym_page(offset, chain), signal);
   } finally {
     signal.removeEventListener("abort", stopZnsNym);
   }
@@ -1004,10 +1007,10 @@ async function readNymRegistry(signal) {
 const privateRegistry = createRegistry({
   load: (signal) => fixtureZns
     ? readRegistry(`http://127.0.0.1:${fixturePort}/testnet`, signal)
-    : readNymRegistry(signal),
+    : readNymRegistry(signal, znsChain),
   validateAddress: validZnsAddress,
   accept(entries) {
-    const wallet = requireZnsWallet("test");
+    const wallet = requireZnsWallet(znsChain);
     if (sentinelFixture && !settings.getSync(verificationKey(wallet))) {
       const { sentinelRows } = require("../scripts/private-contacts/fixtures");
       writeVerifications(wallet, Object.fromEntries(sentinelRows("A").map(({ name, address }) => [name, { address }])));
@@ -1027,21 +1030,24 @@ function resetZnsTransport() {
   privatePayments.invalidate();
   signedUpdates.clear();
   stopZnsRegistry();
-  if (znsChain === "test" && znsWallet && (fixtureZns || mixnet.intent === "on")) {
+  if (contactCapabilities(znsChain, mainnetContacts).registryRead && znsWallet && (fixtureZns || mixnet.intent === "on")) {
     void privateRegistry.start();
   }
 }
 async function changeActiveWallet(chain, operation) {
-  if (demoRoot && chain !== undefined && chain !== "test") throw new Error("Demo wallet requires testnet.");
+  if (demoRoot && chain !== undefined && chain !== "test" && !(chain === "main" && mainnetContacts)) {
+    throw new Error("Unsupported network for this isolated demo.");
+  }
   return withProposalSlot(async () => {
     znsChain = undefined;
     znsWallet = undefined;
     decryptedVerifications = undefined;
     resetZnsTransport();
     const result = await operation();
-    if (chain === "test") {
-      znsChain = chain;
-      znsWallet = deriveWalletFingerprint(await openWalletUfvk());
+    const openedChain = chain === undefined ? undefined : JSON.parse(result).chain_name;
+    if (openedChain === chain && contactCapabilities(openedChain, mainnetContacts).registryRead) {
+      znsChain = openedChain;
+      znsWallet = contactWalletScope(openedChain, deriveWalletFingerprint(await openWalletUfvk()));
       resetZnsTransport();
     }
     return result;
@@ -1049,11 +1055,11 @@ async function changeActiveWallet(chain, operation) {
 }
 
 function requireZnsWallet(chain) {
-  if (chain !== "test" || znsChain !== chain || !znsWallet) throw new Error("disabled");
+  if (znsChain !== chain || !znsWallet) throw new Error("disabled");
   return znsWallet;
 }
 function verificationKey(wallet) {
-  return `privateContacts.test.${wallet}`;
+  return `privateContacts.${wallet}`;
 }
 function checkEncryption() {
   if (!safeStorage.isEncryptionAvailable() ||
@@ -1080,6 +1086,7 @@ function readVerifications(wallet) {
         !NAME.test(name) || typeof address !== "string" || !address || address.length > MAX_ADDRESS_LENGTH ||
         (typeof record !== "string" && (
           (record.interrupted !== undefined && record.interrupted !== true) ||
+          (record.verifiedAt !== undefined && (!Number.isSafeInteger(record.verifiedAt) || record.verifiedAt <= 0)) ||
           (record.shieldedOnly !== undefined && record.shieldedOnly !== true) ||
           (record.key !== undefined && (typeof record.key !== "string" || !KEY.test(record.key) ||
             typeof record.fingerprint !== "string" || !FINGERPRINT.test(record.fingerprint) ||
@@ -1149,6 +1156,7 @@ const signedUpdates = createSignedContactUpdates({
   verify: async (input, key) => JSON.parse(await requireNative("verify_contact_update").verify_contact_update(input, key)),
   id: randomUUID,
   generation: () => znsGeneration,
+  networkForWallet: (wallet) => wallet === znsWallet ? znsChain : undefined,
   invalidate: privatePayments.invalidate,
 });
 
@@ -1297,6 +1305,7 @@ function namedOutputs(outputs) {
 }
 
 ipcMain.handle("zns:sentinel", (event, chain, includeNames, includeMigration) => {
+  if (chain === "main" && !mainnetContacts) return undefined;
   const wallet = requireZnsWallet(chain);
   const snapshot = privateRegistry.describe();
   const empty = { monitored: 0, matches: 0, contacts: [], attentionCount: 0 };
@@ -1321,8 +1330,8 @@ ipcMain.handle("zns:contact", (_e, chain, name) => {
   const status = privatePayments.inspect(wallet, name);
   const record = sentinel.record(wallet, name);
   return {
-    ...status, enrolled: !!record?.key, fingerprint: record?.fingerprint,
-    sequence: record?.sequence, shieldedOnly: record?.shieldedOnly === true,
+    ...status, previous: status.previous ?? record?.address, enrolled: !!record?.key, fingerprint: record?.fingerprint,
+    sequence: record?.sequence, shieldedOnly: record?.shieldedOnly === true, verifiedAt: record?.verifiedAt,
   };
 });
 ipcMain.handle("zns:forget", (_e, chain, name) =>
@@ -1336,9 +1345,11 @@ ipcMain.handle("zns:forget", (_e, chain, name) =>
     return removed;
   }),
 );
-ipcMain.handle("zns:resolve", (_e, name, chain) =>
-  chain === "test" ? lookupPrivateName(name) : { ok: false, reason: "unsupported-chain" },
-);
+ipcMain.handle("zns:resolve", (_e, name, chain) => {
+  if (!contactCapabilities(chain, mainnetContacts).localSearch) return { ok: false, reason: "unsupported-chain" };
+  if (znsChain !== chain || !znsWallet) return { ok: false, reason: "disabled" };
+  return lookupPrivateName(name);
+});
 ipcMain.handle("zns:enroll-key", (event, chain, name, publicKey, fingerprint, locale) =>
   withProposalSlot(async () => {
     const wallet = contactWallet(chain, name);
@@ -1434,9 +1445,14 @@ ipcMain.handle("zns:review", (event, chain, outputs) =>
 ipcMain.handle("zns:cancel", (event, token) => privatePayments.cancel(token, event.sender.id));
 ipcMain.handle("zns:execute", (event, chain, token, outputs) =>
   withProposalSlot(() => {
+    const wallet = requireZnsWallet(chain);
+    if (!contactCapabilities(chain, mainnetContacts).broadcast) {
+      privatePayments.cancel(token, event.sender.id);
+      throw new Error("preview-only");
+    }
     const generation = znsGeneration;
     return privatePayments.execute(
-      requireZnsWallet(chain), token, namedOutputs(outputs), () => generation === znsGeneration, event.sender.id,
+      wallet, token, namedOutputs(outputs), () => generation === znsGeneration, event.sender.id,
     );
   }),
 );
@@ -2211,6 +2227,7 @@ async function setMixnet(on) {
   const generation = ++znsGeneration;
   stopZnsRegistry();
   privatePayments.invalidate();
+  signedUpdates.clear();
   noteMixnet("info", "intent", on ? "turned on" : "turned off for this session");
   try {
     await requireNative("set_mixnet").set_mixnet(on);

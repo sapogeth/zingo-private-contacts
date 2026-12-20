@@ -67,6 +67,33 @@ fn funded_private_contact_proposal_matches_exact_payment_and_never_broadcasts() 
         let fee = zingolib::data::proposal::total_fee(&proposal).expect("real ZIP-317 fee");
         assert_eq!(fee.into_u64(), 10_000);
         wallet.clear_proposal().await;
+        if std::env::var_os("ZINGO_CONTACT_PROPOSAL_BENCHMARK").is_some() {
+            let mut samples = Vec::with_capacity(30);
+            for iteration in 0..35 {
+                let start = std::time::Instant::now();
+                let measured = wallet
+                    .propose_send(reviewed.clone(), AccountId::ZERO)
+                    .await
+                    .expect("same funded mock-regtest proposal");
+                assert!(proposal_matches_payment(&measured, &reviewed));
+                assert!(proposal_has_shielded_outputs(&measured, &[0]));
+                assert_eq!(zingolib::data::proposal::total_fee(&measured).unwrap().into_u64(), 10_000);
+                wallet.clear_proposal().await;
+                if iteration >= 5 {
+                    samples.push(start.elapsed().as_secs_f64() * 1_000.0);
+                }
+            }
+            let mut sorted = samples.clone();
+            sorted.sort_by(f64::total_cmp);
+            println!("{}", serde_json::json!({
+                "provenance": "funded local mock-regtest; proposal, exact outputs, shielded pool, fee and clear",
+                "warmups": 5,
+                "medianMs": (sorted[14] + sorted[15]) / 2.0,
+                "p95Ms": sorted[28],
+                "samplesMs": samples,
+                "broadcast": false,
+            }));
+        }
         let next_review = request(&receiver, 26_000, "fresh review");
         let replacement = wallet
             .propose_send(next_review.clone(), AccountId::ZERO)

@@ -1083,8 +1083,14 @@ fn opened_wallet_string() -> Result<String, ZingolibError> {
     with_initialized_lightclient_read(|lightclient| {
         RT.block_on(async move {
             let wallet = lightclient.wallet().read().await;
+            let chain_name = match wallet.chain_type() {
+                ChainType::Mainnet => "main",
+                ChainType::Testnet => "test",
+                ChainType::Regtest(_) => "regtest",
+            };
             let mut answer = object! {
-                "birthday" => u32::from(wallet.birthday())
+                "birthday" => u32::from(wallet.birthday()),
+                "chain_name" => chain_name
             };
             if let Some(from) = wallet.birthday_adjusted_from() {
                 answer["birthday_adjusted_from"] = u32::from(from).into();

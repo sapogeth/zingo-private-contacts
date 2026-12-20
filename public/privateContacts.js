@@ -1,6 +1,7 @@
 // A narrow adapter for the typed list_names RPC from zcashname-sdk 0.19.0.
 // The endpoint is the published testnet endpoint in both 0.12 and 0.19.
 const TESTNET_ENDPOINT = "https://light.zcash.me/zns-testnet";
+const MAINNET_ENDPOINT = "https://light.zcash.me/zns-mainnet-test";
 const REFRESH_MS = 60_000;
 const MAX_AGE_MS = 120_000;
 const LIST_LIMIT = 500;
@@ -9,6 +10,27 @@ const SNAPSHOT_BYTES = 8 * 1024 * 1024;
 const MAX_ROWS = 10_000;
 const NAME = /^[a-z0-9]{1,62}$/;
 const MAX_ADDRESS_LENGTH = 512;
+
+function contactCapabilities(chain, mainnetEnabled = false) {
+  const available = chain === "test" || (chain === "main" && mainnetEnabled);
+  return {
+    registryRead: available,
+    localSearch: available,
+    contactVerification: available,
+    contactMonitoring: available,
+    signedUpdates: available,
+    privacyPolicy: available,
+    proposalReview: available,
+    broadcast: chain === "test",
+  };
+}
+
+function contactWalletScope(chain, fingerprint) {
+  if (!["main", "test"].includes(chain) || typeof fingerprint !== "string" || !/^[a-z0-9]{16}$/.test(fingerprint)) {
+    return undefined;
+  }
+  return `${chain}.${fingerprint}`;
+}
 
 async function readHttpPage(url, signal, request, offset) {
   const reply = await request(url, {
@@ -180,7 +202,7 @@ function createRegistry({
         for (let i = 0; i < addresses.length; i += 16) {
           signal.throwIfAborted();
           const batch = addresses.slice(i, i + 16);
-          const decoded = await Promise.all(batch.map(validateAddress));
+          const decoded = await Promise.all(batch.map((address) => validateAddress(address)));
           if (!decoded.every(Boolean)) throw new Error("incomplete");
           for (let index = 0; index < batch.length; index++) {
             capabilities.set(batch[index], decoded[index] === true ? undefined : decoded[index]);
@@ -237,7 +259,17 @@ function createRegistry({
   return { start, stop, lookup, describe };
 }
 
-module.exports = { TESTNET_ENDPOINT, NAME, MAX_ADDRESS_LENGTH, readRegistry, collectRegistry, createRegistry };
+module.exports = {
+  TESTNET_ENDPOINT,
+  MAINNET_ENDPOINT,
+  NAME,
+  MAX_ADDRESS_LENGTH,
+  readRegistry,
+  collectRegistry,
+  createRegistry,
+  contactCapabilities,
+  contactWalletScope,
+};
 
 // The proposal and the registry are owned by main. The renderer receives a
 // one-use review identifier, while the exact outputs stay here.
@@ -265,6 +297,7 @@ function createPaymentGuard({
       current: live.address,
       previous: saved?.address,
       syncedAt: live.syncedAt,
+      ...(saved?.verifiedAt && { verifiedAt: saved.verifiedAt }),
       fixture: live.fixture,
       revision: live.revision,
       ...(saved?.key && { enrolled: true, sequence: saved.sequence }),

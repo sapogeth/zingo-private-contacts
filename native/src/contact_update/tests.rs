@@ -151,3 +151,36 @@ fn decoded_network_and_transparent_capability() {
         assert_eq!(capability.unknown, scheme != PqScheme::BONSAI);
     }
 }
+
+#[test]
+fn mainnet_record_round_trip_with_independent_contact_key() {
+    let key = SigningKey::from_seed(KeyMode::Regular, &mut [0x32; 40], [0x71; 20]);
+    let address =
+        |byte| ZcashAddress::from_transparent_p2pkh(NetworkType::Main, [byte; 20]).to_string();
+    let mut record = Record {
+        version: 1,
+        record_type: "address-update".into(),
+        algorithm: "bonsai".into(),
+        revision: "0.4.0".into(),
+        network: "main".into(),
+        name: "alice".into(),
+        previous: address(1),
+        destination: address(2),
+        key_id: fingerprint(&key.public_key()),
+        sequence: 1,
+        issued_at: 1,
+        expires_at: 60,
+        signature: String::new(),
+    };
+    let payload = record.payload().unwrap();
+    record.signature = hex::encode(key.sign(&payload, CONTEXT).unwrap());
+    let verified = verify(
+        &serde_json::to_vec(&record).unwrap(),
+        &hex::encode(key.public_key()),
+    )
+    .unwrap();
+    assert_eq!(verified.network, "main");
+    assert_eq!(verified.destination, record.destination);
+    record.network = "test".into();
+    assert!(matches!(record.payload(), Err(Error::WrongNetwork)));
+}

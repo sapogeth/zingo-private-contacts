@@ -9,6 +9,9 @@ import { useDiscreet } from "../../common/useDiscreet";
 import { Card } from "../../ui/Card";
 import Button from "../../ui/Button";
 import Icon from "../../ui/Icon";
+import TextField from "../../ui/TextField";
+import { ServerChainNameEnum } from "../../appstate";
+import { extractZnsName } from "../../../utils/zns";
 import PrivateContactModal from "../../send/components/PrivateContactModal";
 import type { PrivateContactStatus } from "../../send/privateContactIntent";
 import styles from "./ContactSentinel.module.css";
@@ -35,10 +38,14 @@ type Summary = {
 
 export default function ContactSentinel({ compact = false }: { compact?: boolean }) {
   const { currentWallet } = useContext(ContextApp);
-  return currentWallet?.chain_name === "test" ? <Overview key={currentWallet.id} compact={compact} /> : null;
+  const chain = currentWallet?.chain_name;
+  return currentWallet &&
+    (chain === ServerChainNameEnum.testChainName || chain === ServerChainNameEnum.mainChainName) ? (
+    <Overview key={`${chain}:${currentWallet.id}`} compact={compact} chain={chain} />
+  ) : null;
 }
 
-function Overview({ compact }: { compact: boolean }) {
+function Overview({ compact, chain }: { compact: boolean; chain: ServerChainNameEnum }) {
   const { t, language } = useI18n();
   const navigate = useNavigate();
   const { discreet } = useDiscreet();
@@ -47,6 +54,9 @@ function Overview({ compact }: { compact: boolean }) {
   const [selected, setSelected] = useState<{ name: string; status: PrivateContactStatus }>();
   const [limit, setLimit] = useState(0);
   const [error, setError] = useState(false);
+  const [query, setQuery] = useState("");
+  const bareName =
+    extractZnsName(query) ?? (/^[a-z0-9]{1,62}$/i.test(query.trim()) ? query.trim().toLowerCase() : null);
 
   useEffect(() => {
     let active = true;
@@ -55,7 +65,7 @@ function Overview({ compact }: { compact: boolean }) {
       try {
         const state = (await ipcRenderer.invoke(
           "zns:sentinel",
-          "test",
+          chain,
           !compact && !discreet,
           !compact && !discreet,
         )) as Summary | undefined;
@@ -71,12 +81,13 @@ function Overview({ compact }: { compact: boolean }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [compact, discreet]);
+  }, [chain, compact, discreet]);
 
   useEffect(() => {
     if (discreet) setSelected(undefined);
   }, [discreet]);
 
+  if (chain === ServerChainNameEnum.mainChainName && !summary) return null;
   if (compact && (!summary?.monitored || discreet)) return null;
   const contacts = discreet ? [] : (summary?.contacts ?? []);
   const visible = Math.max(Math.min(summary?.attentionCount ?? 0, 3), limit);
@@ -84,7 +95,7 @@ function Overview({ compact }: { compact: boolean }) {
 
   const inspect = async (name: string) => {
     try {
-      const status: PrivateContactStatus = await ipcRenderer.invoke("zns:contact", "test", name);
+      const status: PrivateContactStatus = await ipcRenderer.invoke("zns:contact", chain, name);
       setSelected({ name, status });
       setError(false);
     } catch {
@@ -97,6 +108,9 @@ function Overview({ compact }: { compact: boolean }) {
       <div className={styles.header}>
         <Icon icon={summary?.attentionCount ? ShieldAlertIcon : kind === "ready" ? ShieldCheckIcon : ShieldIcon} />
         <h2>{t("privateContacts.sentinel")}</h2>
+        <span>
+          {t(chain === ServerChainNameEnum.mainChainName ? "privateContacts.mainnet" : "privateContacts.testnet")}
+        </span>
         {!!summary?.fixture && <span>{t("privateContacts.synthetic")}</span>}
       </div>
       <div className={styles.status}>
@@ -128,6 +142,26 @@ function Overview({ compact }: { compact: boolean }) {
       ) : (
         <>
           {error && <div role="alert">{t("privateContacts.storage")}</div>}
+          {!discreet && chain === ServerChainNameEnum.mainChainName && kind === "ready" && (
+            <form
+              className={styles.search}
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (bareName) void inspect(bareName);
+              }}
+            >
+              <TextField
+                label={t("privateContacts.local-name")}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                maxLength={68}
+                autoComplete="off"
+              />
+              <Button type="submit" variant="secondary" size="small" disabled={!bareName}>
+                {t("privateContacts.contact-details")}
+              </Button>
+            </form>
+          )}
           {contacts.slice(0, visible).map(({ name, kind: status }) => (
             <div key={name} className={styles.contact}>
               <Icon
@@ -183,6 +217,7 @@ function Overview({ compact }: { compact: boolean }) {
       )}
       {selected && !discreet && (
         <PrivateContactModal
+          chain={chain}
           status={selected.status}
           name={selected.name}
           close={() => setSelected(undefined)}
@@ -190,7 +225,7 @@ function Overview({ compact }: { compact: boolean }) {
           verify={async (address) => {
             const ok = await ipcRenderer.invoke(
               "zns:verify",
-              "test",
+              chain,
               selected.name,
               address,
               selected.status.current,
@@ -200,17 +235,21 @@ function Overview({ compact }: { compact: boolean }) {
             if (ok) setSelected(undefined);
             return !!ok;
           }}
-          forget={() => {
-            const { name } = selected;
-            setSelected(undefined);
-            openConfirmModal(t("privateContacts.forget"), t("privateContacts.forget-detail"), async () => {
-              try {
-                await ipcRenderer.invoke("zns:forget", "test", name);
-              } catch {
-                setError(true);
-              }
-            });
-          }}
+          forget={
+            selected.status.previous
+              ? () => {
+                  const { name } = selected;
+                  setSelected(undefined);
+                  openConfirmModal(t("privateContacts.forget"), t("privateContacts.forget-detail"), async () => {
+                    try {
+                      await ipcRenderer.invoke("zns:forget", chain, name);
+                    } catch {
+                      setError(true);
+                    }
+                  });
+                }
+              : undefined
+          }
         />
       )}
     </Card>

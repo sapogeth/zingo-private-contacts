@@ -2,15 +2,18 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { businessScenario, cli } = require("./business-scenario");
+const { contactCapabilities } = require("../../public/privateContacts");
+const json = process.argv.includes("--json");
 
 async function main() {
-  const json = process.argv.includes("--json");
   const steps = [];
   const addon = path.resolve(__dirname, "../../src/native.node");
   if (!fs.existsSync(addon) || !fs.existsSync(cli)) {
-    throw new Error(
-      "Run yarn neon and cargo build --locked --release --manifest-path native/Cargo.toml --example contact_key first.",
-    );
+    const reason =
+      "Run yarn neon and cargo build --locked --release --manifest-path native/Cargo.toml --example contact_key first.";
+    console.log(json ? JSON.stringify({ status: "BLOCKED", reason }) : `BLOCKED  ${reason}`);
+    process.exitCode = 2;
+    return;
   }
   const run = (label, command, args) => {
     const result = spawnSync(command, args, { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
@@ -18,14 +21,12 @@ async function main() {
       throw new Error([label, result.error?.message, result.stdout, result.stderr].filter(Boolean).join("\n"));
     const lines = result.stdout.split("\n").map((line) => line.trim());
     const native = command === "cargo";
-    const performed = lines.filter((line) =>
-      native ? line.startsWith("test contact_update_tests::") : /^ok \d+ /.test(line),
-    );
+    const performed = lines.filter((line) => (native ? /^test [^ ]+::/.test(line) : /^ok \d+ /.test(line)));
     const checks = performed.filter((line) => (native ? line.endsWith(" ... ok") : !/# (SKIP|TODO)\b/i.test(line)));
     if (
       !checks.length ||
       checks.length !== performed.length ||
-      (native && !checks.some((line) => line.includes("published_bonsai_vector_130")))
+      (label.startsWith("Published") && !checks.some((line) => line.includes("published_bonsai_vector_130")))
     ) {
       throw new Error(`${label}: a required check was skipped or not executed`);
     }
@@ -45,18 +46,42 @@ async function main() {
     "--test",
     "scripts/private-contacts/verify.test.js",
     "scripts/private-contacts/signed-updates.test.js",
+    "scripts/private-contacts/network.test.js",
+  ]);
+  run("Funded mock-regtest proposal; no broadcast", "cargo", [
+    "test",
+    "--locked",
+    "--offline",
+    "--release",
+    "--manifest-path",
+    "native/Cargo.toml",
+    "--lib",
+    "funded_private_contact_proposal_matches_exact_payment_and_never_broadcasts",
   ]);
   const business = await businessScenario();
   steps.push({ label: "100 contractors, native imports, recovery and fresh review", status: "PASS" });
-  if (json) console.log(JSON.stringify({ status: "PASS", steps, business }, null, 2));
+  steps.push({
+    label: "Live Testnet and Mainnet",
+    status: "SKIPPED",
+    reason: "Use the separate mainnet-check command",
+  });
+  const capabilities = { testnet: contactCapabilities("test"), mainnetOptIn: contactCapabilities("main", true) };
+  if (json) console.log(JSON.stringify({ status: "PASS", steps, capabilities, business }, null, 2));
   else {
     console.log("ZINGO PRIVATE CONTACTS — OFFLINE VERIFICATION");
-    for (const step of steps) console.log(`PASS  ${step.label}${step.checks ? ` (${step.checks.length} tests)` : ""}`);
+    for (const step of steps) {
+      const count = step.checks?.length;
+      console.log(
+        `${step.status}  ${step.label}${count ? ` (${count} test${count === 1 ? "" : "s"})` : ""}${step.reason ? ` (${step.reason})` : ""}`,
+      );
+    }
     console.log(`Additional resolver requests: ${business.aggregate.additionalResolverQueries}`);
+    console.log("Network policy: Testnet payments; opt-in Mainnet contacts and proposal preview.");
     console.log("Production native verifier, synthetic registry and payment review only. No broadcast.");
   }
 }
 main().catch((error) => {
-  console.error(error.message);
+  if (json) console.log(JSON.stringify({ status: "FAIL", reason: error.message }));
+  else console.error(`FAIL  ${error.message}`);
   process.exitCode = 1;
 });

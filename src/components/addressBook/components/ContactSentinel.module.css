@@ -38,6 +38,13 @@
   font-family: var(--font-mono);
 }
 
+.search {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .description {
   display: flex;
   flex-wrap: wrap;

@@ -18,6 +18,7 @@ export type PrivateContactStatus = {
   previous?: string;
   current?: string;
   syncedAt?: number;
+  verifiedAt?: number;
   fixture?: boolean;
   revision?: number;
   enrolled?: boolean;

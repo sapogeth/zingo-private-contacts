@@ -228,6 +228,7 @@ export const QuickSend = ({ sendTransaction }: QuickSendProps) => {
       {flow.contactIssue && (
         <PrivateContactModal
           {...flow.contactIssue}
+          chain={flow.serverChainName}
           close={flow.closeModal}
           verify={flow.verifyContact}
           signedAccepted={flow.applyTrustedContactAddress}
@@ -240,6 +241,7 @@ export const QuickSend = ({ sendTransaction }: QuickSendProps) => {
         sendTransaction={flow.sendReviewedPayment}
         closeModal={flow.closeModal}
         namedReview={flow.namedReview}
+        mainnetPreview={flow.mainnetPreview}
         modalIsOpen={flow.modalIsOpen}
         clearToAddrs={clear}
         sendFee={flow.sendFee}

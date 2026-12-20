@@ -1,6 +1,6 @@
 # Bonsai Signed Contact Updates
 
-Zingo can pin a recipient's dedicated signing key and use it to authenticate a Zcash Name destination change. This is an experimental application protocol for contact continuity. The wallet path supports testnet, where Private Contacts already uses complete Nym-delivered registry snapshots.
+Zingo can pin a recipient's dedicated signing key and use it to authenticate a Zcash Name destination change. This is an experimental application protocol for contact continuity. The wallet uses complete Nym-delivered snapshots on Testnet and opt-in Mainnet. Mainnet named-payment broadcasting is disabled. [Mainnet readiness](mainnet-readiness.md)
 
 ## Wallet workflow
 

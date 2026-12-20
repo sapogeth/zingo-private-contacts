@@ -22,7 +22,7 @@ async function run() {
       args: [entry, `--user-data-dir=${dir}/profile`],
     });
     const page = await app.firstWindow();
-    await page.getByRole("heading", { name: "Keep paying the recipient you verified." }).waitFor();
+    await page.getByRole("heading", { name: "Same name. Different address. Should you still pay?" }).waitFor();
     for (const width of [1120, 375]) {
       await page.setViewportSize({ width, height: 820 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -40,6 +40,13 @@ async function run() {
       assert.deepEqual(await page.locator("#outcome dd").allTextContents(), ["100", "97", "1", "1", "1", "0"]);
       if (process.env.DEMO_SCREENSHOT)
         await page.screenshot({ path: `${process.env.DEMO_SCREENSHOT}-${width}.png`, fullPage: true });
+      await page.getByRole("button", { name: "Testnet and Mainnet" }).press("Enter");
+      await page.locator("#next").press("Enter");
+      await page.getByRole("heading", { name: "Registry connection unavailable" }).waitFor();
+      await page.locator("#next").press("Enter");
+      await page.getByRole("heading", { name: "Mainnet starts with separate trust" }).waitFor();
+      await page.locator("#next").press("Enter");
+      assert.equal(await page.locator("#outcome dd").textContent(), "Mainnet proposal preview");
     }
     console.log("PASS Chromium desktop and mobile, guided scenarios, keyboard, restart, aggregate");
   } finally {

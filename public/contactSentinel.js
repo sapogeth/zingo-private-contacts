@@ -27,7 +27,7 @@ function createContactSentinel({ read, write, now = Date.now }) {
 
   function save(wallet, name, address, capability) {
     const saved = record(wallet, name);
-    const value = { ...saved, address };
+    const value = { ...saved, address, verifiedAt: now() };
     if (capability) {
       value.shieldedAddress = capability.shieldedReceivers.length > 0;
       value.transparentAddress = !!capability.transparentReceiver;
@@ -73,6 +73,7 @@ function createContactSentinel({ read, write, now = Date.now }) {
       ...saved,
       address,
       sequence,
+      verifiedAt: now(),
       shieldedAddress: capability.shieldedReceivers.length > 0,
       transparentAddress: !!capability.transparentReceiver,
     };

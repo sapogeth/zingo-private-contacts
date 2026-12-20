@@ -1,11 +1,7 @@
 // Zcash Names Service (ZNS) — renderer-side client.
 //
-// The actual network call is made by the main process via the "zns:resolve"
-// IPC handler (which uses the `zcashname-sdk` package). The renderer cannot
-// do it directly because:
-//   - the production CSP forbids `connect-src` to external hosts
-//   - cross-origin fetch from `file://` is blocked by CORS
-//   - MAS / Flatpak sandboxes grant network at the app level (main process)
+// The "zns:resolve" IPC handler searches the active wallet's validated snapshot.
+// Typing a name never schedules a network request.
 //
 import { ServerChainNameEnum } from "../components/appstate";
 import { ipcRenderer } from "../electronBridge";

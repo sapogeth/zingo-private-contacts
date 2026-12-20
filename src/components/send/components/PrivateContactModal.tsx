@@ -7,8 +7,10 @@ import { Modal } from "../../ui/Modal";
 import type { PrivateContactStatus } from "../privateContactIntent";
 import SignedContactActions from "./SignedContactActions";
 import styles from "./SendConfirmModal.module.css";
+import { ServerChainNameEnum } from "../../appstate";
 
 type Props = {
+  chain: ServerChainNameEnum;
   status: PrivateContactStatus;
   name?: string;
   close: () => void;
@@ -19,6 +21,7 @@ type Props = {
 };
 
 export default function PrivateContactModal({
+  chain,
   status,
   name,
   close,
@@ -82,6 +85,9 @@ export default function PrivateContactModal({
     >
       <div className={styles.state}>
         <Icon icon={TriangleAlertIcon} size="lg" />
+        <span>
+          {t(chain === ServerChainNameEnum.mainChainName ? "privateContacts.mainnet" : "privateContacts.testnet")}
+        </span>
         {name && <strong>{name}.zec</strong>}
         {["changed", "restored"].includes(status.kind) && (
           <div className={styles.stateText}>{t(`privateContacts.${status.kind}-detail`)}</div>
@@ -107,6 +113,12 @@ export default function PrivateContactModal({
             })}
           </div>
         )}
+        {status.verifiedAt && (
+          <details>
+            <summary>{t("privateContacts.verification-details")}</summary>
+            {t("privateContacts.verified-at", { time: new Date(status.verifiedAt).toLocaleString() })}
+          </details>
+        )}
         {separateCheck && (
           <label className={styles.addressCheck}>
             {t("privateContacts.instructions")}
@@ -125,6 +137,7 @@ export default function PrivateContactModal({
         {failed && <div role="alert">{t("privateContacts.verify-error")}</div>}
         {name && (
           <SignedContactActions
+            chain={chain}
             name={name}
             status={status}
             management={!!refreshContact}

@@ -1,0 +1,33 @@
+{
+  "mainnet": {
+    "status": "PASS",
+    "network": "main",
+    "liveNymWalletSnapshot": true,
+    "lookupAfterNymOff": "disabled",
+    "broadcast": false
+  },
+  "testnet": {
+    "status": "PASS",
+    "network": "test",
+    "liveNymWalletSnapshot": true,
+    "lookupAfterNymOff": "disabled",
+    "broadcast": false
+  },
+  "signedSynthetic": {
+    "status": "PASS",
+    "synthetic": true,
+    "realNativeBonsai": true,
+    "independentKeyReplacement": true,
+    "publicKeyQrImported": true,
+    "qrDidNotEnrollTrust": true,
+    "invalidRejected": true,
+    "oldReviewRejected": true,
+    "freshSend": true,
+    "freshQuickSend": true,
+    "executorCalls": 1,
+    "rendererReadyMs": 2914.0504580000006,
+    "addressBookVisibleMs": 756.4669169999997,
+    "importToVerifiedMs": 118.80545899999925,
+    "acceptToStateMs": 112.08379199999945
+  }
+}

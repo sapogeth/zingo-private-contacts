@@ -1,0 +1,31 @@
+# Judge guide
+
+## Start here
+
+From the exact submitted revision, use Node 22.12+, Yarn Classic 1.22.22, Rust, CMake and platform build tools. Build the release addon and example CLI before running the judge command.
+
+```sh
+yarn setup
+yarn neon
+cargo build --locked --release --manifest-path native/Cargo.toml --example contact_key
+yarn private-contacts:judge
+```
+
+The default checks exercise native Bonsai verification with a published vector and signed files, manual contact verification, per-network state, restored-address warnings, stale and fresh review tokens, shielded-only policy, an exact funded mock-regtest proposal, and the 100-contractor example. The command uses loopback infrastructure and does not access a personal wallet, the public internet or spending authority. Use `yarn --silent private-contacts:judge --json` for machine-readable results. Live checks are printed as **SKIPPED** in this command. **BLOCKED** indicates a missing native artifact or an unavailable live prerequisite in the standalone network command. **FAIL** indicates a rejected test.
+
+```sh
+yarn --silent private-contacts:mainnet-check --warm --json
+yarn --silent private-contacts:mainnet-check --testnet --warm --json
+python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
+```
+
+Open [the local interactive demo](http://127.0.0.1:8000/) for recorded evidence and synthetic journeys. For GitHub Pages, publish only the `demo/` directory as the static artifact. Its relative assets and `.nojekyll` marker are ready for root or subpath hosting. [Wallet recording instructions](hackathon-demo.md)
+
+| Need to verify | Evidence |
+| --- | --- |
+| Shared ZNS behavior and comparison with SDK | [SDK experiment](zns-sdk-comparison.md) |
+| Network capabilities and actual live measurements | [Capability matrix](mainnet-readiness.md) · [Recorded runs](mainnet-evidence.md) |
+| Full contact update flow | [Offline recipient and sender](recipient-sender-walkthrough.md) |
+| Signing and wallet trust assumptions | [Trust model](trust-model.md) |
+| Performance | [Stage measurements and raw data](performance.md) |
+| A public Testnet rehearsal | [Isolated walkthrough and funding boundary](live-testnet-walkthrough.md) |
