@@ -127,7 +127,7 @@ const scenarios = {
     {
       title: "Signature verified",
       detail:
-        "The recorded native verifier matched the signed update to the pinned key. The previously trusted address stays in place until the operator accepts.",
+        "In this simulation the signed update matches the pinned key. The previously trusted address stays in place until the operator accepts.",
       rows: [
         address("Current trusted address", saved),
         address("Proposed destination", supported),

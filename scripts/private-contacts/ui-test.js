@@ -574,6 +574,13 @@ async function run() {
       const review = page.getByRole("button", { name: "Review & send", exact: true });
       await review.press("Space");
       const changed = page.getByRole("dialog", { name: "This Zcash Name points to a new address" });
+      await visible(
+        changed.getByText(
+          privacyDemo
+            ? "Contact key confirmed · Shielded only"
+            : "Contact key confirmed · Transparent payments allowed",
+        ),
+      );
       const importButton = changed.getByRole("button", { name: "Verify signed update", exact: true });
       const captureFrames = process.env.ZINGO_PRIVATE_CONTACTS_CAPTURE_VIDEO_DIR;
       if (captureFrames) {
