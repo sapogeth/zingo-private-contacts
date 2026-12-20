@@ -194,10 +194,18 @@ async function run() {
     await page.locator("#verify").waitFor();
     {
       await page.getByRole("link", { name: "Try scoped authorization" }).click();
+      await page.waitForLoadState("load");
       await page.locator("#trust-scenarios").waitFor();
       const checkTrust = async (sample, expected) => {
         await page.locator(`button[data-sample="${sample}"]`).press("Enter");
-        await page.locator("#trust-decision").filter({ hasText: expected }).waitFor({ timeout: 5000 });
+        const verdict = page.locator("#trust-decision");
+        try {
+          await verdict.filter({ hasText: expected }).waitFor({ timeout: 5000 });
+        } catch {
+          throw new Error(
+            `Trust sample ${sample} showed: ${await verdict.innerText()}. Page errors: ${errors.join(", ")}`,
+          );
+        }
       };
       await checkTrust("contact-valid", /^REVIEW/);
       await checkTrust("contact-expired", /^BLOCK.*time window/);
