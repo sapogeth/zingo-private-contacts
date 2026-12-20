@@ -202,6 +202,14 @@ async function run() {
       }
       let fundedReview;
       if (fundedPreview) {
+        await page.waitForFunction(
+          async () => {
+            const balance = JSON.parse(await window.electronAPI.native.get_balance());
+            return ["ironwood", "orchard", "sapling"].some((pool) => balance[`confirmed_${pool}_balance`] >= 260_000);
+          },
+          null,
+          { timeout: 180_000, polling: 2_000 },
+        );
         const lookup = await rpc("zns:resolve", recipientName, "test");
         assert.ok(
           lookup.ok && lookup.address === recipientAddress && !lookup.fixture,
@@ -223,7 +231,7 @@ async function run() {
         await independent.fill(recipientAddress);
         await first.getByRole("button", { name: "Save verification" }).click();
         await hidden(first);
-        await review.press("Space");
+        await review.click();
         const final = page.getByRole("dialog", { name: "Confirm Transaction" });
         await visible(final.getByText("Testnet rehearsal: review only. No transaction will be sent."));
         await visible(final.getByText("Address matches your saved verification"));

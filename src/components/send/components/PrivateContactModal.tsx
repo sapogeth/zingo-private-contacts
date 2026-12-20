@@ -41,7 +41,9 @@ export default function PrivateContactModal({
     if (separateCheck) independentInput.current?.focus();
   }, [separateCheck]);
   const canVerify =
-    !!name && !!status.current && ["unverified", "changed", "restored", "recipient-changed"].includes(status.kind);
+    !!name &&
+    !!status.current &&
+    ["unverified", "matches", "changed", "restored", "recipient-changed"].includes(status.kind);
   const useVerified = status.kind === "recipient-changed";
 
   const submit = async () => {
