@@ -25,6 +25,7 @@ function evidenceIntegrity() {
     label: "Recorded evidence integrity",
     status: "PASS",
     files: list.length,
+    scope: "Bytes match the recorded SHA-256 list. This does not authenticate the publisher or rerun functional tests.",
     mode: "offline",
     evidence,
     durationMs: Math.round(performance.now() - start),
@@ -51,7 +52,7 @@ async function main() {
     console.log(
       json
         ? JSON.stringify({ status: "PASS", source, steps }, null, 2)
-        : `PASS  ${steps[0].files} evidence files verified · ${source.commit}`,
+        : `PASS  ${steps[0].files} evidence files verified · ${source.commit ?? "source archive"} · ${source.workingTree}\n${steps[0].scope}`,
     );
     return;
   }
@@ -114,6 +115,15 @@ async function main() {
     "--lib",
     "funded_private_contact_proposal_matches_exact_payment_and_never_broadcasts",
   ]);
+  for (const [script, label] of [
+    ["verifier-check.js", "Bonsai WASM and native public examples, wrong key, expiry and modified data"],
+    ["metrics.js", "Recorded benchmark and registry values match the site, README and submission copy"],
+  ]) {
+    const start = performance.now();
+    const evidence = "scripts/private-contacts/" + script;
+    execFileSync(process.execPath, [path.join(root, evidence)], { cwd: root, encoding: "utf8" });
+    steps.push({ label, status: "PASS", mode: "offline", evidence, durationMs: Math.round(performance.now() - start) });
+  }
   const start = performance.now();
   const business = await businessScenario();
   steps.push({
@@ -141,13 +151,17 @@ async function main() {
   if (json) console.log(JSON.stringify({ status: "PASS", source, steps, capabilities, business }, null, 2));
   else {
     console.log("ZINGO PRIVATE CONTACTS — OFFLINE VERIFICATION");
+    console.log(`Source ${source.commit ?? "archive"} · ${source.workingTree}`);
     for (const step of steps) {
+      if (step.checks) for (const check of step.checks) console.log(`  ${check}`);
       const count = step.checks?.length;
       console.log(
         `${step.status}  ${step.label}${count ? ` (${count} test${count === 1 ? "" : "s"})` : ""}${step.reason ? ` (${step.reason})` : ""} [${step.mode}${step.durationMs === undefined ? "" : `, ${step.durationMs} ms`}] — ${step.evidence}`,
       );
     }
-    console.log(`Additional resolver requests: ${business.aggregate.additionalResolverQueries}`);
+    console.log(
+      `Synthetic contractor monitoring · additional resolver requests: ${business.aggregate.additionalResolverQueries}`,
+    );
     console.log("Network policy: Testnet payments; opt-in Mainnet contacts and proposal preview.");
     console.log("Production native verifier, synthetic registry and payment review only. No broadcast.");
   }

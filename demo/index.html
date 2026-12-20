@@ -8,6 +8,11 @@
       name="description"
       content="Try recipient continuity, authenticated address changes and privacy preferences in the Zingo Private Contacts simulation."
     />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <script src="verify.js" defer></script>
     <title>Zingo Private Contacts · Zcash wallet demo</title>
     <link rel="stylesheet" href="styles.css" />
     <script src="app.js" defer></script>
@@ -17,18 +22,23 @@
     <header class="wrap site-header">
       <a class="wordmark" href="#top"><span aria-hidden="true">Z</span> Zingo Private Contacts</a>
       <nav aria-label="Sections">
-        <a href="#walkthrough">Wallet demo</a><a href="#contractors">Contractors</a><a href="#evidence">Evidence</a>
+        <a href="#walkthrough">Wallet demo</a><a href="#verify">Verifier</a><a href="#contractors">Contractors</a
+        ><a href="#evidence">Technical evidence</a>
         <a href="https://github.com/sapogeth/zingo-private-contacts">GitHub</a>
       </nav>
     </header>
     <main class="wrap" id="top">
       <section class="hero" aria-labelledby="headline">
         <div>
-          <h1 id="headline">Same name. Different address. Should you still pay?</h1>
-          <p>Zingo remembers the recipient you verified and checks destination changes before you pay.</p>
+          <div class="eyebrow">Zingo PC · Private contacts</div>
+          <h1 id="headline">Same name. Different address. <span>Should you still pay?</span></h1>
+          <p>
+            Monitor Zcash Names privately, recognize signed address updates and review destination changes before
+            sending funds.
+          </p>
           <div class="actions">
-            <a class="button primary" href="#walkthrough">Try the interactive demo</a>
-            <a class="button" href="#evidence">Review technical evidence</a>
+            <a class="button primary" href="#walkthrough">Try interactive demo</a>
+            <a class="button" href="#verify">Verify a signed update</a>
           </div>
         </div>
         <figure class="hero-image">
@@ -42,24 +52,31 @@
         </figure>
       </section>
 
-      <ul class="capabilities" aria-label="Implemented capabilities">
-        <li>Shared registry via Nym</li>
-        <li>Local name lookup</li>
-        <li>Experimental Bonsai authentication</li>
-        <li>Mainnet registry reads</li>
-        <li>Native proposal checks</li>
-      </ul>
-
+      <div class="metrics" aria-label="Recorded measurements">
+        <a href="data/main-16404c03.json"
+          ><strong data-value="main">439</strong>Mainnet records <small>Recorded Nym read</small></a
+        >
+        <a href="data/bench-16404c03.json"
+          ><strong data-value="signature">0.082 ms</strong>Bonsai median <small>Native · synthetic file</small></a
+        >
+        <a href="data/snap-16404c03.json"
+          ><strong data-value="unique">10,000</strong>Unique addresses <small>Synthetic snapshot</small></a
+        >
+        <a href="data/business.json"
+          ><strong data-value="queries">0</strong>Extra resolver calls <small>100 synthetic contacts</small></a
+        >
+      </div>
       <section id="walkthrough" aria-labelledby="walkthrough-title">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">Interactive simulation</p>
+            <p class="eyebrow">Synthetic demo · No funds</p>
             <h2 id="walkthrough-title">Review an Alice payment</h2>
           </div>
           <button type="button" id="reset">Restart demo</button>
         </div>
         <div class="wallet-grid">
           <nav class="scenarios" aria-label="Wallet scenarios">
+            <strong>Choose scenario</strong>
             <button type="button" data-scenario="journey" aria-pressed="false">Walk through a changed address</button>
             <button type="button" data-scenario="verified" aria-pressed="true">Verified payment</button>
             <button type="button" data-scenario="changed" aria-pressed="false">Unexpected address change</button>
@@ -68,6 +85,7 @@
             <button type="button" data-scenario="restored" aria-pressed="false">Restored address</button>
             <button type="button" data-scenario="offline" aria-pressed="false">Network unavailable</button>
             <button type="button" data-scenario="networks" aria-pressed="false">Mainnet and Testnet</button>
+            <a href="#contractors" class="button">100 contractors</a>
           </nav>
           <article class="wallet-panel" aria-labelledby="stage-title">
             <div class="wallet-head">
@@ -80,7 +98,11 @@
                 <p id="stage-detail"></p>
               </div>
               <dl id="outcome" aria-label="Payment details"></dl>
-              <button type="button" id="next" class="primary" disabled>Open payment review</button>
+              <div class="actions">
+                <button type="button" id="previous">Previous</button
+                ><button type="button" id="next" class="primary" disabled>Open payment review</button
+                ><small id="position"></small><a href="#evidence">View evidence</a>
+              </div>
             </div>
             <a id="journey-evidence" href="#evidence" hidden>Open transaction and recorded evidence</a>
           </article>
@@ -88,11 +110,59 @@
         <noscript
           >Enable JavaScript to use the wallet simulation. The recorded evidence below remains available.</noscript
         >
-        <p class="note">
-          The simulation uses synthetic contacts and addresses. Verification and payments run in the actual wallet.
-        </p>
+        <p class="note">Synthetic simulation only. Try the local verifier below for a real signature check.</p>
       </section>
 
+      <section id="verify" aria-labelledby="verify-title">
+        <p class="eyebrow">Local Rust verifier · WebAssembly</p>
+        <h2 id="verify-title">Who signed the change?</h2>
+        <p>
+          Check a public update against a key you obtained separately. Files stay in this tab. Never enter a private key
+          or recovery phrase.
+        </p>
+        <div class="business-grid">
+          <div class="queue-detail">
+            <h3>Run a synthetic example</h3>
+            <p>Real signatures, fixed example clock. Each example replaces your inputs.</p>
+            <div class="actions">
+              <button id="valid-sample" data-sample="valid">Valid update</button>
+              <button id="changed-sample" data-sample="changed">Changed data</button>
+              <button id="other-sample" data-sample="other">Different key</button>
+              <button id="expired-sample" data-sample="expired">Expired update</button>
+            </div>
+            <h3>Check your own file</h3>
+            <label>Public .zcontact · 18,000 bytes maximum<input id="record" type="file" accept=".zcontact" /></label>
+            <label
+              >Independent public key · 80 lowercase hex characters<input
+                id="public-key"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="80"
+            /></label>
+            <div class="actions">
+              <button class="primary" id="check">Verify locally</button><button id="clear">Clear</button>
+            </div>
+          </div>
+          <div class="queue-detail">
+            <h3>Signature result</h3>
+            <div role="status" aria-live="polite">
+              <p id="verdict">Choose an example or supply both inputs.</p>
+              <dl id="fields"></dl>
+            </div>
+            <p>
+              Confirm the full fingerprint with your contact over another trusted channel. A matching signature does not
+              enroll a key or approve a payment. Zingo still checks the registry, previous address, sequence, receiver
+              support and privacy preference.
+            </p>
+            <a href="examples/alice.zcontact" download>Sample file</a> ·
+            <a href="examples/keys.json">Sample public keys</a> ·
+            <a href="https://github.com/sapogeth/zingo-private-contacts/blob/main/docs/recipient-sender-walkthrough.md"
+              >Sign offline</a
+            >
+          </div>
+        </div>
+      </section>
       <section id="contractors" aria-labelledby="contractors-title">
         <div class="section-heading">
           <div>
@@ -129,6 +199,57 @@
         </div>
       </section>
 
+      <section id="privacy">
+        <p class="eyebrow">Privacy model</p>
+        <h2>What reaches the resolver?</h2>
+        <div class="comparison">
+          <article>
+            <h3>Per-name lookup</h3>
+            <code>Alice → resolver<br />Bob → resolver</code>
+            <p>The service sees names and timing in this conventional example.</p>
+          </article>
+          <article>
+            <h3>Recent ZNS SDK</h3>
+            <code>Shared list → local cache</code>
+            <p>
+              Local matching already exists. The provider still observes list requests.
+              <a href="data/sdk.json">SDK comparison</a>
+            </p>
+          </article>
+          <article>
+            <h3>Private Contacts</h3>
+            <code>Nym → snapshot → local checks</code>
+            <p>
+              The service sees pagination, sizes and timing. Contact comparisons stay local. If Nym stops, so does
+              lookup.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section id="performance">
+        <p class="eyebrow">Local processing · recorded medians</p>
+        <h2>How long do the checks take?</h2>
+        <p>
+          Apple M1 · release build · synthetic Testnet data · <code>16404c03</code>. Each chart starts at zero and has
+          its own scale. Network, disk encryption and rendering are excluded.
+        </p>
+        <div class="evidence-grid">
+          <article>
+            <h3>One signed update</h3>
+            <p>120 samples after 10 warmups</p>
+            <!-- prettier-ignore -->
+            <div data-chart="signature,stage"><label>Bonsai verification <b>0.082 ms</b><meter min="0" max="0.17222899999990204" value="0.081646"></meter></label><label>Full staging <b>0.172 ms</b><meter min="0" max="0.17222899999990204" value="0.17222899999990204"></meter></label></div>
+            <a href="data/bench-16404c03.json">Raw verification samples</a>
+          </article>
+          <article>
+            <h3>100 distinct contacts</h3>
+            <p>30 samples after 5 warmups</p>
+            <!-- prettier-ignore -->
+            <div data-chart="initial,unchanged,changed"><label>Initial snapshot <b>0.746 ms</b><meter min="0" max="0.7458340000000021" value="0.7458340000000021"></meter></label><label>Unchanged <b>0.046 ms</b><meter min="0" max="0.7458340000000021" value="0.0462710000000186"></meter></label><label>Changed <b>0.141 ms</b><meter min="0" max="0.7458340000000021" value="0.14122900000000982"></meter></label></div>
+            <a href="data/snap-16404c03.json">Raw registry samples</a>
+          </article>
+        </div>
+      </section>
       <section id="evidence" aria-labelledby="evidence-title">
         <p class="eyebrow">Recorded evidence</p>
         <h2 id="evidence-title">Real results from the wallet code</h2>
@@ -160,24 +281,24 @@
             >
           </article>
           <article>
-            <h3>Live registry through Nym</h3>
+            <h3>Recorded Nym snapshots</h3>
             <dl>
               <div>
                 <dt>Mainnet</dt>
-                <dd>439 validated records</dd>
+                <dd><span data-value="main">439</span> validated records</dd>
               </div>
               <div>
                 <dt>Testnet</dt>
-                <dd>27 validated records</dd>
+                <dd><span data-value="test">31</span> validated records</dd>
               </div>
               <div>
                 <dt>Requests</dt>
                 <dd>1 shared request per complete read</dd>
               </div>
             </dl>
-            <p>Measured on clean <code>67a50c9</code>. Mainnet named payments are preview-only.</p>
+            <p>Measured on clean <code>16404c03</code>. Mainnet named payments are preview-only.</p>
             <div class="actions">
-              <a href="data/mainnet.json">Mainnet JSON</a><a href="data/testnet.json">Testnet JSON</a>
+              <a href="data/main-16404c03.json">Mainnet JSON</a><a href="data/test-16404c03.json">Testnet JSON</a>
             </div>
           </article>
           <article>
@@ -185,11 +306,11 @@
             <dl>
               <div>
                 <dt>Native Bonsai verification</dt>
-                <dd>0.080 ms median</dd>
+                <dd><span data-value="signature">0.082 ms</span> median</dd>
               </div>
               <div>
                 <dt>Complete in-memory staging</dt>
-                <dd>0.159 ms median</dd>
+                <dd><span data-value="stage">0.172 ms</span> median</dd>
               </div>
               <div>
                 <dt>Method</dt>
@@ -200,7 +321,7 @@
               Staging includes application and native checks. File I/O, network, user approval and rendering are
               separate.
             </p>
-            <a href="data/application.json">Application benchmark JSON</a>
+            <a href="data/bench-16404c03.json">Application benchmark JSON</a>
           </article>
         </div>
         <p class="note">
@@ -215,6 +336,20 @@
             >Reproduce the checks</a
           >.
         </p>
+      </section>
+      <section>
+        <p class="eyebrow">Zcash evolution</p>
+        <h2>Keep paying the recipient you verified.</h2>
+        <p>
+          NU8 introduced optional post-quantum transparent outputs. Our experimental use of Bonsai authenticates an
+          address change with a dedicated contact key. It changes neither consensus nor shielded spending security. New
+          receiver types still need wallet support and a fresh privacy review.
+        </p>
+        <a href="https://github.com/sapogeth/zingo-private-contacts/blob/main/docs/contact-verifier.md"
+          >Protocol sources and verification boundaries</a
+        >
+        ·
+        <a href="https://github.com/sapogeth/zingo-private-contacts/blob/main/docs/evidence-index.md">Evidence index</a>
       </section>
     </main>
     <footer class="wrap">

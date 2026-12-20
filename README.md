@@ -2,9 +2,9 @@
 
 ## Same name. Different address. Should you still pay?
 
-Zingo remembers the recipient you independently verified. It pauses a named payment when the destination changes and checks signed updates and privacy preferences before you pay.
+Zingo remembers the address you independently verified. It pauses a named payment when the destination changes and checks signed updates and privacy preferences before you pay.
 
-[Try the interactive demo](#5-running-the-project) · [Technical evidence](docs/evidence-index.md) · [Installation](#4-installation)
+[Judge guide](docs/judge-guide.md) · [Verify a signed update](docs/contact-verifier.md) · [Try the interactive demo](#5-running-the-project) · [Technical evidence](docs/evidence-index.md) · [Installation](#4-installation)
 
 **Testnet and opt-in Mainnet.** Both registries were read live over Nym. Mainnet named payments are preview-only. A public named Testnet payment reached three confirmations. [Payment evidence](docs/testnet-payment-evidence.md) Run `yarn private-contacts:judge` after setup.
 
@@ -32,7 +32,7 @@ Ilyas ([@sapogeth](https://github.com/sapogeth)) is the project owner and submit
 | Named review and selected pool checks | Funded mock-regtest and live Testnet evidence | Preview-only; funded Mainnet proposal unverified |
 | Public named transaction | Confirmed 0.0025 TAZ to a controlled Zcash Name | Disabled |
 
-**Recorded on clean `67a50c92`** · 439 Mainnet and 27 Testnet records, one shared request per read. Bonsai verification median **0.080 ms**, complete in-memory staging **0.159 ms**, 120 samples on Apple M1. [Recorded evidence](docs/evidence-index.md) · [Performance](docs/performance.md)
+<!-- results -->Recorded on 16404c03 · 439 Mainnet and 31 Testnet records through Nym, one request per snapshot. Synthetic Apple M1 medians over 120 samples were 0.082 ms for native Bonsai verification and 0.172 ms for in-memory staging.<!-- end results --> [Recorded samples](demo/data/bench-16404c03.json) · [Measurement scope](docs/performance.md)
 
 ZNS SDK 0.19 already resolves names from a local cache. Zingo Labs provides the wallet UI, native proposal engine and Nym connector. This feature combines fixed shared Nym reads with persistent contact continuity and native ZIP 321 proposal enforcement. Verification uses the published experimental Bonsai implementation `zpq-blake2-160 0.4.0`. The registry receives batch requests and timing metadata. Your lookup terms, contacts and approvals stay local. [SDK experiment](docs/zns-sdk-comparison.md) · [Trust model](docs/trust-model.md) · [Upstream proposal](docs/upstream-proposal.md)
 
@@ -70,8 +70,8 @@ yarn --silent private-contacts:mainnet-check --testnet --warm --json
 yarn --silent private-contacts:benchmark
 ```
 
-The first command runs without public network access after setup. `yarn private-contacts:judge --evidence` verifies the recorded file checksums without a wallet or native addon. It verifies published Bonsai fixtures, recipient and network controls, the funded local proposal and the contractor scenario. [Judge guide](docs/judge-guide.md) · [Evidence and checksums](docs/evidence-index.md)
+The first command runs functional tests without public network access after setup. `yarn private-contacts:judge --evidence` verifies the recorded file checksums without a wallet or native addon. Checksums alone cannot reproduce a test or establish who created the files. [Judge guide](docs/judge-guide.md) · [Evidence and checksums](docs/evidence-index.md)
 
 ## 7. Project Limitations
 
-Mainnet named execution stays disabled. Public Testnet funding, authorization and confirmation are separate evidence stages. The registry reports its own chain view, and changes entirely between snapshots may go unnoticed. Recovery requires the local protected state or independent verification again. The browser demo uses synthetic interactions. [Payment evidence](docs/testnet-payment-evidence.md) · [Full limitations](docs/limitations.md) · [Recovery](docs/contact-recovery.md)
+Mainnet named execution stays disabled. Public Testnet funding, authorization and confirmation are separate evidence stages. The registry reports its own chain view, and changes entirely between snapshots may go unnoticed. Recovery requires the local protected state or independent verification again. The wallet simulation is synthetic. Its separate Rust/WASM tool checks real signatures offline without enrolling contacts or authorizing payments. [Payment evidence](docs/testnet-payment-evidence.md) · [Full limitations](docs/limitations.md) · [Recovery](docs/contact-recovery.md)

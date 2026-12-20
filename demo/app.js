@@ -39,6 +39,8 @@ const scenarios = {
       title: "The update matches the trusted key",
       detail: "The signature authenticates Alice’s proposed address. You still choose whether to accept it.",
       rows: [
+        address("Previously verified", saved),
+        address("Signed destination", supported),
         ["Signature", "Verified", "good"],
         ["Address", "Awaiting acceptance", "warning"],
       ],
@@ -289,6 +291,8 @@ function renderWallet() {
   element("stage-account").textContent = contractor ? "Synthetic contractor contact" : "alice.zec";
   element("stage-title").textContent = contractor ? view.title.replaceAll("Alice", "the contractor") : view.title;
   element("stage-detail").textContent = contractor ? view.detail.replaceAll("Alice", "the contractor") : view.detail;
+  element("previous").disabled = step === 0;
+  element("position").textContent = `Step ${step + 1} of ${stages.length}`;
   element("next").textContent = view.action;
   element("next").disabled = step === stages.length - 1;
   element("journey-evidence").hidden = !view.evidence;
@@ -336,10 +340,16 @@ element("reset").addEventListener("click", () => {
   openScenario("verified");
   element("next").focus();
 });
+element("previous").addEventListener("click", () => {
+  if (step > 0) step--;
+  renderWallet();
+  if (!step) element("next").focus({ preventScroll: true });
+});
+document.querySelector(".hero .primary").addEventListener("click", () => openScenario("journey"));
 element("next").addEventListener("click", () => {
   step += 1;
   renderWallet();
-  if (element("next").disabled) element("reset").focus({ preventScroll: true });
+  if (element("next").disabled) element("previous").focus({ preventScroll: true });
 });
 element("case-action").addEventListener("click", () => {
   openScenario(queue[selectedCase].scenario, queue[selectedCase].contact);

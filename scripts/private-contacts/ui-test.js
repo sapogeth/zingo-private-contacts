@@ -45,9 +45,27 @@ async function synchronizeFundedTestnetCopy(filename) {
         const sync = await native.poll_sync();
         const report = sync.startsWith("{") ? JSON.parse(sync) : {};
         if (report.sync_failed) throw new Error(`Isolated Testnet ${mode} failed`);
-        if (report.sync_complete) {
+        // Continuous sessions stay alive after reaching the tip.
+        const progress = JSON.parse(await native.status_sync());
+        const { height } = JSON.parse(await native.get_latest_block_wallet());
+        if (attempt % 15 === 0)
+          console.error(
+            JSON.stringify({
+              mode,
+              height,
+              target,
+              blockProgress: progress.percentage_total_blocks_scanned,
+              outputProgress: progress.percentage_total_outputs_scanned,
+            }),
+          );
+        if (
+          height >= target &&
+          progress.total_blocks > 0 &&
+          progress.total_blocks_scanned === progress.total_blocks &&
+          Number.isSafeInteger(progress.total_outputs) &&
+          progress.total_outputs_scanned === progress.total_outputs
+        ) {
           complete = true;
-          const { height } = JSON.parse(await native.get_latest_block_wallet());
           const balance = JSON.parse(await native.get_balance());
           reachedTip = height >= target;
           if (
@@ -55,7 +73,14 @@ async function synchronizeFundedTestnetCopy(filename) {
             ["ironwood", "orchard", "sapling"].some((pool) => balance[`confirmed_${pool}_balance`] >= 260_000)
           ) {
             await native.save_wallet_file();
-            return { mode, target, height, confirmationsRequired: 3, confirmedFundsReady: true };
+            return { mode, target, height, scanComplete: true, confirmationsRequired: 3, confirmedFundsReady: true };
+          }
+          if (!report.sync_complete) {
+            await native.stop_sync();
+            for (let poll = 0; poll < 150; poll++) {
+              if (!(await native.poll_sync()).startsWith("Sync task is not complete")) break;
+              await delay(200);
+            }
           }
           break;
         }

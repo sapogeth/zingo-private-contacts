@@ -57,11 +57,30 @@ async function run() {
     const nav = page.getByRole("navigation", { name: "Wallet scenarios" });
     const next = page.locator("#next");
     const outcome = page.locator("#outcome");
-    for (const width of [1120, 375, 320]) {
+    for (const width of [1440, 1280, 1120, 768, 375, 320]) {
       await page.setViewportSize({ width, height: 820 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      if (process.env.DEMO_SCREENSHOT) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({ path: `${process.env.DEMO_SCREENSHOT}-hero-${width}.png` });
+      }
+      for (const [sample, expected] of [
+        ["valid", "Bonsai signature verified"],
+        ["other", "Different contact key"],
+        ["changed", "Invalid signature"],
+        ["expired", "Bonsai signature verified"],
+      ]) {
+        await page.locator("#" + sample + "-sample").press("Enter");
+        await page.locator("#verdict").filter({ hasText: expected }).waitFor({ timeout: 5000 });
+        if (sample === "expired") assert.match(await page.locator("#fields").innerText(), /Expired/);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      }
+      await page.locator("#clear").click();
       await nav.getByRole("button", { name: "Verified payment" }).press("Enter");
       await nav.getByRole("button", { name: "Walk through a changed address" }).press("Enter");
+      await next.press("Enter");
+      await page.locator("#previous").press("Enter");
+      assert.match(await page.locator("#position").innerText(), /1 of 8/);
       for (let index = 0; index < 7; index++) await next.press("Enter");
       await page.getByRole("heading", { name: "A confirmed Testnet payment" }).waitFor();
       assert.equal(await page.getByRole("link", { name: "Open transaction and recorded evidence" }).isVisible(), true);
@@ -92,14 +111,26 @@ async function run() {
       await page.getByRole("button", { name: "Restart demo" }).press("Enter");
       assert.equal(await next.isEnabled(), true);
     }
+    const keys = JSON.parse(fs.readFileSync(path.join(root, "examples/keys.json")));
+    await page.locator("#public-key").fill(keys.publicKey);
+    await page.locator("#record").setInputFiles(path.join(root, "examples/alice.zcontact"));
+    await page.locator("#check").click();
+    await page.locator("#verdict").filter({ hasText: "Bonsai signature verified" }).waitFor({ timeout: 5000 });
+    await page
+      .locator("#record")
+      .setInputFiles({ name: "too-large.zcontact", mimeType: "application/json", buffer: Buffer.alloc(18001) });
+    await page.locator("#check").click();
+    await page.locator("#verdict").filter({ hasText: "18,000" }).waitFor();
     const report = await (await fetch(new URL("data/business.json", url))).json();
     assert.deepEqual(Object.values(report.aggregate), [100, 97, 1, 1, 1, 0]);
     await page.goto(pathToFileURL(path.join(root, "index.html")).href);
     await heading.waitFor();
+    await page.locator("#valid-sample").click();
+    await page.locator("#verdict").filter({ hasText: "Bonsai signature verified" }).waitFor({ timeout: 5000 });
     await page.getByRole("button", { name: "Open payment review" }).press("Enter");
     await page.getByRole("heading", { name: "Payment review ready" }).waitFor();
     console.log(
-      "PASS Chromium: eight journeys, contractor queue, reset, keyboard, Pages subpath, standalone file and three viewports",
+      "PASS Chromium: eight journeys, contractor queue, reset, keyboard, Pages subpath, standalone file and six viewports and real offline WASM checks",
     );
   } finally {
     await app?.close();
