@@ -18,7 +18,7 @@ Ilyas ([@sapogeth](https://github.com/sapogeth)) is the project owner and submit
 
 ## 2. Project Description
 
-- **Contact Sentinel** remembers whether a verified name changed, expired or disappeared. An observed change stays visible across restart, even if the old address returns.
+- **Contact Sentinel** shows the last verified address, its verification method and the last successful registry refresh. A protected history records up to 12 recent events, including observed returns to the old address.
 - **Experimental Bonsai authentication** lets an independently pinned contact key authenticate a proposed destination. The sender explicitly accepts an eligible update and opens a fresh payment review.
 - **Shielded only** pauses incompatible changes even with a valid signature. Send and Quick Send share the same native proposal checks.
 - **For recurring payments**, the synthetic 100-contractor queue identifies 97 unchanged contacts, one signed update for approval, one independently unverified change and one privacy warning. Its export contains aggregate counts. [Wallet screenshots](docs/screenshots/README.md) · [Contractor results](demo/data/business.json)
@@ -34,7 +34,7 @@ Ilyas ([@sapogeth](https://github.com/sapogeth)) is the project owner and submit
 
 **Recorded on clean `67a50c92`** · 439 Mainnet and 27 Testnet records, one shared request per read. Bonsai verification median **0.080 ms**, complete in-memory staging **0.159 ms**, 120 samples on Apple M1. [Recorded evidence](docs/evidence-index.md) · [Performance](docs/performance.md)
 
-ZNS SDK 0.19 already resolves names from a local cache. Zingo Labs provides the wallet UI, native proposal engine and Nym connector. This feature combines fixed shared Nym reads with persistent contact continuity and native ZIP 321 proposal enforcement. Verification uses the published experimental Bonsai implementation `zpq-blake2-160 0.4.0`. The registry receives batch requests and timing metadata. Your lookup terms, contacts and approvals stay local. [SDK experiment](docs/zns-sdk-comparison.md) · [Trust model](docs/trust-model.md) · [Upstream integration](docs/upstream-integration.md)
+ZNS SDK 0.19 already resolves names from a local cache. Zingo Labs provides the wallet UI, native proposal engine and Nym connector. This feature combines fixed shared Nym reads with persistent contact continuity and native ZIP 321 proposal enforcement. Verification uses the published experimental Bonsai implementation `zpq-blake2-160 0.4.0`. The registry receives batch requests and timing metadata. Your lookup terms, contacts and approvals stay local. [SDK experiment](docs/zns-sdk-comparison.md) · [Trust model](docs/trust-model.md) · [Upstream proposal](docs/upstream-proposal.md)
 
 <a id="install-from-a-clean-checkout"></a>
 ## 4. Installation
@@ -52,7 +52,7 @@ cargo build --locked --release --manifest-path native/Cargo.toml --example conta
 <a id="reproduce-the-demo"></a>
 ## 5. Running the Project
 
-**Browser demo.** Open the local `demo/index.html` in a browser or serve the directory below. The seven scenarios run without a wallet, package install or credentials. The live and offline results are linked next to the simulations.
+**Browser demo.** Open the local `demo/index.html` in a browser or serve the directory below. The eight scenarios run without a wallet, package install or credentials. Start with **Walk through a changed address** to see the old review blocked, a signed migration accepted and a fresh review prepared. The live and offline results are linked next to the simulations.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
@@ -70,7 +70,7 @@ yarn --silent private-contacts:mainnet-check --testnet --warm --json
 yarn --silent private-contacts:benchmark
 ```
 
-The first command runs without public network access after setup. It verifies published Bonsai fixtures, recipient and network controls, the funded local proposal and the contractor scenario. [Judge guide](docs/judge-guide.md) · [Evidence and checksums](docs/evidence-index.md)
+The first command runs without public network access after setup. `yarn private-contacts:judge --evidence` verifies the recorded file checksums without a wallet or native addon. It verifies published Bonsai fixtures, recipient and network controls, the funded local proposal and the contractor scenario. [Judge guide](docs/judge-guide.md) · [Evidence and checksums](docs/evidence-index.md)
 
 ## 7. Project Limitations
 

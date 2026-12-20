@@ -1,6 +1,6 @@
 # Evidence index
 
-Start here during judging. The measurements state when and how they were produced. Use the check output or raw JSON for the precise scope of each claim.
+Start here during judging. [Continuity readiness](continuity-readiness.md) · [Privacy Observatory](privacy-observatory.md) · [Final video script](final-video-script.md) · [Upstream proposal](upstream-proposal.md) The measurements state when and how they were produced. Use the check output or raw JSON for the precise scope of each claim.
 
 | Claim | Status | Open |
 | --- | --- | --- |

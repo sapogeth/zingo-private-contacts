@@ -4,7 +4,7 @@
 
 **Zingo Private Contacts**
 
-You paid Alice last month. Today, her Zcash Name points to a different address. Zingo remembers the recipient you independently verified and pauses payment when a destination changes. A recipient can authenticate an update with an independently pinned Bonsai contact key. A valid signature still cannot override a shielded-only preference.
+You paid Alice last month. Today, her Zcash Name points to a different address. Zingo remembers the recipient you verified, shows recent changes and pauses payment when the destination changes. A recipient can authenticate an update with an independently pinned Bonsai contact key. A valid signature still cannot override a shielded-only preference.
 
 We verified live Mainnet and Testnet registry reads through Nym. Lookup stays local, and Mainnet named payments are preview-only. Median native verification was 0.080 ms on an Apple M1. The demo triages three changes across 100 synthetic contractors. A live named payment delivered 0.0025 TAZ to a dedicated Testnet recipient and reached three confirmations.
 

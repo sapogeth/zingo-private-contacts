@@ -13,8 +13,10 @@ Zingo Private Contacts can read the documented Mainnet ZNS deployment over Nym a
 | Verify and accept an experimental Bonsai contact update | Native and Electron evidence | Native signed Mainnet fixture and network policy test |
 | Enforce a shielded-only preference | Electron and funded mock-regtest | Same wallet rules and native output-pool check; funded Mainnet test not run |
 | Prepare a native named proposal for review | Shared production adapter; exact outputs tested with funded mock-regtest | Preview path enabled; funded Mainnet proposal not run |
-| Execute a named payment | User-authorized wallet path; no public test transaction in this task | Disabled |
+| Execute a named payment | Confirmed public Testnet receipt via the named-payment guard and native addon. Owner-operated Electron broadcast is a separate step. [Payment evidence](testnet-payment-evidence.md) | Disabled |
 | Regtest named registry | Disabled | — |
+
+A funded Mainnet proposal still needs independent validation in an isolated opt-in profile. Production spending would also require maintainer review of chain switching, device authorization, multi-output cases, stale proposals and protected storage on supported platforms.
 
 ## Enable locally
 

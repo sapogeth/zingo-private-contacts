@@ -26,6 +26,46 @@ const mime = {
 const visible = (locator) => locator.waitFor({ state: "visible" });
 const hidden = (locator) => locator.waitFor({ state: "hidden" });
 
+async function synchronizeFundedTestnetCopy(filename) {
+  const native = require("../../src/native.node");
+  const server = "https://testnet.zec.rocks:443";
+  const state = JSON.parse(native.init_from_b64(server, "test", "High", 3, filename));
+  assert.equal(state.chain_name, "test");
+  try {
+    // Only the disposable copy is rescanned. Avoid relying on a pending
+    // change note or an old scan checkpoint from the source wallet.
+    await native.run_rescan();
+    const target = Number(await native.get_latest_block_server(server));
+    assert.ok(Number.isSafeInteger(target) && target > 0, "Testnet chain tip unavailable");
+    let reachedTip = false;
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const sync = await native.poll_sync();
+      if (sync.startsWith("{") && JSON.parse(sync).sync_failed) {
+        throw new Error("The isolated Testnet wallet rescan failed");
+      }
+      const { height } = JSON.parse(await native.get_latest_block_wallet());
+      const balance = JSON.parse(await native.get_balance());
+      reachedTip ||= height >= target;
+      if (
+        height >= target &&
+        ["ironwood", "orchard", "sapling"].some((pool) => balance[`confirmed_${pool}_balance`] >= 260_000)
+      ) {
+        await native.save_wallet_file();
+        return;
+      }
+      await delay(2_000);
+    }
+    throw new Error(
+      reachedTip
+        ? "The synchronized Testnet copy has insufficient confirmed shielded funds"
+        : "The Testnet copy did not reach the chain tip",
+    );
+  } finally {
+    await native.stop_sync().catch(() => {});
+    native.deinitialize();
+  }
+}
+
 async function appWindow(app, matches) {
   for (let attempt = 0; attempt < 160; attempt++) {
     const page = app.windows().find((candidate) => matches(candidate.url()));
@@ -75,6 +115,12 @@ async function run() {
     const copy = path.join(root, relativeWallet);
     fs.copyFileSync(source, copy);
     fs.chmodSync(copy, 0o600);
+    try {
+      await synchronizeFundedTestnetCopy(walletFile);
+    } catch (error) {
+      fs.rmSync(root, { recursive: true, force: true });
+      throw error;
+    }
   }
   const fixtureRoot = path.join(root, "public-signed-fixtures");
   const cli = path.join(

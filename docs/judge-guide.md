@@ -2,6 +2,8 @@
 
 ## Start here
 
+Run `yarn private-contacts:judge --evidence` for checksum integrity without a native addon.
+
 From the exact submitted revision, use Node 22.12+, Yarn Classic 1.22.22, Rust, CMake and platform build tools. Build the release addon and example CLI before running the judge command.
 
 ```sh

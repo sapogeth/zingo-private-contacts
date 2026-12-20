@@ -21,6 +21,19 @@ The command generates a new Testnet wallet in a disposable directory. It prints 
 3. For an unverified contact, click **Verify address separately**, paste the recipient's independently obtained full address and save. Reopen the review. The verified contact indicator confirms the local binding. In Contact Sentinel the optional **Require shielded payment** policy protects the actual selected output.
 4. Inspect the recipient, full destination (click the abbreviated address to expand and copy), amount, full memo, fee and **Selected output pools in proposal order**. Each output pool is supplied by the native proposal. The general privacy badge remains an estimate. Cancel after recording the review if the goal is a rehearsal.
 
+## Repeat the funded Electron review
+
+The production renderer test accepts a dedicated rehearsal profile and an independently supplied public address. Close Zingo first, build the production renderer with `yarn script:build`, and use Playwright 1.45.3 from an optional test installation on `NODE_PATH`. The test creates a disposable copy of the sender wallet, rescans that copy, launches Zingo, verifies the recipient in the UI, and matches the preview against a native quote. Authorization remains disabled and the wallet copy is removed after the test.
+
+```sh
+ZINGO_PRIVATE_CONTACTS_FUNDED_PROFILE="$rehearsal" \
+ZINGO_PRIVATE_CONTACTS_RECIPIENT_NAME="$recipient_name" \
+ZINGO_PRIVATE_CONTACTS_RECIPIENT_ADDRESS="$independently_verified_address" \
+node scripts/private-contacts/ui-test.js --live-payment-preview
+```
+
+Use the bare Testnet registry name without `.zec`. The recipient must support a shielded output; the test uses a public demo memo and an amount of 0.0025 TAZ. The existing Testnet profile must have enough confirmed funds for the amount and fee. With the funded profile omitted, the test still exercises real registry transport and Nym-off behavior. Omit the optional capture directory for any recipient whose address or name should stay private.
+
 ## Optional real Testnet transaction
 
 Only the wallet owner should relaunch the same disposable profile with named Testnet authorization enabled. Keep the terminal and `rehearsal` variable from the first launch.
