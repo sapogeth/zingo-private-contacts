@@ -1,6 +1,14 @@
 # Zingo Private Contacts
 
-## Private trust. Verifiable actions.
+**Status:** Experimental wallet extension built for Zcash Build Weekend Kazakhstan. The desktop wallet and native payment engine come from [Zingo PC](https://github.com/zingolabs/zingo-pc). This project adds local recipient trust, contact update approval, and fresh native review when a destination changes. [Upstream baseline and contribution boundaries](docs/upstream-proposal.md)
+
+```mermaid
+flowchart LR
+    A["Shared Zcash Names snapshot over Nym"] --> B["Local name lookup"]
+    B --> C["Wallet contact and approval state"]
+    C --> D["Fresh Send or Quick Send review"]
+    D --> E["Native payment proposal checks"]
+```
 
 Zingo Private Contacts explores private discovery, persistent recipient trust and scoped authorization in the Zcash ecosystem. The wallet keeps independent contact verification and enforces a fresh native review when a destination changes. The standalone access prototype verifies a scoped Bonsai grant and consumes its sequence before releasing a synthetic resource.
 
