@@ -1,36 +1,27 @@
 # Zingo Private Contacts
 
-**Status:** Experimental wallet extension built for Zcash Build Weekend Kazakhstan. The desktop wallet and native payment engine come from [Zingo PC](https://github.com/zingolabs/zingo-pc). This project adds local recipient trust, contact update approval, and fresh native review when a destination changes. [Upstream baseline and contribution boundaries](docs/upstream-proposal.md)
+An experimental extension of upstream [Zingo PC](https://github.com/zingolabs/zingo-pc) that resolves Zcash Names locally and protects a verified recipient when their address changes.
 
-```mermaid
-flowchart LR
-    A["Shared Zcash Names snapshot over Nym"] --> B["Local name lookup"]
-    B --> C["Wallet contact and approval state"]
-    C --> D["Fresh Send or Quick Send review"]
-    D --> E["Native payment proposal checks"]
+<picture>
+  <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="docs/visuals/workflow-mobile.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/visuals/workflow.png">
+  <source media="(max-width: 600px)" srcset="docs/visuals/workflow-mobile.gif">
+  <img src="docs/visuals/workflow.gif" alt="An opt-in shared registry snapshot is resolved locally, then a changed address requires a fresh payment review." width="1200">
+</picture>
+
+[Browser demo](https://sapogeth.github.io/zingo-private-contacts/demo/index.html#walkthrough) · [Testnet payment](docs/testnet-payment-evidence.md#desktop-send-payment-on-20-december) · [Desktop setup](#4-installation) · [Trust model](docs/trust-model.md)
+
+## Quick start
+
+Open the browser demo without a wallet, or serve the checked-in fixtures:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 ```
 
-Zingo Private Contacts explores private discovery, persistent recipient trust and scoped authorization in the Zcash ecosystem. The wallet keeps independent contact verification and enforces a fresh native review when a destination changes. The standalone access prototype verifies a scoped Bonsai grant and consumes its sequence before releasing a synthetic resource.
+Start with **Walk through a changed address**. The shared registry snapshot is fetched through Nym. The wallet resolves names against the snapshot locally, checks independent contact trust, and requires a new review when the destination changes. The native wallet owns proposal enforcement.
 
-[Explore the project](https://sapogeth.github.io/zingo-private-contacts/) · [Standalone signature lab](https://sapogeth.github.io/zingo-private-contacts/demo/verify.html) · [Scoped authorization lab](https://sapogeth.github.io/zingo-private-contacts/demo/trust.html)
-
-### Start here
-
-1. [Try the 60-second demo](https://sapogeth.github.io/zingo-private-contacts/demo/index.html#walkthrough). Watch Zingo block an old Send review when Alice’s address changes.
-2. [Verify a signed update](https://sapogeth.github.io/zingo-private-contacts/demo/index.html#verify). Compare a valid update with an expired one and see which checks require the wallet.
-3. [Open the confirmed desktop payment](docs/testnet-payment-evidence.md#desktop-send-payment-on-20-december). Match Send and Quick Send screenshots with the native Ironwood proposal and Testnet receipt.
-
-[Judge guide](docs/judge-guide.md) · [Technical evidence](docs/evidence-index.md) · [Installation](#4-installation)
-
-**Testnet and opt-in Mainnet.** Both registries were read live over Nym. Mainnet named payments are preview-only. A public named Testnet payment sent from Electron reached five confirmations in the separate recipient wallet. [Payment evidence](docs/testnet-payment-evidence.md#desktop-send-payment-on-20-december) Run `yarn private-contacts:judge` after setup.
-
-[![CI](https://github.com/sapogeth/zingo-private-contacts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sapogeth/zingo-private-contacts/actions/workflows/ci.yml)
-
-![Zingo PC verifies the Bonsai signature for an update and blocks the transparent destination under the shielded-only policy in a synthetic Testnet profile](docs/screenshots/blocked-2f8150ba.webp)
-
-**Category II fit.** Private discovery uses ZNS snapshots fetched through Nym. Recipient trust continuity keeps a verified address tied to the recipient and blocks outdated payment reviews. Experimental post-quantum trust uses Bonsai to authenticate contact changes and scoped device grants. The standalone device demo releases synthetic data after authorization and checks replay independently of Zingo.
-
-[Category II review and evidence](docs/category-ii-review.md) · [Try the access demo](https://sapogeth.github.io/zingo-private-contacts/demo/trust.html)
+**Recorded result.** A named Testnet payment sent from Electron reached five confirmations in a separate recipient wallet. Mainnet named payments are preview-only. [Recorded Testnet evidence](docs/testnet-payment-evidence.md#desktop-send-payment-on-20-december) · [Evidence index](docs/evidence-index.md)
 
 ## 1. Team
 
